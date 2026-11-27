@@ -43,8 +43,8 @@ describe("proprietary A+ to D- grading engine", () => {
     expect(result.overall_grade).toBe(scoreToLetterGrade(result.numeric_score));
   });
 
-  test("handles all nullable IPEDS metrics missing without NaN or division by zero", () => {
-    const result = computeInstitutionGrades({
+  test("handles all nullable IPEDS metrics missing without NaN or rank inflation", () => {
+    const baseNull = computeInstitutionGrades({
       acceptance_rate: null,
       sat_75th_total: null,
       act_75th_composite: null,
@@ -57,18 +57,32 @@ describe("proprietary A+ to D- grading engine", () => {
       accepts_enem: false,
     });
 
-    expect(Number.isFinite(result.numeric_score)).toBe(true);
-    expect(result.numeric_score).toBeGreaterThanOrEqual(0);
-    expect(result.numeric_score).toBeLessThanOrEqual(100);
-    expect(result.retention_grade).toBe("C");
-    expect(result.academics_grade).toBe("C");
-    expect(result.value_grade).toBe("C");
-    expect(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"]).toContain(
-      result.overall_grade
-    );
-    expect(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"]).toContain(
-      result.intl_friendliness_grade
-    );
+    expect(Number.isFinite(baseNull.numeric_score)).toBe(true);
+    expect(baseNull.numeric_score).toBeGreaterThanOrEqual(55);
+    expect(baseNull.numeric_score).toBeLessThan(70);
+    expect(baseNull.retention_grade).toBe("C");
+    expect(baseNull.academics_grade).toBe("C");
+    expect(baseNull.value_grade).toBe("C");
+    expect(["C-", "C", "C+"]).toContain(baseNull.overall_grade);
+
+    // Even with all 4 Brazil-friendly flags enabled, an unreported IPEDS school
+    // must stay in the neutral C band instead of inflating to B+ / A+.
+    const friendlyNull = computeInstitutionGrades({
+      acceptance_rate: null,
+      sat_75th_total: null,
+      act_75th_composite: null,
+      retention_rate: null,
+      avg_net_price_usd: null,
+      out_of_state_tuition_usd: null,
+      duolingo_accepted: true,
+      english_waiver_available: true,
+      intl_scholarships_available: true,
+      accepts_enem: true,
+    });
+
+    expect(friendlyNull.intl_friendliness_grade).toBe("A+");
+    expect(friendlyNull.numeric_score).toBeLessThan(70);
+    expect(["C-", "C", "C+"]).toContain(friendlyNull.overall_grade);
   });
 
   test("scores selective high-retention institutions strongly on academics and retention", () => {

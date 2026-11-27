@@ -166,13 +166,44 @@ export function computeInstitutionGrades(input: GradeInput): ComputedGrades {
     100
   );
 
+  const ipedsPillarCount =
+    (hasAcademicsData ? 1 : 0) +
+    (hasValueData ? 1 : 0) +
+    (hasRetentionData ? 1 : 0);
+
+  // When fewer than 2 IPEDS pillars have reported data (e.g. all IPEDS fields null),
+  // keep missing IPEDS pillars at NEUTRAL_SCORE instead of collapsing overall_grade
+  // onto intl_friendliness_grade alone, preventing unreported schools from ranking B+/A+.
+  const useNeutralMissingPillars = ipedsPillarCount < 2;
+
   const numericScore = roundTwo(
     normalizeWeighted(
       [
-        { score: hasAcademicsData ? academicsScore : null, weight: 0.35 },
-        { score: hasValueData ? valueScore : null, weight: 0.25 },
+        {
+          score: hasAcademicsData
+            ? academicsScore
+            : useNeutralMissingPillars
+              ? NEUTRAL_SCORE
+              : null,
+          weight: 0.35,
+        },
+        {
+          score: hasValueData
+            ? valueScore
+            : useNeutralMissingPillars
+              ? NEUTRAL_SCORE
+              : null,
+          weight: 0.25,
+        },
         { score: intlFriendlinessScore, weight: 0.2 },
-        { score: hasRetentionData ? retentionScore : null, weight: 0.2 },
+        {
+          score: hasRetentionData
+            ? retentionScore
+            : useNeutralMissingPillars
+              ? NEUTRAL_SCORE
+              : null,
+          weight: 0.2,
+        },
       ],
       NEUTRAL_SCORE
     )
