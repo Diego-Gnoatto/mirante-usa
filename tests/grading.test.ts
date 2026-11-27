@@ -1,0 +1,149 @@
+import { describe, expect, test } from "bun:test";
+import { computeInstitutionGrades, scoreToLetterGrade } from "../src/lib/grading";
+import {
+  buildBrazilGuideSeed,
+  TOP_10_BRAZIL_GUIDE_PRESETS,
+} from "../scripts/seed-sample-guides";
+
+describe("proprietary A+ to D- grading engine", () => {
+  test("maps numeric scores to Niche letter grades", () => {
+    expect(scoreToLetterGrade(95)).toBe("A+");
+    expect(scoreToLetterGrade(93)).toBe("A+");
+    expect(scoreToLetterGrade(88)).toBe("A");
+    expect(scoreToLetterGrade(85)).toBe("A-");
+    expect(scoreToLetterGrade(80)).toBe("B+");
+    expect(scoreToLetterGrade(75)).toBe("B");
+    expect(scoreToLetterGrade(72)).toBe("B-");
+    expect(scoreToLetterGrade(65)).toBe("C+");
+    expect(scoreToLetterGrade(60)).toBe("C");
+    expect(scoreToLetterGrade(55)).toBe("C-");
+    expect(scoreToLetterGrade(50)).toBe("D+");
+    expect(scoreToLetterGrade(45)).toBe("D");
+    expect(scoreToLetterGrade(40)).toBe("D-");
+  });
+
+  test("handles missing SAT, ACT, and retention without NaN (Review Focus #1)", () => {
+    const result = computeInstitutionGrades({
+      acceptance_rate: 45,
+      sat_75th_total: null,
+      act_75th_composite: null,
+      retention_rate: null,
+      avg_net_price_usd: 22000,
+      out_of_state_tuition_usd: 28000,
+      duolingo_accepted: true,
+      english_waiver_available: false,
+      intl_scholarships_available: true,
+      accepts_enem: false,
+    });
+
+    expect(Number.isFinite(result.numeric_score)).toBe(true);
+    expect(result.numeric_score).toBeGreaterThanOrEqual(0);
+    expect(result.numeric_score).toBeLessThanOrEqual(100);
+    expect(result.retention_grade).toBe("C");
+    expect(result.overall_grade).toBe(scoreToLetterGrade(result.numeric_score));
+  });
+
+  test("handles all nullable IPEDS metrics missing without NaN or division by zero", () => {
+    const result = computeInstitutionGrades({
+      acceptance_rate: null,
+      sat_75th_total: null,
+      act_75th_composite: null,
+      retention_rate: null,
+      avg_net_price_usd: null,
+      out_of_state_tuition_usd: null,
+      duolingo_accepted: false,
+      english_waiver_available: false,
+      intl_scholarships_available: false,
+      accepts_enem: false,
+    });
+
+    expect(Number.isFinite(result.numeric_score)).toBe(true);
+    expect(result.numeric_score).toBeGreaterThanOrEqual(0);
+    expect(result.numeric_score).toBeLessThanOrEqual(100);
+    expect(result.retention_grade).toBe("C");
+    expect(result.academics_grade).toBe("C");
+    expect(result.value_grade).toBe("C");
+    expect(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"]).toContain(
+      result.overall_grade
+    );
+    expect(["A+", "A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-"]).toContain(
+      result.intl_friendliness_grade
+    );
+  });
+
+  test("scores selective high-retention institutions strongly on academics and retention", () => {
+    const elite = computeInstitutionGrades({
+      acceptance_rate: 8,
+      sat_75th_total: 1560,
+      act_75th_composite: 35,
+      retention_rate: 98,
+      avg_net_price_usd: 38000,
+      out_of_state_tuition_usd: 62000,
+      duolingo_accepted: true,
+      english_waiver_available: false,
+      intl_scholarships_available: true,
+      accepts_enem: false,
+    });
+
+    expect(["A+", "A"]).toContain(elite.academics_grade);
+    expect(["A+", "A"]).toContain(elite.retention_grade);
+    expect(["A+", "A", "A-"]).toContain(elite.overall_grade);
+    expect(elite.numeric_score).toBeGreaterThanOrEqual(84);
+  });
+
+  test("rewards affordable tuition and Brazil-friendly admissions policies", () => {
+    const affordableFriendly = computeInstitutionGrades({
+      acceptance_rate: 72,
+      sat_75th_total: null,
+      act_75th_composite: null,
+      retention_rate: 76,
+      avg_net_price_usd: 9500,
+      out_of_state_tuition_usd: 11000,
+      duolingo_accepted: true,
+      english_waiver_available: true,
+      intl_scholarships_available: true,
+      accepts_enem: true,
+    });
+
+    const expensiveUnfriendly = computeInstitutionGrades({
+      acceptance_rate: 72,
+      sat_75th_total: null,
+      act_75th_composite: null,
+      retention_rate: 76,
+      avg_net_price_usd: 58000,
+      out_of_state_tuition_usd: 64000,
+      duolingo_accepted: false,
+      english_waiver_available: false,
+      intl_scholarships_available: false,
+      accepts_enem: false,
+    });
+
+    expect(["A+", "A", "A-"]).toContain(affordableFriendly.value_grade);
+    expect(["A+", "A"]).toContain(affordableFriendly.intl_friendliness_grade);
+    expect(affordableFriendly.numeric_score).toBeGreaterThan(expensiveUnfriendly.numeric_score);
+  });
+
+  test("seed-sample-guides produces 10 curated presets and pt-BR defaults with null partner_affiliate_url", () => {
+    expect(Object.keys(TOP_10_BRAZIL_GUIDE_PRESETS).length).toBe(10);
+
+    const ufGuide = buildBrazilGuideSeed({
+      unitid: 134130,
+      inst_name: "University of Florida",
+      inst_control: 1,
+      state_abbr: "FL",
+    });
+    expect(ufGuide.partner_affiliate_url).toBeNull();
+    expect(ufGuide.scholarship_notes_pt).toBeTruthy();
+    expect(ufGuide.curator_notes_pt).toContain("Flórida");
+
+    const fallbackGuide = buildBrazilGuideSeed({
+      unitid: 999999,
+      inst_name: "Example State University",
+      inst_control: 1,
+      state_abbr: "TX",
+    });
+    expect(fallbackGuide.partner_affiliate_url).toBeNull();
+    expect(fallbackGuide.curator_notes_pt).toContain("Example State University");
+    expect(fallbackGuide.scholarship_notes_pt).toBeTruthy();
+  });
+});
