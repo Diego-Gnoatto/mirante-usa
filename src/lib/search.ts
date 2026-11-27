@@ -485,14 +485,14 @@ export async function searchInstitutionsInPostgres(
       FROM v_institutions_current
       WHERE
         (${qPattern}::text IS NULL OR (
-          inst_name ILIKE ${qPattern} ESCAPE '\'
-          OR city ILIKE ${qPattern} ESCAPE '\'
-          OR state_abbr ILIKE ${qPattern} ESCAPE '\'
-          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\'
+          inst_name ILIKE ${qPattern} ESCAPE '\\'
+          OR city ILIKE ${qPattern} ESCAPE '\\'
+          OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
-        AND (${maxTuition}::int IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
+        AND (${maxTuition}::numeric IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
         AND (${maxAcceptanceRate}::numeric IS NULL OR (acceptance_rate IS NOT NULL AND acceptance_rate <= ${maxAcceptanceRate}))
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)
@@ -512,14 +512,14 @@ export async function searchInstitutionsInPostgres(
       FROM v_institutions_current
       WHERE
         (${qPattern}::text IS NULL OR (
-          inst_name ILIKE ${qPattern} ESCAPE '\'
-          OR city ILIKE ${qPattern} ESCAPE '\'
-          OR state_abbr ILIKE ${qPattern} ESCAPE '\'
-          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\'
+          inst_name ILIKE ${qPattern} ESCAPE '\\'
+          OR city ILIKE ${qPattern} ESCAPE '\\'
+          OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
-        AND (${maxTuition}::int IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
+        AND (${maxTuition}::numeric IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
         AND (${maxAcceptanceRate}::numeric IS NULL OR (acceptance_rate IS NOT NULL AND acceptance_rate <= ${maxAcceptanceRate}))
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)
@@ -537,14 +537,14 @@ export async function searchInstitutionsInPostgres(
       FROM v_institutions_current
       WHERE
         (${qPattern}::text IS NULL OR (
-          inst_name ILIKE ${qPattern} ESCAPE '\'
-          OR city ILIKE ${qPattern} ESCAPE '\'
-          OR state_abbr ILIKE ${qPattern} ESCAPE '\'
-          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\'
+          inst_name ILIKE ${qPattern} ESCAPE '\\'
+          OR city ILIKE ${qPattern} ESCAPE '\\'
+          OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
-        AND (${maxTuition}::int IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
+        AND (${maxTuition}::numeric IS NULL OR (out_of_state_tuition_usd IS NOT NULL AND out_of_state_tuition_usd <= ${maxTuition}))
         AND (${maxAcceptanceRate}::numeric IS NULL OR (acceptance_rate IS NOT NULL AND acceptance_rate <= ${maxAcceptanceRate}))
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)

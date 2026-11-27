@@ -157,15 +157,17 @@ describe("Meilisearch contract and SQL fallback", () => {
   test("searchInstitutions falls back to parameterized Postgres query builder when Meilisearch is unreachable", async () => {
     const sample = makeSampleInstitution();
     const capturedQueries: string[] = [];
+    const capturedValues: unknown[][] = [];
 
-    const mockSql = ((strings: TemplateStringsArray, ..._values: unknown[]) => {
+    const mockSql = ((strings: TemplateStringsArray, ...values: unknown[]) => {
       const sqlText = strings.join("?");
       capturedQueries.push(sqlText);
+      capturedValues.push(values);
       if (sqlText.includes("COUNT(*)::int")) {
         return Promise.resolve([{ total: 1 }]);
       }
-      if (sqlText.includes("GROUP BY")) {
-        return Promise.resolve([]);
+      if (sqlText.includes("SELECT\n        state_abbr,")) {
+        return Promise.resolve([sample]);
       }
       return Promise.resolve([sample]);
     }) as unknown as Parameters<typeof searchInstitutions>[1] extends infer O
@@ -175,7 +177,7 @@ describe("Meilisearch contract and SQL fallback", () => {
       : never;
 
     const result = await searchInstitutions(
-      { q: "Florida", state: "FL", duolingo: true, page: 1, limit: 12 },
+      { q: "100% Florida_Tech\\Test", state: "FL", maxTuition: 35000.5, duolingo: true, page: 1, limit: 12 },
       {
         meiliHost: "http://127.0.0.1:59999",
         sql: mockSql,
@@ -186,7 +188,17 @@ describe("Meilisearch contract and SQL fallback", () => {
     expect(result.hits).toHaveLength(1);
     expect(result.hits[0]?.unitid).toBe(134130);
     expect(result.totalHits).toBe(1);
-    expect(capturedQueries.some((q) => q.includes("v_institutions_current"))).toBe(true);
+    expect(capturedQueries).toHaveLength(3);
+    for (const q of capturedQueries) {
+      expect(q).toContain("v_institutions_current");
+      expect(q).toContain("ESCAPE '\\'");
+      expect(q).not.toContain("ESCAPE ''");
+      expect(q).not.toContain("?::int IS NULL");
+      expect(q).toContain("out_of_state_tuition_usd <= ?");
+      expect(q).toContain("?::numeric IS NULL");
+    }
+    expect(capturedValues[0]).toContain("%100\\% Florida\\_Tech\\\\Test%");
+    expect(capturedValues[0]).toContain(35000.5);
   });
 
   test("syncInstitutionToSearch indexes a single institution without partner_affiliate_url", async () => {
