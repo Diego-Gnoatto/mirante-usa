@@ -1,0 +1,260 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ReportCardHeader from "../../components/profile/ReportCardHeader.astro";
+import NicheGradesGrid from "../../components/profile/NicheGradesGrid.astro";
+import CostBreakdownCard from "../../components/profile/CostBreakdownCard.astro";
+import AdmissionsScatterGauge from "../../components/profile/AdmissionsScatterGauge.astro";
+import BrazilRequirementsSection from "../../components/profile/BrazilRequirementsSection.astro";
+import CompareDrawer from "../../components/directory/CompareDrawer.astro";
+import { getDb } from "../../lib/db";
+import { getUsdBrlRate } from "../../lib/currency";
+import {
+  buildCollegeJsonLd,
+  getInstitutionBySlug,
+  type InstitutionProfileData,
+} from "../../lib/institution-profile";
+
+const rawSlug = Astro.params.slug ?? "";
+
+let sql: ReturnType<typeof getDb> | undefined;
+try {
+  sql = getDb();
+} catch {
+  sql = undefined;
+}
+
+let institution: InstitutionProfileData | null = null;
+let serviceError: string | null = null;
+
+if (!sql) {
+  serviceError =
+    "O perfil desta universidade está temporariamente indisponível porque o banco de dados não está conectado.";
+  Astro.response.status = 503;
+} else {
+  try {
+    institution = await getInstitutionBySlug(rawSlug, sql);
+    if (!institution) {
+      Astro.response.status = 404;
+    }
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[universidade/${rawSlug}] Failed to load profile: ${message}`);
+    serviceError =
+      "Não foi possível carregar os dados desta universidade no momento.";
+    Astro.response.status = 503;
+  }
+}
+
+const fxResult = await getUsdBrlRate(sql);
+const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const jsonLd = institution ? buildCollegeJsonLd(institution, canonicalUrl) : null;
+
+const pageTitle = institution
+  ? `${institution.inst_name} (${institution.city}, ${institution.state_abbr}) — Custos em BRL e Admissão | NicheEdu Brasil`
+  : serviceError
+    ? "Catálogo Indisponível | NicheEdu Brasil"
+    : "Universidade não encontrada | NicheEdu Brasil";
+
+const pageDescription = institution
+  ? `Veja nota geral (${institution.overall_grade ?? "N/D"}), anuidade em USD e BRL, taxa de aceitação e requisitos para brasileiros na ${institution.inst_name}.`
+  : "Explore universidades americanas com dados reais do IPEDS e conversão em BRL no NicheEdu Brasil.";
+---
+
+<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
+  {jsonLd && (
+    <script
+      slot="head"
+      type="application/ld+json"
+      set:html={JSON.stringify(jsonLd)}
+    />
+  )}
+
+  <div class="container profile-page">
+    <nav class="breadcrumb" aria-label="Caminho de navegação">
+      <a href="/">Início</a>
+      <span aria-hidden="true">/</span>
+      <a href="/universidades">Universidades</a>
+      <span aria-hidden="true">/</span>
+      <span>{institution ? institution.inst_name : "Perfil"}</span>
+    </nav>
+
+    {serviceError ? (
+      <section class="card status-card">
+        <h1>Serviço temporariamente indisponível</h1>
+        <p>{serviceError}</p>
+        <div class="status-actions">
+          <a href="/universidades" class="btn btn-primary">Voltar ao diretório</a>
+          <a href="/" class="btn btn-secondary">Ir para a página inicial</a>
+        </div>
+      </section>
+    ) : !institution ? (
+      <section class="card status-card">
+        <h1>Universidade não encontrada</h1>
+        <p>
+          Não encontramos uma instituição cadastrada para o endereço{" "}
+          <code>/universidade/{rawSlug}</code>.
+        </p>
+        <div class="status-actions">
+          <a href="/universidades" class="btn btn-primary">Explorar universidades</a>
+          <a href="/" class="btn btn-secondary">Voltar ao início</a>
+        </div>
+      </section>
+    ) : (
+      <div class="profile-stack">
+        <ReportCardHeader institution={institution} />
+
+        <NicheGradesGrid institution={institution} />
+
+        <CostBreakdownCard institution={institution} fxResult={fxResult} />
+
+        <AdmissionsScatterGauge institution={institution} />
+
+        <BrazilRequirementsSection institution={institution} />
+
+        {(institution.majors.length > 0 || institution.top_majors_pt.length > 0) && (
+          <section class="profile-section card" aria-labelledby="majors-heading">
+            <div class="section-heading-row">
+              <div>
+                <h2 id="majors-heading" class="section-title">
+                  Principais Cursos Oferecidos (IPEDS)
+                </h2>
+                <p class="section-subtitle">
+                  Áreas com maior volume de diplomas concluídos na instituição.
+                </p>
+              </div>
+            </div>
+
+            {institution.majors.length > 0 ? (
+              <div class="majors-grid">
+                {institution.majors.map((major) => (
+                  <div class="major-item">
+                    <strong>{major.major_name_pt}</strong>
+                    <span>
+                      {major.awards_count > 0
+                        ? `${new Intl.NumberFormat("pt-BR").format(major.awards_count)} concluintes (${major.academic_year})`
+                        : `Ano ref. ${major.academic_year}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div class="majors-tags">
+                {institution.top_majors_pt.map((major) => (
+                  <span class="pill">{major}</span>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    )}
+  </div>
+
+  <CompareDrawer />
+</BaseLayout>
+
+<style>
+  .profile-page {
+    padding-block: var(--space-6) var(--space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .breadcrumb a:hover {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+
+  .profile-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .status-card {
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .status-card h1 {
+    margin: 0;
+    font-size: var(--text-2xl);
+  }
+
+  .status-card p {
+    margin: 0;
+    color: var(--color-ink-muted);
+  }
+
+  .status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-top: var(--space-2);
+  }
+
+  .profile-section {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .section-title {
+    margin: 0 0 var(--space-1) 0;
+    font-size: var(--text-xl);
+  }
+
+  .section-subtitle {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .majors-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .major-item {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--text-sm);
+  }
+
+  .major-item span {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .majors-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  @media (max-width: 720px) {
+    .majors-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

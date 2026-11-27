@@ -1,0 +1,196 @@
+---
+import type { InstitutionProfileData } from "../../lib/institution-profile";
+import { controlLabelPt, gradeToTier } from "../../lib/directory-ui";
+
+interface Props {
+  institution: InstitutionProfileData;
+}
+
+const { institution } = Astro.props;
+const tier = gradeToTier(institution.overall_grade);
+const gradeDisplay = institution.overall_grade ?? "N/D";
+const controlText = controlLabelPt(institution.inst_control, false);
+---
+
+<section class="report-hero card" aria-labelledby="inst-profile-title">
+  <div class="report-hero-main">
+    <div
+      class="grade-badge report-hero-grade"
+      data-tier={tier}
+      aria-label={`Nota geral ${gradeDisplay}`}
+      title="Nota Geral NicheEdu (A+ a D-)"
+    >
+      <span class="grade-letter">{gradeDisplay}</span>
+      <span class="grade-caption">Nota Geral</span>
+    </div>
+
+    <div class="report-hero-identity">
+      <div class="report-hero-pills">
+        <span class="pill">{institution.city}, {institution.state_abbr}</span>
+        <span class="pill">{controlText}</span>
+        {institution.academic_year && (
+          <span class="pill">Dados IPEDS {institution.academic_year}</span>
+        )}
+        {institution.is_curated_mvp && (
+          <span class="pill pill-brand">Guia Brasil Verificado</span>
+        )}
+      </div>
+
+      <h1 id="inst-profile-title" class="report-hero-title">
+        {institution.inst_name}
+      </h1>
+
+      {institution.website_url && (
+        <p class="report-hero-website">
+          Site oficial:{" "}
+          <a
+            href={institution.website_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {institution.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")} ↗
+          </a>
+        </p>
+      )}
+    </div>
+  </div>
+
+  <div class="report-hero-actions">
+    <a
+      href={`/calculadora?unitid=${institution.unitid}`}
+      class="btn btn-primary"
+    >
+      Calcular Minhas Chances
+    </a>
+    <button
+      type="button"
+      class="btn btn-secondary compare-toggle-btn"
+      data-compare-toggle
+      data-unitid={String(institution.unitid)}
+      data-name={institution.inst_name}
+      data-slug={institution.slug}
+      data-city={institution.city}
+      data-state={institution.state_abbr}
+      data-grade={institution.overall_grade ?? ""}
+      aria-pressed="false"
+    >
+      + Comparar
+    </button>
+  </div>
+</section>
+
+<style>
+  .report-hero {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-6);
+  }
+
+  .report-hero-main {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-5);
+    flex: 1 1 460px;
+    min-width: 0;
+  }
+
+  .report-hero-grade {
+    width: 82px;
+    min-height: 82px;
+    flex-shrink: 0;
+    flex-direction: column;
+    gap: 4px;
+    padding: var(--space-2);
+  }
+
+  .grade-letter {
+    font-size: var(--text-3xl);
+    line-height: 1;
+  }
+
+  .grade-caption {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.92;
+  }
+
+  .report-hero-identity {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .report-hero-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .pill-brand {
+    background-color: var(--color-brand-soft);
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+  }
+
+  .report-hero-title {
+    margin: 0 0 var(--space-2) 0;
+    font-size: var(--text-3xl);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .report-hero-website {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .report-hero-website a {
+    color: var(--color-brand);
+    font-weight: 600;
+  }
+
+  .report-hero-website a:hover {
+    text-decoration: underline;
+  }
+
+  .report-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .compare-toggle-btn[aria-pressed="true"] {
+    background-color: var(--color-brand-soft);
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+  }
+
+  @media (max-width: 640px) {
+    .report-hero {
+      padding: var(--space-5);
+    }
+
+    .report-hero-main {
+      flex-direction: column;
+      gap: var(--space-4);
+    }
+
+    .report-hero-title {
+      font-size: var(--text-2xl);
+    }
+
+    .report-hero-actions {
+      width: 100%;
+    }
+
+    .report-hero-actions .btn {
+      flex: 1 1 160px;
+    }
+  }
+</style>
