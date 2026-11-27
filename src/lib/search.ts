@@ -411,12 +411,17 @@ export function createMeiliClient(options?: {
   if (options?.meiliClient) {
     return options.meiliClient;
   }
+  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
   const host =
     options?.meiliHost?.trim() ||
     process.env.MEILISEARCH_HOST?.trim() ||
+    (typeof viteEnv?.MEILISEARCH_HOST === "string" ? viteEnv.MEILISEARCH_HOST.trim() : "") ||
     DEFAULT_MEILI_HOST;
-  const apiKey =
-    options?.meiliApiKey ?? process.env.MEILISEARCH_API_KEY?.trim();
+  const rawApiKey =
+    options?.meiliApiKey ??
+    (process.env.MEILISEARCH_API_KEY?.trim() ||
+      (typeof viteEnv?.MEILISEARCH_API_KEY === "string" ? viteEnv.MEILISEARCH_API_KEY.trim() : undefined));
+  const apiKey = rawApiKey;
 
   return new MeiliSearch({
     host,

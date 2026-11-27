@@ -43,8 +43,20 @@ export function isSecureAdminRequest(
  * Returns the configured admin password from `ADMIN_PASSWORD`, or `""` when unset/blank.
  * Fail-closed: never provides a fallback default password.
  */
+function readEnv(name: string): string | undefined {
+  const fromProcess = process.env[name];
+  if (typeof fromProcess === "string" && fromProcess.length > 0) {
+    return fromProcess;
+  }
+  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
+  const fromImportMeta = viteEnv?.[name];
+  return typeof fromImportMeta === "string" && fromImportMeta.length > 0
+    ? fromImportMeta
+    : undefined;
+}
+
 export function getAdminPassword(): string {
-  const raw = process.env.ADMIN_PASSWORD;
+  const raw = readEnv("ADMIN_PASSWORD");
   if (!raw || raw.trim().length === 0) {
     return "";
   }
@@ -60,7 +72,7 @@ export function getAdminSigningSecret(): string {
   if (!password) {
     return "";
   }
-  const sessionSecret = process.env.ADMIN_SESSION_SECRET;
+  const sessionSecret = readEnv("ADMIN_SESSION_SECRET");
   if (sessionSecret && sessionSecret.trim().length > 0) {
     return sessionSecret;
   }

@@ -112,8 +112,20 @@ function shouldUseSsl(databaseUrl: string): "require" | false {
   }
 }
 
+export function readEnv(name: string): string | undefined {
+  const fromProcess = process.env[name];
+  if (typeof fromProcess === "string" && fromProcess.length > 0) {
+    return fromProcess;
+  }
+  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
+  const fromImportMeta = viteEnv?.[name];
+  return typeof fromImportMeta === "string" && fromImportMeta.length > 0
+    ? fromImportMeta
+    : undefined;
+}
+
 export function getDb(): postgres.Sql {
-  const databaseUrl = process.env.DATABASE_URL?.trim();
+  const databaseUrl = readEnv("DATABASE_URL")?.trim();
   if (!databaseUrl) {
     throw new Error(
       "DATABASE_URL is missing. Configure a dedicated niche-edu PostgreSQL/Supabase connection string in .env."
