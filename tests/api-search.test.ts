@@ -1,5 +1,11 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { handleSearchRequest } from "../src/pages/api/search";
+import {
+  clearDirectoryFilterControls,
+  formatNetPriceEstimateSubtext,
+  type DirectoryFilterControlLike,
+} from "../src/lib/directory-ui";
 import type { NormalizedDirectoryParams } from "../src/lib/search";
 
 describe("GET /api/search", () => {
@@ -72,5 +78,52 @@ describe("GET /api/search", () => {
     expect(body.hits).toEqual([]);
     expect(body.totalHits).toBe(0);
     expect(typeof body.error).toBe("string");
+  });
+});
+
+describe("Directory UI helpers and clean-room constraints", () => {
+  test("clearDirectoryFilterControls clears SSR-preselected state, control, checkboxes, grade, and ranges", () => {
+    const controls: DirectoryFilterControlLike[] = [
+      { tagName: "INPUT", type: "hidden", name: "q", value: "Miami" },
+      { tagName: "INPUT", type: "hidden", name: "sort", value: "out_of_state_tuition_usd:asc" },
+      { tagName: "SELECT", name: "state", value: "FL" },
+      { tagName: "INPUT", type: "radio", name: "control", value: "", checked: false },
+      { tagName: "INPUT", type: "radio", name: "control", value: "1", checked: true },
+      { tagName: "INPUT", type: "range", value: "30000", max: "80000" },
+      { tagName: "INPUT", type: "number", name: "maxTuition", value: "30000" },
+      { tagName: "INPUT", type: "range", value: "40", max: "100" },
+      { tagName: "INPUT", type: "number", name: "maxAcceptanceRate", value: "40" },
+      { tagName: "INPUT", type: "checkbox", name: "duolingo", value: "true", checked: true },
+      { tagName: "INPUT", type: "checkbox", name: "waiver", value: "true", checked: true },
+      { tagName: "INPUT", type: "checkbox", name: "scholarships", value: "true", checked: true },
+      { tagName: "SELECT", name: "grade", value: "A+" },
+    ];
+
+    clearDirectoryFilterControls(controls);
+
+    expect(controls[0]?.value).toBe("");
+    expect(controls[1]?.value).toBe("numeric_score:desc");
+    expect(controls[2]?.value).toBe("");
+    expect(controls[3]?.checked).toBe(true);
+    expect(controls[4]?.checked).toBe(false);
+    expect(controls[5]?.value).toBe("80000");
+    expect(controls[6]?.value).toBe("");
+    expect(controls[7]?.value).toBe("100");
+    expect(controls[8]?.value).toBe("");
+    expect(controls[9]?.checked).toBe(false);
+    expect(controls[10]?.checked).toBe(false);
+    expect(controls[11]?.checked).toBe(false);
+    expect(controls[12]?.value).toBe("");
+  });
+
+  test("net price metric is explicitly labeled as an estimate both with and without a value", () => {
+    expect(formatNetPriceEstimateSubtext("R$ 142.100")).toBe("Estimativa anual · ≈ R$ 142.100/ano");
+    expect(formatNetPriceEstimateSubtext(null)).toBe("Estimativa anual após bolsas");
+
+    const cardSource = readFileSync("src/components/directory/UniversityCard.astro", "utf-8");
+    const pageSource = readFileSync("src/pages/universidades/index.astro", "utf-8");
+    expect(cardSource).toContain("Custo Líquido Estimado");
+    expect(pageSource).toContain("Custo Líquido Estimado");
+    expect(pageSource).not.toContain("filtersForm?.reset()");
   });
 });

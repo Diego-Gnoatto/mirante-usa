@@ -193,6 +193,12 @@ const pageDescription =
 </BaseLayout>
 
 <script>
+  import {
+    clearDirectoryFilterControls,
+    formatNetPriceEstimateSubtext,
+    type DirectoryFilterControlLike,
+  } from "../../lib/directory-ui";
+
   interface InstitutionHit {
     unitid: number;
     slug: string;
@@ -430,13 +436,15 @@ const pageDescription =
       : "Dados de seleção IPEDS";
     const netBrl =
       inst.avg_net_price_usd !== null
-        ? `≈ ${formatBrl(Math.round(inst.avg_net_price_usd * fxRate * 100) / 100)}/ano`
-        : "Estimativa após bolsas";
+        ? formatNetPriceEstimateSubtext(
+            formatBrl(Math.round(inst.avg_net_price_usd * fxRate * 100) / 100)
+          )
+        : formatNetPriceEstimateSubtext(null);
 
     metrics.append(
       createMetric("Anuidade (Out-of-State)", formatUsd(inst.out_of_state_tuition_usd), tuitionBrl),
       createMetric("Taxa de Aceitação", acceptText, acceptSub),
-      createMetric("Custo Líquido Médio", formatUsd(inst.avg_net_price_usd), netBrl)
+      createMetric("Custo Líquido Estimado", formatUsd(inst.avg_net_price_usd), netBrl)
     );
 
     article.append(header, metrics);
@@ -733,7 +741,11 @@ const pageDescription =
       event.preventDefault();
       if (qInput) qInput.value = "";
       if (sortSelect) sortSelect.value = "numeric_score:desc";
-      filtersForm?.reset();
+      if (filtersForm) {
+        clearDirectoryFilterControls(
+          Array.from(filtersForm.elements) as unknown as DirectoryFilterControlLike[]
+        );
+      }
       if (tuitionUsdInput) tuitionUsdInput.value = "";
       if (tuitionBrlInput) tuitionBrlInput.value = "";
       if (tuitionSlider) tuitionSlider.value = "80000";

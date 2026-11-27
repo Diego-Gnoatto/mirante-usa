@@ -4,6 +4,7 @@ import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
 import {
   controlLabelPt,
   formatAcceptanceRate,
+  formatNetPriceEstimateSubtext,
   gradeToTier,
 } from "../../lib/directory-ui";
 
@@ -72,10 +73,10 @@ const topMajors = Array.isArray(institution.top_majors_pt)
     </div>
 
     <div class="metric-item">
-      <span class="metric-label">Custo Líquido Médio</span>
+      <span class="metric-label">Custo Líquido Estimado</span>
       <strong class="metric-value">{formatUsd(netPriceUsd)}</strong>
       <span class="metric-sub">
-        {netPriceBrl !== null ? `≈ ${formatBrl(netPriceBrl)}/ano` : "Estimativa após bolsas"}
+        {formatNetPriceEstimateSubtext(netPriceBrl !== null ? formatBrl(netPriceBrl) : null)}
       </span>
     </div>
   </div>

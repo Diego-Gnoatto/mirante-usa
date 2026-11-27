@@ -105,3 +105,67 @@ export function formatAcceptanceRate(rate: number | null | undefined): string {
   }
   return `${rate.toFixed(1).replace(".", ",")}%`;
 }
+
+export function formatNetPriceEstimateSubtext(brlFormatted: string | null): string {
+  if (!brlFormatted) {
+    return "Estimativa anual após bolsas";
+  }
+  return `Estimativa anual · ≈ ${brlFormatted}/ano`;
+}
+
+export interface DirectoryFilterControlLike {
+  tagName?: string;
+  type?: string;
+  name?: string;
+  value: string;
+  checked?: boolean;
+  max?: string;
+}
+
+/**
+ * Explicitly resets all directory filter controls to unfiltered defaults.
+ * Unlike HTMLFormElement.reset(), this clears SSR-preselected `checked` / `selected`
+ * attributes from initial URL query parameters.
+ */
+export function clearDirectoryFilterControls(
+  controls: Iterable<DirectoryFilterControlLike>
+): void {
+  for (const control of controls) {
+    const tag = (control.tagName || "").toUpperCase();
+    const type = (control.type || "").toLowerCase();
+
+    if (tag === "SELECT") {
+      control.value = control.name === "sort" ? "numeric_score:desc" : "";
+      continue;
+    }
+
+    if (type === "checkbox") {
+      control.checked = false;
+      continue;
+    }
+
+    if (type === "radio") {
+      control.checked = control.value === "";
+      continue;
+    }
+
+    if (type === "range") {
+      control.value = control.max || "100";
+      continue;
+    }
+
+    if (type === "hidden") {
+      control.value = control.name === "sort" ? "numeric_score:desc" : "";
+      continue;
+    }
+
+    if (
+      type === "text" ||
+      type === "search" ||
+      type === "number" ||
+      tag === "INPUT"
+    ) {
+      control.value = "";
+    }
+  }
+}
