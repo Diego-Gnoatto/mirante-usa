@@ -1,0 +1,1000 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getDb } from "../../lib/db";
+import { getUsdBrlRate } from "../../lib/currency";
+import {
+  buildComparisonInstitution,
+  getComparedInstitutions,
+  parseCompareIds,
+  type ComparisonInstitution,
+} from "../../lib/comparator";
+
+const rawIdsParam = Astro.url.searchParams.get("ids");
+const requestedIds = parseCompareIds(rawIdsParam);
+
+let sql: ReturnType<typeof getDb> | undefined;
+try {
+  sql = getDb();
+} catch {
+  sql = undefined;
+}
+
+const fxResult = await getUsdBrlRate(sql);
+const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
+
+let dbError: string | null = null;
+let institutions: ComparisonInstitution[] = [];
+
+if (requestedIds.length > 0) {
+  if (!sql) {
+    dbError =
+      "O comparador está temporariamente indisponível porque o banco de dados não está conectado.";
+    Astro.response.status = 503;
+  } else {
+    try {
+      const rows = await getComparedInstitutions(requestedIds, sql);
+      institutions = rows.map((row) => buildComparisonInstitution(row, fxResult.rate));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.warn(`[comparar] Failed to load institutions: ${message}`);
+      dbError = "Não foi possível carregar as universidades selecionadas no momento.";
+      Astro.response.status = 503;
+    }
+  }
+}
+
+const missingCount = Math.max(0, requestedIds.length - institutions.length);
+const activeIds = institutions.map((item) => item.unitid);
+const activeMeta = Object.fromEntries(
+  institutions.map((item) => [
+    String(item.unitid),
+    {
+      unitid: item.unitid,
+      name: item.instName,
+      slug: item.slug,
+      city: item.city,
+      state: item.stateAbbr,
+      grade: item.overallGrade !== "N/D" ? item.overallGrade : "",
+    },
+  ])
+);
+
+const pageTitle =
+  institutions.length >= 2
+    ? `Comparação: ${institutions.map((i) => i.instName).join(" vs ")} | NicheEdu Brasil`
+    : "Comparar Universidades nos EUA | NicheEdu Brasil";
+
+const pageDescription =
+  "Compare de 2 a 4 universidades americanas lado a lado: notas, anuidade em USD e BRL, custo líquido estimado para visto F-1, SAT/ACT, TOEFL/Duolingo, WES e ENEM.";
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <div
+    id="comparator-app"
+    class="container compare-page"
+    data-has-ids-param={rawIdsParam !== null && rawIdsParam.trim().length > 0 ? "true" : "false"}
+    data-active-ids={JSON.stringify(activeIds)}
+    data-active-meta={JSON.stringify(activeMeta)}
+    data-db-error={dbError ? "true" : "false"}
+  >
+    <nav class="breadcrumb" aria-label="Caminho de navegação">
+      <a href="/">Início</a>
+      <span aria-hidden="true">/</span>
+      <a href="/universidades">Universidades</a>
+      <span aria-hidden="true">/</span>
+      <span>Comparar</span>
+    </nav>
+
+    <header class="compare-header card">
+      <div class="compare-header-copy">
+        <span class="pill">Comparador Lado a Lado (2 a 4 universidades)</span>
+        <h1 class="compare-title">Comparar Universidades nos EUA</h1>
+        <p class="compare-subtitle">
+          Compare custos em dólar e real (câmbio de referência: <strong>US$ 1 = R$ {formattedRate}</strong>),
+          chances de admissão e requisitos específicos para estudantes brasileiros.
+        </p>
+      </div>
+
+      <div class="compare-header-actions">
+        {institutions.length > 0 && institutions.length < 4 && (
+          <a href="/universidades" class="btn btn-secondary">
+            + Adicionar universidade
+          </a>
+        )}
+        {institutions.length > 0 && (
+          <button type="button" id="compare-page-clear" class="btn btn-secondary">
+            Limpar comparação
+          </button>
+        )}
+        <a href="/universidades" class="btn btn-primary">
+          Explorar diretório
+        </a>
+      </div>
+    </header>
+
+    {dbError ? (
+      <section class="card status-card" role="alert">
+        <h2>Catálogo temporariamente indisponível</h2>
+        <p>{dbError}</p>
+        <div class="status-actions">
+          <a href="/universidades" class="btn btn-primary">Voltar ao diretório</a>
+          <a href="/" class="btn btn-secondary">Ir para o início</a>
+        </div>
+      </section>
+    ) : (
+      <>
+        {missingCount > 0 && (
+          <div class="notice-banner" role="status">
+            Alguns códigos informados na URL não foram encontrados ou eram inválidos e foram ignorados automaticamente.
+          </div>
+        )}
+
+        {institutions.length === 0 ? (
+          <section class="card empty-state">
+            <h2>Nenhuma universidade selecionada para comparar</h2>
+            <p>
+              Escolha de <strong>2 a 4 universidades</strong> no diretório clicando em{" "}
+              <strong>“+ Comparar”</strong> para visualizar custos em BRL, notas e requisitos lado a lado.
+            </p>
+            <div class="status-actions">
+              <a href="/universidades" class="btn btn-primary">
+                Escolher universidades no diretório
+              </a>
+              <a href="/" class="btn btn-secondary">Voltar ao início</a>
+            </div>
+          </section>
+        ) : institutions.length === 1 ? (
+          <section class="card single-prompt">
+            <div class="single-prompt-top">
+              <div>
+                <span class="pill">1 de 4 selecionadas</span>
+                <h2>Adicione pelo menos mais 1 universidade para comparar</h2>
+                <p>
+                  Você já selecionou <strong>{institutions[0]?.instName}</strong>. Selecione mais uma
+                  instituição no diretório para liberar a matriz comparativa lado a lado.
+                </p>
+              </div>
+              <div class="status-actions">
+                <a href="/universidades" class="btn btn-primary">
+                  + Adicionar outra universidade
+                </a>
+                <a href={`/universidade/${institutions[0]?.slug}`} class="btn btn-secondary">
+                  Ver perfil completo
+                </a>
+              </div>
+            </div>
+
+            {institutions[0] && (
+              <div class="single-preview-card">
+                <div class="single-preview-main">
+                  <span
+                    class="grade-badge single-grade"
+                    data-tier={institutions[0].overallTier}
+                  >
+                    {institutions[0].overallGrade}
+                  </span>
+                  <div>
+                    <strong>{institutions[0].instName}</strong>
+                    <p class="single-meta">
+                      {institutions[0].city}, {institutions[0].stateAbbr} · {institutions[0].controlLabel}
+                    </p>
+                    <p class="single-metrics">
+                      Anuidade: <strong>{institutions[0].tuitionUsdLabel}</strong> ({institutions[0].tuitionBrlLabel}) ·
+                      Aceitação: <strong>{institutions[0].acceptanceRateLabel}</strong>
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  data-remove-compare={String(institutions[0].unitid)}
+                >
+                  Remover
+                </button>
+              </div>
+            )}
+          </section>
+        ) : (
+          <>
+            <section class="card matrix-card" aria-label="Matriz de comparação de universidades">
+              <div class="matrix-scroll">
+                <table class="compare-matrix">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="metric-col sticky-col">Critério</th>
+                      {institutions.map((inst) => (
+                        <th scope="col" class="inst-col">
+                          <div class="inst-col-head">
+                            <div class="inst-col-title-row">
+                              <span
+                                class="grade-badge inst-col-grade"
+                                data-tier={inst.overallTier}
+                                aria-label={`Nota geral ${inst.overallGrade}`}
+                              >
+                                {inst.overallGrade}
+                              </span>
+                              <div class="inst-col-meta">
+                                <a href={`/universidade/${inst.slug}`} class="inst-col-name">
+                                  {inst.instName}
+                                </a>
+                                <span class="inst-col-location">
+                                  {inst.city}, {inst.stateAbbr} · {inst.controlLabel}
+                                </span>
+                              </div>
+                            </div>
+                            <div class="inst-col-actions">
+                              <a href={`/universidade/${inst.slug}`} class="col-link">
+                                Ver perfil
+                              </a>
+                              <button
+                                type="button"
+                                class="col-remove-btn"
+                                data-remove-compare={String(inst.unitid)}
+                                aria-label={`Remover ${inst.instName} da comparação`}
+                              >
+                                Remover
+                              </button>
+                            </div>
+                          </div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    <tr class="matrix-group-row">
+                      <th colspan={institutions.length + 1} scope="colgroup">
+                        Notas NicheEdu (A+ a D-)
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Nota Geral</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class="grade-badge cell-grade" data-tier={inst.overallTier}>
+                            {inst.overallGrade}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Qualidade Acadêmica</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class="grade-badge cell-grade" data-tier={inst.academicsTier}>
+                            {inst.academicsGrade}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Custo-Benefício</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class="grade-badge cell-grade" data-tier={inst.valueTier}>
+                            {inst.valueGrade}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Amigável a Internacionais</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class="grade-badge cell-grade" data-tier={inst.intlFriendlinessTier}>
+                            {inst.intlFriendlinessGrade}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr class="matrix-group-row">
+                      <th colspan={institutions.length + 1} scope="colgroup">
+                        Custos Anuais em USD e BRL (Estimativa F-1)
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Anuidade (Out-of-State)</th>
+                      {institutions.map((inst) => (
+                        <td class="cost-cell">
+                          <strong>{inst.tuitionUsdLabel}</strong>
+                          <span>
+                            {inst.tuitionBrlLabel === "Não informado"
+                              ? "BRL não informado"
+                              : `≈ ${inst.tuitionBrlLabel}/ano`}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">
+                        Custo Líquido Estimado
+                        <span class="row-sublabel">Cenário F-1 com auxílio médio</span>
+                      </th>
+                      {institutions.map((inst) => (
+                        <td class="cost-cell">
+                          <strong>{inst.netCostUsdLabel}</strong>
+                          <span>
+                            {inst.netCostBrlLabel === "Não informado"
+                              ? "Estimativa indisponível"
+                              : `≈ ${inst.netCostBrlLabel}/ano`}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Moradia &amp; Alimentação</th>
+                      {institutions.map((inst) => (
+                        <td class="cost-cell">
+                          <strong>{inst.roomBoardUsdLabel}</strong>
+                          <span>
+                            {inst.roomBoardBrlLabel === "Não informado"
+                              ? "BRL não informado"
+                              : `≈ ${inst.roomBoardBrlLabel}/ano`}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+
+                    <tr class="matrix-group-row">
+                      <th colspan={institutions.length + 1} scope="colgroup">
+                        Admissão &amp; Seletividade (IPEDS)
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Taxa de Aceitação</th>
+                      {institutions.map((inst) => (
+                        <td class="mono-val">{inst.acceptanceRateLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">SAT (75º percentil)</th>
+                      {institutions.map((inst) => (
+                        <td class="mono-val">{inst.satLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">ACT (75º percentil)</th>
+                      {institutions.map((inst) => (
+                        <td class="mono-val">{inst.actLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Retenção de Calouros</th>
+                      {institutions.map((inst) => (
+                        <td class="mono-val">{inst.retentionLabel}</td>
+                      ))}
+                    </tr>
+
+                    <tr class="matrix-group-row">
+                      <th colspan={institutions.length + 1} scope="colgroup">
+                        Guia Brasil: Inglês, Documentos &amp; Bolsas
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">GPA Recomendado (Equiv. BR)</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.gpaLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">TOEFL iBT Mínimo</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.toeflLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">IELTS Mínimo</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.ieltsLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Duolingo English Test</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class={inst.duolingoLabel.startsWith("Aceito") ? "badge-yes" : "badge-neutral"}>
+                            {inst.duolingoLabel}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Isenção de Inglês (Waiver)</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.englishWaiverLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Validação WES</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.wesLabel}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Aceita ENEM</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <span class={inst.enemLabel === "Aceita ENEM" ? "badge-yes" : "badge-neutral"}>
+                            {inst.enemLabel}
+                          </span>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Bolsas Internacionais</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          <div class="scholarship-cell">
+                            <span class={inst.scholarshipsLabel === "Disponíveis" ? "badge-yes" : "badge-neutral"}>
+                              {inst.scholarshipsLabel}
+                            </span>
+                            {inst.scholarshipNotes && (
+                              <small class="scholarship-note">{inst.scholarshipNotes}</small>
+                            )}
+                          </div>
+                        </td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Prazo de Aplicação (Fall)</th>
+                      {institutions.map((inst) => (
+                        <td>{inst.deadlineLabel}</td>
+                      ))}
+                    </tr>
+
+                    <tr class="matrix-group-row">
+                      <th colspan={institutions.length + 1} scope="colgroup">
+                        Principais Cursos (Top Majors)
+                      </th>
+                    </tr>
+                    <tr>
+                      <th scope="row" class="sticky-col">Áreas em Destaque</th>
+                      {institutions.map((inst) => (
+                        <td>
+                          {inst.topMajors.length > 0 ? (
+                            <div class="majors-cell">
+                              {inst.topMajors.map((major) => (
+                                <span class="pill">{major}</span>
+                              ))}
+                            </div>
+                          ) : (
+                            <span class="muted-cell">Não informado</span>
+                          )}
+                        </td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <p class="f1-disclaimer" role="note">
+              <strong>Transparência Financeira (Visto F-1):</strong> O{" "}
+              <strong>Custo Líquido Estimado</strong> considera projeções aproximadas para estudantes
+              internacionais com base na anuidade Out-of-State e auxílios institucionais. Esses
+              valores <strong>não</strong> utilizam subsídios federais americanos (Pell Grant / Title IV),
+              restritos a cidadãos e residentes permanentes dos EUA.
+            </p>
+          </>
+        )}
+      </>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  const STORAGE_KEY = "niche_compare_ids";
+  const META_KEY = "niche_compare_meta";
+  const MAX_ITEMS = 4;
+
+  function sanitizeIdList(raw: unknown): number[] {
+    if (!Array.isArray(raw)) return [];
+    const unique: number[] = [];
+    for (const item of raw) {
+      const num = Number(item);
+      if (Number.isInteger(num) && num > 0 && !unique.includes(num)) {
+        unique.push(num);
+      }
+      if (unique.length >= MAX_ITEMS) break;
+    }
+    return unique;
+  }
+
+  function readStoredIds(): number[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const trimmed = raw.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith("[")) {
+        return sanitizeIdList(JSON.parse(trimmed));
+      }
+      return sanitizeIdList(
+        trimmed
+          .split(",")
+          .map((token) => token.trim())
+          .filter((token) => /^\d+$/.test(token))
+          .map((token) => Number(token))
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  function writeStoredIds(ids: number[]) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }
+
+  function mergeStoredMeta(activeMetaRaw: string | undefined) {
+    if (!activeMetaRaw) return;
+    try {
+      const incoming = JSON.parse(activeMetaRaw) as Record<string, unknown>;
+      const existingRaw = localStorage.getItem(META_KEY);
+      const existing =
+        existingRaw && existingRaw.trim().startsWith("{")
+          ? (JSON.parse(existingRaw) as Record<string, unknown>)
+          : {};
+      localStorage.setItem(META_KEY, JSON.stringify({ ...existing, ...incoming }));
+    } catch {
+      // Ignore invalid JSON or storage restrictions.
+    }
+  }
+
+  const root = document.getElementById("comparator-app");
+  if (root) {
+    const hasIdsParam = root.dataset.hasIdsParam === "true";
+    const dbError = root.dataset.dbError === "true";
+
+    if (!hasIdsParam) {
+      const storedIds = readStoredIds();
+      if (storedIds.length > 0) {
+        window.location.replace(`/comparar?ids=${storedIds.join(",")}`);
+      }
+    } else if (!dbError) {
+      try {
+        const activeIds = sanitizeIdList(JSON.parse(root.dataset.activeIds || "[]"));
+        writeStoredIds(activeIds);
+        mergeStoredMeta(root.dataset.activeMeta);
+      } catch {
+        // Ignore parse failure.
+      }
+    }
+
+    document.addEventListener("click", (event) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      const removeBtn = target.closest<HTMLElement>("[data-remove-compare]");
+      if (removeBtn) {
+        const removeId = Number(removeBtn.dataset.removeCompare);
+        let currentIds: number[] = [];
+        try {
+          currentIds = sanitizeIdList(JSON.parse(root.dataset.activeIds || "[]"));
+        } catch {
+          currentIds = readStoredIds();
+        }
+        const nextIds = currentIds.filter((id) => id !== removeId);
+        writeStoredIds(nextIds);
+        window.location.assign(
+          nextIds.length > 0 ? `/comparar?ids=${nextIds.join(",")}` : "/comparar"
+        );
+        return;
+      }
+
+      if (target.closest("#compare-page-clear")) {
+        writeStoredIds([]);
+        window.location.assign("/comparar");
+      }
+    });
+  }
+</script>
+
+<style>
+  .compare-page {
+    padding-block: var(--space-6) var(--space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .breadcrumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .breadcrumb a:hover {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+
+  .compare-header {
+    padding: var(--space-6);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .compare-header-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+    max-width: 680px;
+  }
+
+  .compare-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.75rem, 3vw, 2.3rem);
+    line-height: 1.15;
+  }
+
+  .compare-subtitle {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  .compare-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .notice-banner {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-soft);
+    border: 1px solid #f59e0b;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+
+  .status-card,
+  .empty-state,
+  .single-prompt {
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .status-card h2,
+  .empty-state h2,
+  .single-prompt h2 {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+
+  .status-card p,
+  .empty-state p,
+  .single-prompt p {
+    margin: 0;
+    color: var(--color-ink-muted);
+    max-width: 620px;
+  }
+
+  .status-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .single-prompt-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .single-prompt-top > div:first-child {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  .single-preview-card {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+  }
+
+  .single-preview-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  .single-grade {
+    width: 48px;
+    height: 48px;
+    font-size: var(--text-xl);
+    flex-shrink: 0;
+  }
+
+  .single-meta,
+  .single-metrics {
+    margin: 2px 0 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .matrix-card {
+    overflow: hidden;
+  }
+
+  .matrix-scroll {
+    overflow: auto;
+    max-height: min(76vh, 920px);
+  }
+
+  .compare-matrix {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 680px;
+    font-size: var(--text-sm);
+  }
+
+  .compare-matrix th,
+  .compare-matrix td {
+    padding: var(--space-3) var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    border-right: 1px solid var(--color-border);
+    vertical-align: top;
+    text-align: left;
+  }
+
+  .compare-matrix th:last-child,
+  .compare-matrix td:last-child {
+    border-right: 0;
+  }
+
+  .compare-matrix thead th {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: var(--color-surface);
+    border-bottom: 2px solid var(--color-border-strong);
+  }
+
+  .compare-matrix thead th.sticky-col {
+    z-index: 20;
+    background: var(--color-surface-muted);
+  }
+
+  .sticky-col {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background: var(--color-surface);
+    width: 220px;
+    min-width: 185px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  .metric-col {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-muted);
+    vertical-align: middle;
+  }
+
+  .inst-col {
+    min-width: 210px;
+  }
+
+  .inst-col-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .inst-col-title-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .inst-col-grade {
+    width: 40px;
+    height: 40px;
+    font-size: var(--text-base);
+    flex-shrink: 0;
+  }
+
+  .inst-col-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .inst-col-name {
+    font-size: var(--text-base);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-ink);
+  }
+
+  .inst-col-name:hover {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+
+  .inst-col-location {
+    font-size: var(--text-xs);
+    font-weight: 500;
+    color: var(--color-ink-muted);
+  }
+
+  .inst-col-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font-size: var(--text-xs);
+  }
+
+  .col-link {
+    color: var(--color-brand);
+    font-weight: 700;
+  }
+
+  .col-link:hover {
+    text-decoration: underline;
+  }
+
+  .col-remove-btn {
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-bg);
+    color: var(--color-ink-muted);
+    border-radius: var(--radius-sm);
+    padding: 0.2rem 0.55rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .col-remove-btn:hover {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  .matrix-group-row th {
+    background: var(--color-surface-muted);
+    color: var(--color-ink);
+    font-size: var(--text-xs);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding-block: var(--space-2);
+  }
+
+  .cell-grade {
+    width: 34px;
+    height: 34px;
+    font-size: var(--text-sm);
+  }
+
+  .row-sublabel {
+    display: block;
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--color-ink-muted);
+    margin-top: 2px;
+  }
+
+  .cost-cell {
+    display: table-cell;
+  }
+
+  .cost-cell strong {
+    display: block;
+    font-variant-numeric: tabular-nums;
+    font-size: var(--text-base);
+  }
+
+  .cost-cell span {
+    display: block;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    margin-top: 2px;
+  }
+
+  .mono-val {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .badge-yes {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+  }
+
+  .badge-neutral {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.55rem;
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    background: var(--color-surface-muted);
+    color: var(--color-ink-muted);
+  }
+
+  .scholarship-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .scholarship-note {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    line-height: 1.4;
+  }
+
+  .majors-cell {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+  }
+
+  .muted-cell {
+    color: var(--color-ink-muted);
+    font-size: var(--text-xs);
+  }
+
+  .f1-disclaimer {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-soft);
+    border: 1px solid #f59e0b;
+    color: var(--color-ink);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  @media (max-width: 720px) {
+    .compare-header {
+      padding: var(--space-5);
+    }
+
+    .sticky-col {
+      min-width: 150px;
+      width: 150px;
+    }
+  }
+</style>
