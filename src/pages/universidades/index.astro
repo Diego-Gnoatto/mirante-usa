@@ -1,0 +1,919 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import FilterSidebar from "../../components/directory/FilterSidebar.astro";
+import UniversityCard from "../../components/directory/UniversityCard.astro";
+import CompareDrawer from "../../components/directory/CompareDrawer.astro";
+import { getDb } from "../../lib/db";
+import { getUsdBrlRate } from "../../lib/currency";
+import { SORT_OPTIONS, US_STATE_NAMES } from "../../lib/directory-ui";
+import {
+  parseDirectoryQuery,
+  searchInstitutions,
+  type DirectorySearchResult,
+} from "../../lib/search";
+
+const params = parseDirectoryQuery(Astro.url.searchParams);
+
+let sql: ReturnType<typeof getDb> | undefined;
+try {
+  sql = getDb();
+} catch {
+  sql = undefined;
+}
+
+const fxResult = await getUsdBrlRate(sql);
+
+let searchError: string | null = null;
+let searchResult: DirectorySearchResult = {
+  hits: [],
+  totalHits: 0,
+  totalPages: 1,
+  page: params.page,
+  limit: params.limit,
+  facetDistribution: {},
+  engine: "postgres-fallback",
+};
+
+try {
+  searchResult = await searchInstitutions(params, { sql });
+} catch (err) {
+  const message = err instanceof Error ? err.message : String(err);
+  console.warn(`[universidades] Directory search unavailable: ${message}`);
+  searchError =
+    "O catálogo está temporariamente indisponível porque o banco de dados e o motor de busca não estão conectados.";
+}
+
+const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
+const pageTitle = "Diretório de Universidades nos EUA | NicheEdu Brasil";
+const pageDescription =
+  "Filtre universidades americanas por estado, anuidade em USD e BRL, taxa de aceitação, Duolingo, isenção de inglês e bolsas para brasileiros.";
+---
+
+<BaseLayout title={pageTitle} description={pageDescription}>
+  <section class="directory-hero">
+    <div class="container directory-hero-inner">
+      <div>
+        <span class="pill">Dados oficiais US IPEDS + Guia Brasil</span>
+        <h1 class="directory-title">Universidades nos Estados Unidos</h1>
+        <p class="directory-subtitle">
+          Compare custos reais em dólar e real (câmbio de referência: US$ 1 = R$ {formattedRate}),
+          notas de A+ a D- e requisitos para estudantes brasileiros.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div
+    id="directory-app"
+    class="container directory-app"
+    data-fx-rate={String(fxResult.rate)}
+    data-initial-page={String(searchResult.page)}
+    data-initial-total-pages={String(searchResult.totalPages)}
+    data-state-names={JSON.stringify(US_STATE_NAMES)}
+  >
+    <form
+      id="directory-toolbar-form"
+      method="get"
+      action="/universidades"
+      class="toolbar card"
+    >
+      <div class="toolbar-search">
+        <label for="directory-q" class="sr-only">
+          Buscar universidade, cidade, estado ou curso
+        </label>
+        <input
+          id="directory-q"
+          type="search"
+          name="q"
+          value={params.q ?? ""}
+          placeholder="Buscar por universidade, cidade, estado (ex: FL) ou curso..."
+          class="toolbar-input"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn btn-primary">Buscar</button>
+      </div>
+
+      <div class="toolbar-sort">
+        <label for="directory-sort" class="sort-label">Ordenar por:</label>
+        <select id="directory-sort" name="sort" class="sort-select">
+          {SORT_OPTIONS.map((opt) => (
+            <option value={opt.value} selected={params.sort === opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+      </div>
+    </form>
+
+    <div class="directory-layout">
+      <form id="directory-filters-form" method="get" action="/universidades">
+        <FilterSidebar
+          params={params}
+          facetDistribution={searchResult.facetDistribution}
+          fxRate={fxResult.rate}
+        />
+      </form>
+
+      <section class="results-column" aria-live="polite">
+        <div class="results-status-bar">
+          <p id="results-summary" class="results-summary">
+            <strong>{searchResult.totalHits}</strong>{" "}
+            {searchResult.totalHits === 1
+              ? "universidade encontrada"
+              : "universidades encontradas"}
+            {" "}· Página {searchResult.page} de {searchResult.totalPages}
+          </p>
+          <span id="results-engine-badge" class="pill">
+            {searchResult.engine === "meilisearch"
+              ? "Busca instantânea Meilisearch"
+              : "Consulta direta PostgreSQL"}
+          </span>
+        </div>
+
+        <div
+          id="directory-error-banner"
+          class="status-banner status-banner-error card"
+          hidden={!searchError}
+        >
+          <strong>Serviço temporariamente indisponível:</strong>{" "}
+          <span id="directory-error-text">{searchError ?? ""}</span>
+        </div>
+
+        <div
+          id="directory-empty-banner"
+          class="status-banner card"
+          hidden={Boolean(searchError) || searchResult.hits.length > 0}
+        >
+          <h3>Nenhuma universidade encontrada com esses filtros</h3>
+          <p>
+            Tente ampliar o orçamento máximo, remover um filtro de idioma ou limpar a busca.
+          </p>
+          <a href="/universidades" class="btn btn-secondary" data-reset-filters>
+            Limpar todos os filtros
+          </a>
+        </div>
+
+        <div id="results-grid" class="results-grid">
+          {searchResult.hits.map((institution) => (
+            <UniversityCard institution={institution} fxRate={fxResult.rate} />
+          ))}
+        </div>
+
+        <nav
+          id="pagination-controls"
+          class="pagination-controls"
+          aria-label="Paginação do diretório"
+          hidden={searchResult.totalPages <= 1}
+        >
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-page-btn="prev"
+            disabled={searchResult.page <= 1}
+          >
+            ← Anterior
+          </button>
+          <span id="pagination-status" class="pagination-status">
+            Página {searchResult.page} de {searchResult.totalPages}
+          </span>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            data-page-btn="next"
+            disabled={searchResult.page >= searchResult.totalPages}
+          >
+            Próxima →
+          </button>
+        </nav>
+      </section>
+    </div>
+  </div>
+
+  <CompareDrawer />
+</BaseLayout>
+
+<script>
+  interface InstitutionHit {
+    unitid: number;
+    slug: string;
+    inst_name: string;
+    city: string;
+    state_abbr: string;
+    inst_control: number;
+    top_majors_pt?: string[];
+    out_of_state_tuition_usd: number | null;
+    avg_net_price_usd: number | null;
+    acceptance_rate: number | null;
+    sat_75th_total: number | null;
+    overall_grade: string | null;
+    duolingo_accepted: boolean;
+    english_waiver_available: boolean;
+    intl_scholarships_available: boolean;
+    accepts_enem: boolean;
+  }
+
+  interface SearchResponsePayload {
+    hits: InstitutionHit[];
+    totalHits: number;
+    totalPages: number;
+    page: number;
+    limit: number;
+    facetDistribution: Record<string, Record<string, number>>;
+    engine?: string;
+    error?: string;
+  }
+
+  const appEl = document.getElementById("directory-app");
+  const toolbarForm = document.getElementById("directory-toolbar-form") as HTMLFormElement | null;
+  const filtersForm = document.getElementById("directory-filters-form") as HTMLFormElement | null;
+  const qInput = document.getElementById("directory-q") as HTMLInputElement | null;
+  const sortSelect = document.getElementById("directory-sort") as HTMLSelectElement | null;
+  const qMirror = document.querySelector<HTMLInputElement>("[data-filter-q-mirror]");
+  const sortMirror = document.querySelector<HTMLInputElement>("[data-filter-sort-mirror]");
+
+  const tuitionSlider = document.querySelector<HTMLInputElement>("[data-tuition-slider]");
+  const tuitionUsdInput = document.querySelector<HTMLInputElement>("[data-tuition-usd-input]");
+  const tuitionBrlInput = document.querySelector<HTMLInputElement>("[data-tuition-brl-input]");
+  const tuitionToggleBtn = document.querySelector<HTMLButtonElement>("[data-tuition-unit-toggle]");
+  const tuitionHint = document.querySelector<HTMLElement>("[data-tuition-hint]");
+
+  const acceptanceSlider = document.querySelector<HTMLInputElement>("[data-acceptance-slider]");
+  const acceptanceInput = document.querySelector<HTMLInputElement>("[data-acceptance-input]");
+  const acceptanceHint = document.querySelector<HTMLElement>("[data-acceptance-hint]");
+
+  const resultsGrid = document.getElementById("results-grid");
+  const resultsSummary = document.getElementById("results-summary");
+  const engineBadge = document.getElementById("results-engine-badge");
+  const errorBanner = document.getElementById("directory-error-banner");
+  const errorText = document.getElementById("directory-error-text");
+  const emptyBanner = document.getElementById("directory-empty-banner");
+  const paginationNav = document.getElementById("pagination-controls");
+  const paginationStatus = document.getElementById("pagination-status");
+  const prevPageBtn = document.querySelector<HTMLButtonElement>('[data-page-btn="prev"]');
+  const nextPageBtn = document.querySelector<HTMLButtonElement>('[data-page-btn="next"]');
+
+  const fxRate = Number(appEl?.dataset.fxRate || "5.8") || 5.8;
+  const stateNames: Record<string, string> = (() => {
+    try {
+      return JSON.parse(appEl?.dataset.stateNames || "{}");
+    } catch {
+      return {};
+    }
+  })();
+
+  let currentPage = Number(appEl?.dataset.initialPage || "1") || 1;
+  let totalPages = Number(appEl?.dataset.initialTotalPages || "1") || 1;
+  let tuitionInBrl = false;
+  let activeController: AbortController | null = null;
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const usdFormatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
+  const brlFormatter = new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  });
+
+  function formatUsd(val: number | null): string {
+    return val !== null && Number.isFinite(val) ? usdFormatter.format(val) : "Não informado";
+  }
+
+  function formatBrl(val: number | null): string {
+    return val !== null && Number.isFinite(val) ? brlFormatter.format(val) : "Não informado";
+  }
+
+  function gradeToTier(grade: string | null | undefined): string {
+    if (!grade) return "NA";
+    const c = grade.trim().charAt(0).toUpperCase();
+    return c === "A" || c === "B" || c === "C" || c === "D" ? c : "NA";
+  }
+
+  function controlLabel(control: number): string {
+    if (control === 1) return "Pública";
+    if (control === 2 || control === 3) return "Privada";
+    return "Não informado";
+  }
+
+  function updateTuitionHint() {
+    if (!tuitionHint || !tuitionUsdInput) return;
+    const usdVal = Number(tuitionUsdInput.value);
+    if (tuitionUsdInput.value.trim() !== "" && Number.isFinite(usdVal) && usdVal >= 0) {
+      const brlVal = Math.round(usdVal * fxRate * 100) / 100;
+      tuitionHint.textContent = `Até ${formatUsd(usdVal)} (≈ ${formatBrl(brlVal)}/ano)`;
+    } else {
+      tuitionHint.textContent = "Qualquer valor de anuidade";
+    }
+  }
+
+  function updateAcceptanceHint() {
+    if (!acceptanceHint || !acceptanceInput) return;
+    const val = Number(acceptanceInput.value);
+    if (acceptanceInput.value.trim() !== "" && Number.isFinite(val) && val >= 1 && val <= 100) {
+      acceptanceHint.textContent = `Até ${val}% de aceitação`;
+    } else {
+      acceptanceHint.textContent = "Qualquer seletividade";
+    }
+  }
+
+  function syncMirrors() {
+    if (qMirror && qInput) qMirror.value = qInput.value;
+    if (sortMirror && sortSelect) sortMirror.value = sortSelect.value;
+  }
+
+  function collectParams(page = 1): URLSearchParams {
+    syncMirrors();
+    const params = new URLSearchParams();
+
+    const q = qInput?.value.trim();
+    if (q) params.set("q", q);
+
+    if (filtersForm) {
+      const data = new FormData(filtersForm);
+      const state = String(data.get("state") || "").trim();
+      const control = String(data.get("control") || "").trim();
+      const maxTuition = String(data.get("maxTuition") || "").trim();
+      const maxAcceptance = String(data.get("maxAcceptanceRate") || "").trim();
+      const grade = String(data.get("grade") || "").trim();
+
+      if (state) params.set("state", state);
+      if (control) params.set("control", control);
+      if (maxTuition !== "") params.set("maxTuition", maxTuition);
+      if (maxAcceptance !== "") params.set("maxAcceptanceRate", maxAcceptance);
+      if (data.get("duolingo") === "true") params.set("duolingo", "true");
+      if (data.get("waiver") === "true") params.set("waiver", "true");
+      if (data.get("scholarships") === "true") params.set("scholarships", "true");
+      if (grade) params.set("grade", grade);
+    }
+
+    const sort = sortSelect?.value || "numeric_score:desc";
+    if (sort && sort !== "numeric_score:desc") {
+      params.set("sort", sort);
+    }
+    if (page > 1) {
+      params.set("page", String(page));
+    }
+
+    return params;
+  }
+
+  function buildCardNode(inst: InstitutionHit): HTMLElement {
+    const article = document.createElement("article");
+    article.className = "univ-card card";
+    article.dataset.unitid = String(inst.unitid);
+
+    const header = document.createElement("div");
+    header.className = "univ-card-header";
+
+    const gradeDisplay = inst.overall_grade || "N/D";
+    const gradeBadge = document.createElement("div");
+    gradeBadge.className = "grade-badge univ-grade";
+    gradeBadge.dataset.tier = gradeToTier(inst.overall_grade);
+    gradeBadge.setAttribute("aria-label", `Nota geral ${gradeDisplay}`);
+    gradeBadge.title = "Nota Geral NicheEdu (A+ a D-)";
+    gradeBadge.textContent = gradeDisplay;
+
+    const titleBlock = document.createElement("div");
+    titleBlock.className = "univ-title-block";
+
+    const h2 = document.createElement("h2");
+    h2.className = "univ-name";
+    const link = document.createElement("a");
+    link.href = `/universidade/${inst.slug}`;
+    link.textContent = inst.inst_name;
+    h2.append(link);
+
+    const meta = document.createElement("div");
+    meta.className = "univ-meta";
+    const loc = document.createElement("span");
+    loc.textContent = `${inst.city}, ${inst.state_abbr}`;
+    const pill = document.createElement("span");
+    pill.className = "pill";
+    pill.textContent = controlLabel(inst.inst_control);
+    meta.append(loc, pill);
+
+    titleBlock.append(h2, meta);
+    header.append(gradeBadge, titleBlock);
+
+    const metrics = document.createElement("div");
+    metrics.className = "univ-metrics";
+
+    const createMetric = (labelText: string, valueText: string, subText: string) => {
+      const item = document.createElement("div");
+      item.className = "metric-item";
+      const label = document.createElement("span");
+      label.className = "metric-label";
+      label.textContent = labelText;
+      const val = document.createElement("strong");
+      val.className = "metric-value";
+      val.textContent = valueText;
+      const sub = document.createElement("span");
+      sub.className = "metric-sub";
+      sub.textContent = subText;
+      item.append(label, val, sub);
+      return item;
+    };
+
+    const tuitionBrl =
+      inst.out_of_state_tuition_usd !== null
+        ? `≈ ${formatBrl(Math.round(inst.out_of_state_tuition_usd * fxRate * 100) / 100)}/ano`
+        : "Valor em BRL indisponível";
+    const acceptText =
+      inst.acceptance_rate !== null && Number.isFinite(inst.acceptance_rate)
+        ? `${inst.acceptance_rate.toFixed(1).replace(".", ",")}%`
+        : "Não informado";
+    const acceptSub = inst.sat_75th_total
+      ? `SAT 75º perc.: ${inst.sat_75th_total}`
+      : "Dados de seleção IPEDS";
+    const netBrl =
+      inst.avg_net_price_usd !== null
+        ? `≈ ${formatBrl(Math.round(inst.avg_net_price_usd * fxRate * 100) / 100)}/ano`
+        : "Estimativa após bolsas";
+
+    metrics.append(
+      createMetric("Anuidade (Out-of-State)", formatUsd(inst.out_of_state_tuition_usd), tuitionBrl),
+      createMetric("Taxa de Aceitação", acceptText, acceptSub),
+      createMetric("Custo Líquido Médio", formatUsd(inst.avg_net_price_usd), netBrl)
+    );
+
+    article.append(header, metrics);
+
+    const majors = Array.isArray(inst.top_majors_pt) ? inst.top_majors_pt.slice(0, 3) : [];
+    const hasBadges =
+      inst.duolingo_accepted ||
+      inst.english_waiver_available ||
+      inst.intl_scholarships_available ||
+      inst.accepts_enem ||
+      majors.length > 0;
+
+    if (hasBadges) {
+      const tags = document.createElement("div");
+      tags.className = "univ-tags";
+      const addTag = (text: string, cls: string) => {
+        const span = document.createElement("span");
+        span.className = `tag ${cls}`;
+        span.textContent = text;
+        tags.append(span);
+      };
+      if (inst.duolingo_accepted) addTag("Aceita Duolingo", "tag-highlight");
+      if (inst.english_waiver_available) addTag("Isenção de inglês", "tag-highlight");
+      if (inst.intl_scholarships_available) addTag("Bolsas internacionais", "tag-highlight");
+      if (inst.accepts_enem) addTag("Aceita ENEM", "tag-highlight");
+      for (const m of majors) addTag(m, "tag-major");
+      article.append(tags);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "univ-card-actions";
+
+    const profileLink = document.createElement("a");
+    profileLink.href = `/universidade/${inst.slug}`;
+    profileLink.className = "btn btn-secondary";
+    profileLink.textContent = "Ver perfil completo";
+
+    const compareBtn = document.createElement("button");
+    compareBtn.type = "button";
+    compareBtn.className = "btn btn-secondary compare-toggle-btn";
+    compareBtn.dataset.compareToggle = "";
+    compareBtn.dataset.unitid = String(inst.unitid);
+    compareBtn.dataset.name = inst.inst_name;
+    compareBtn.dataset.slug = inst.slug;
+    compareBtn.dataset.city = inst.city;
+    compareBtn.dataset.state = inst.state_abbr;
+    compareBtn.dataset.grade = inst.overall_grade ?? "";
+    compareBtn.setAttribute("aria-pressed", "false");
+    compareBtn.textContent = "+ Comparar";
+
+    actions.append(profileLink, compareBtn);
+    article.append(actions);
+
+    return article;
+  }
+
+  function updateFacets(facets: Record<string, Record<string, number>>) {
+    const facetNodes = document.querySelectorAll<HTMLElement>("[data-facet]");
+    facetNodes.forEach((node) => {
+      const key = node.dataset.facet || "";
+      const [facetName, facetValue] = key.split(":");
+      if (!facetName || !facetValue) return;
+      const count = facets[facetName]?.[facetValue];
+      node.textContent = count !== undefined ? `(${count})` : "(0)";
+    });
+
+    const stateSelect = document.getElementById("filter-state") as HTMLSelectElement | null;
+    if (stateSelect && facets.state_abbr) {
+      const stateCounts = facets.state_abbr;
+      for (const option of Array.from(stateSelect.options)) {
+        if (!option.value) continue;
+        const name = stateNames[option.value] ?? option.value;
+        const count = stateCounts[option.value];
+        option.textContent =
+          count !== undefined
+            ? `${name} (${option.value}) (${count})`
+            : `${name} (${option.value})`;
+      }
+    }
+  }
+
+  async function runSearch(page = 1) {
+    const params = collectParams(page);
+    const queryStr = params.toString();
+    const nextUrl = queryStr ? `/universidades?${queryStr}` : "/universidades";
+    window.history.replaceState(null, "", nextUrl);
+
+    if (activeController) {
+      activeController.abort();
+    }
+    activeController = new AbortController();
+
+    try {
+      const res = await fetch(`/api/search?${queryStr}`, {
+        signal: activeController.signal,
+        headers: { Accept: "application/json" },
+      });
+      const payload = (await res.json()) as SearchResponsePayload;
+
+      if (!res.ok) {
+        if (errorBanner && errorText) {
+          errorText.textContent =
+            payload.error || "Não foi possível consultar o catálogo.";
+          errorBanner.hidden = false;
+        }
+        if (emptyBanner) emptyBanner.hidden = true;
+        if (resultsGrid) resultsGrid.replaceChildren();
+        return;
+      }
+
+      if (errorBanner) errorBanner.hidden = true;
+
+      currentPage = payload.page || 1;
+      totalPages = payload.totalPages || 1;
+
+      if (resultsSummary) {
+        const label =
+          payload.totalHits === 1
+            ? "universidade encontrada"
+            : "universidades encontradas";
+        resultsSummary.replaceChildren();
+        const strong = document.createElement("strong");
+        strong.textContent = String(payload.totalHits);
+        resultsSummary.append(
+          strong,
+          ` ${label} · Página ${currentPage} de ${totalPages}`
+        );
+      }
+
+      if (engineBadge) {
+        engineBadge.textContent =
+          payload.engine === "meilisearch"
+            ? "Busca instantânea Meilisearch"
+            : "Consulta direta PostgreSQL";
+      }
+
+      if (resultsGrid) {
+        const cards = (payload.hits || []).map(buildCardNode);
+        resultsGrid.replaceChildren(...cards);
+      }
+
+      if (emptyBanner) {
+        emptyBanner.hidden = (payload.hits || []).length > 0;
+      }
+
+      if (paginationNav && paginationStatus && prevPageBtn && nextPageBtn) {
+        paginationNav.hidden = totalPages <= 1;
+        paginationStatus.textContent = `Página ${currentPage} de ${totalPages}`;
+        prevPageBtn.disabled = currentPage <= 1;
+        nextPageBtn.disabled = currentPage >= totalPages;
+      }
+
+      if (payload.facetDistribution) {
+        updateFacets(payload.facetDistribution);
+      }
+
+      window.dispatchEvent(new CustomEvent("niche:results-updated"));
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (errorBanner && errorText) {
+        errorText.textContent = "Falha de conexão ao atualizar os resultados.";
+        errorBanner.hidden = false;
+      }
+    }
+  }
+
+  function scheduleSearch(page = 1, delay = 240) {
+    if (debounceTimer) clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      void runSearch(page);
+    }, delay);
+  }
+
+  tuitionToggleBtn?.addEventListener("click", () => {
+    if (!tuitionUsdInput || !tuitionBrlInput || !tuitionToggleBtn) return;
+    tuitionInBrl = !tuitionInBrl;
+    tuitionUsdInput.hidden = tuitionInBrl;
+    tuitionBrlInput.hidden = !tuitionInBrl;
+    tuitionToggleBtn.textContent = tuitionInBrl ? "Ver em USD" : "Ver em BRL";
+    if (tuitionInBrl && tuitionUsdInput.value.trim() !== "") {
+      tuitionBrlInput.value = String(
+        Math.round(Number(tuitionUsdInput.value) * fxRate)
+      );
+    }
+  });
+
+  tuitionSlider?.addEventListener("input", () => {
+    if (!tuitionUsdInput || !tuitionBrlInput || !tuitionSlider) return;
+    const val = Number(tuitionSlider.value);
+    if (val >= 80000) {
+      tuitionUsdInput.value = "";
+      tuitionBrlInput.value = "";
+    } else {
+      tuitionUsdInput.value = String(val);
+      tuitionBrlInput.value = String(Math.round(val * fxRate));
+    }
+    updateTuitionHint();
+  });
+
+  tuitionSlider?.addEventListener("change", () => {
+    void runSearch(1);
+  });
+
+  tuitionUsdInput?.addEventListener("input", () => {
+    if (tuitionSlider && tuitionUsdInput.value.trim() !== "") {
+      tuitionSlider.value = String(
+        Math.min(80000, Math.max(5000, Number(tuitionUsdInput.value) || 80000))
+      );
+    }
+    if (tuitionBrlInput && tuitionUsdInput.value.trim() !== "") {
+      tuitionBrlInput.value = String(
+        Math.round((Number(tuitionUsdInput.value) || 0) * fxRate)
+      );
+    } else if (tuitionBrlInput) {
+      tuitionBrlInput.value = "";
+    }
+    updateTuitionHint();
+    scheduleSearch(1);
+  });
+
+  tuitionBrlInput?.addEventListener("input", () => {
+    if (!tuitionUsdInput || !tuitionBrlInput) return;
+    const raw = tuitionBrlInput.value.trim();
+    if (raw === "") {
+      tuitionUsdInput.value = "";
+    } else {
+      const usd = Math.round((Number(raw) || 0) / fxRate);
+      tuitionUsdInput.value = String(usd);
+      if (tuitionSlider) {
+        tuitionSlider.value = String(Math.min(80000, Math.max(5000, usd)));
+      }
+    }
+    updateTuitionHint();
+    scheduleSearch(1);
+  });
+
+  acceptanceSlider?.addEventListener("input", () => {
+    if (!acceptanceInput || !acceptanceSlider) return;
+    const val = Number(acceptanceSlider.value);
+    acceptanceInput.value = val >= 100 ? "" : String(val);
+    updateAcceptanceHint();
+  });
+
+  acceptanceSlider?.addEventListener("change", () => {
+    void runSearch(1);
+  });
+
+  acceptanceInput?.addEventListener("input", () => {
+    if (acceptanceSlider) {
+      const raw = acceptanceInput.value.trim();
+      acceptanceSlider.value = raw === "" ? "100" : String(Math.min(100, Math.max(5, Number(raw) || 100)));
+    }
+    updateAcceptanceHint();
+    scheduleSearch(1);
+  });
+
+  filtersForm?.addEventListener("change", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+    if (
+      target === tuitionSlider ||
+      target === tuitionUsdInput ||
+      target === tuitionBrlInput ||
+      target === acceptanceSlider ||
+      target === acceptanceInput
+    ) {
+      return;
+    }
+    void runSearch(1);
+  });
+
+  filtersForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void runSearch(1);
+  });
+
+  toolbarForm?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void runSearch(1);
+  });
+
+  qInput?.addEventListener("input", () => {
+    scheduleSearch(1);
+  });
+
+  sortSelect?.addEventListener("change", () => {
+    void runSearch(1);
+  });
+
+  document.querySelectorAll("[data-reset-filters]").forEach((el) => {
+    el.addEventListener("click", (event) => {
+      event.preventDefault();
+      if (qInput) qInput.value = "";
+      if (sortSelect) sortSelect.value = "numeric_score:desc";
+      filtersForm?.reset();
+      if (tuitionUsdInput) tuitionUsdInput.value = "";
+      if (tuitionBrlInput) tuitionBrlInput.value = "";
+      if (tuitionSlider) tuitionSlider.value = "80000";
+      if (acceptanceInput) acceptanceInput.value = "";
+      if (acceptanceSlider) acceptanceSlider.value = "100";
+      updateTuitionHint();
+      updateAcceptanceHint();
+      void runSearch(1);
+    });
+  });
+
+  prevPageBtn?.addEventListener("click", () => {
+    if (currentPage > 1) void runSearch(currentPage - 1);
+  });
+
+  nextPageBtn?.addEventListener("click", () => {
+    if (currentPage < totalPages) void runSearch(currentPage + 1);
+  });
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .directory-hero {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    padding-block: var(--space-8);
+  }
+
+  .directory-title {
+    margin: var(--space-3) 0 var(--space-2) 0;
+    font-size: var(--text-3xl);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+
+  .directory-subtitle {
+    margin: 0;
+    color: var(--color-ink-muted);
+    max-width: 72ch;
+  }
+
+  .directory-app {
+    padding-block: var(--space-6) var(--space-16);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .toolbar {
+    padding: var(--space-4);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .toolbar-search {
+    display: flex;
+    flex: 1 1 380px;
+    gap: var(--space-2);
+  }
+
+  .toolbar-input {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 0.9rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: var(--text-sm);
+  }
+
+  .toolbar-sort {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .sort-label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .sort-select {
+    padding: 0.6rem 0.85rem;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    font-family: inherit;
+    font-size: var(--text-sm);
+  }
+
+  .directory-layout {
+    display: grid;
+    grid-template-columns: 290px minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  .results-column {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 0;
+  }
+
+  .results-status-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .results-summary {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .status-banner {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .status-banner h3 {
+    margin: 0;
+    font-size: var(--text-lg);
+  }
+
+  .status-banner p {
+    margin: 0;
+    color: var(--color-ink-muted);
+  }
+
+  .status-banner-error {
+    background: var(--color-danger-soft);
+    border-color: var(--color-danger);
+    color: var(--color-danger);
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .pagination-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    padding-top: var(--space-4);
+  }
+
+  .pagination-status {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    font-weight: 600;
+  }
+
+  @media (max-width: 960px) {
+    .directory-layout {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

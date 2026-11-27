@@ -1,0 +1,348 @@
+---
+---
+
+<aside
+  id="compare-drawer"
+  class="compare-drawer"
+  aria-label="Universidades selecionadas para comparação"
+  hidden
+>
+  <div class="container compare-drawer-inner">
+    <div class="compare-summary">
+      <div class="compare-heading-row">
+        <strong class="compare-title">
+          Comparar (<span id="compare-count">0</span>/4)
+        </strong>
+        <span id="compare-hint" class="compare-hint"></span>
+      </div>
+      <div id="compare-chips" class="compare-chips"></div>
+    </div>
+
+    <div class="compare-actions">
+      <button
+        type="button"
+        id="compare-clear-btn"
+        class="btn btn-secondary"
+      >
+        Limpar
+      </button>
+      <a
+        id="compare-drawer-cta"
+        href="/comparar"
+        class="btn btn-primary"
+      >
+        Comparar agora
+      </a>
+    </div>
+  </div>
+</aside>
+
+<script>
+  const STORAGE_KEY = "niche_compare_ids";
+  const META_KEY = "niche_compare_meta";
+  const MAX_ITEMS = 4;
+
+  interface CompareMetaItem {
+    unitid: number;
+    name: string;
+    slug?: string;
+    city?: string;
+    state?: string;
+    grade?: string;
+  }
+
+  function readCompareIds(): number[] {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed: unknown = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return [];
+      const unique: number[] = [];
+      for (const item of parsed) {
+        const num = Number(item);
+        if (Number.isInteger(num) && num > 0 && !unique.includes(num)) {
+          unique.push(num);
+        }
+        if (unique.length >= MAX_ITEMS) break;
+      }
+      return unique;
+    } catch {
+      return [];
+    }
+  }
+
+  function readMetaMap(): Record<string, CompareMetaItem> {
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      if (!raw) return {};
+      const parsed: unknown = JSON.parse(raw);
+      return parsed && typeof parsed === "object"
+        ? (parsed as Record<string, CompareMetaItem>)
+        : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function writeState(ids: number[], meta: Record<string, CompareMetaItem>) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+      localStorage.setItem(META_KEY, JSON.stringify(meta));
+    } catch {
+      // Ignore storage quota errors in restricted browsing modes.
+    }
+  }
+
+  function harvestVisibleMeta(meta: Record<string, CompareMetaItem>) {
+    const buttons = document.querySelectorAll<HTMLElement>("[data-compare-toggle]");
+    buttons.forEach((btn) => {
+      const id = Number(btn.dataset.unitid);
+      if (Number.isInteger(id) && id > 0 && btn.dataset.name) {
+        meta[String(id)] = {
+          unitid: id,
+          name: btn.dataset.name,
+          slug: btn.dataset.slug,
+          city: btn.dataset.city,
+          state: btn.dataset.state,
+          grade: btn.dataset.grade,
+        };
+      }
+    });
+  }
+
+  let transientMessage = "";
+
+  function renderCompareDrawer() {
+    const drawer = document.getElementById("compare-drawer");
+    const countEl = document.getElementById("compare-count");
+    const chipsEl = document.getElementById("compare-chips");
+    const hintEl = document.getElementById("compare-hint");
+    const ctaEl = document.getElementById("compare-drawer-cta") as HTMLAnchorElement | null;
+
+    if (!drawer || !countEl || !chipsEl || !hintEl || !ctaEl) return;
+
+    const ids = readCompareIds();
+    const meta = readMetaMap();
+    harvestVisibleMeta(meta);
+
+    countEl.textContent = String(ids.length);
+
+    if (ids.length === 0) {
+      drawer.hidden = true;
+      chipsEl.replaceChildren();
+      ctaEl.href = "/comparar";
+    } else {
+      drawer.hidden = false;
+      ctaEl.href = `/comparar?ids=${ids.join(",")}`;
+
+      const chips: HTMLElement[] = [];
+      for (const id of ids) {
+        const info = meta[String(id)];
+        const chip = document.createElement("span");
+        chip.className = "compare-chip";
+
+        const label = document.createElement("span");
+        label.className = "compare-chip-label";
+        const gradePrefix = info?.grade ? `[${info.grade}] ` : "";
+        label.textContent = info?.name
+          ? `${gradePrefix}${info.name}`
+          : `Universidade #${id}`;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "compare-chip-remove";
+        removeBtn.setAttribute(
+          "aria-label",
+          `Remover ${info?.name ?? `#${id}`} da comparação`
+        );
+        removeBtn.textContent = "×";
+        removeBtn.dataset.compareRemove = String(id);
+
+        chip.append(label, removeBtn);
+        chips.push(chip);
+      }
+      chipsEl.replaceChildren(...chips);
+
+      if (transientMessage) {
+        hintEl.textContent = transientMessage;
+      } else if (ids.length === 1) {
+        hintEl.textContent = "Selecione pelo menos mais 1 para comparar lado a lado.";
+      } else {
+        hintEl.textContent = "Pronto para comparar custos, notas e requisitos.";
+      }
+    }
+
+    // Sync all toggle buttons across the page
+    const idSet = new Set(ids);
+    const buttons = document.querySelectorAll<HTMLButtonElement>("[data-compare-toggle]");
+    buttons.forEach((btn) => {
+      const id = Number(btn.dataset.unitid);
+      const selected = idSet.has(id);
+      btn.setAttribute("aria-pressed", selected ? "true" : "false");
+      btn.textContent = selected ? "✓ Na comparação" : "+ Comparar";
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement | null;
+    if (!target) return;
+
+    const toggleBtn = target.closest<HTMLElement>("[data-compare-toggle]");
+    if (toggleBtn) {
+      const unitid = Number(toggleBtn.dataset.unitid);
+      if (!Number.isInteger(unitid) || unitid <= 0) return;
+
+      const ids = readCompareIds();
+      const meta = readMetaMap();
+      harvestVisibleMeta(meta);
+      transientMessage = "";
+
+      const idx = ids.indexOf(unitid);
+      if (idx >= 0) {
+        ids.splice(idx, 1);
+      } else if (ids.length >= MAX_ITEMS) {
+        transientMessage = "Limite de 4 universidades atingido. Remova uma para adicionar outra.";
+        renderCompareDrawer();
+        return;
+      } else {
+        ids.push(unitid);
+        if (toggleBtn.dataset.name) {
+          meta[String(unitid)] = {
+            unitid,
+            name: toggleBtn.dataset.name,
+            slug: toggleBtn.dataset.slug,
+            city: toggleBtn.dataset.city,
+            state: toggleBtn.dataset.state,
+            grade: toggleBtn.dataset.grade,
+          };
+        }
+      }
+
+      writeState(ids, meta);
+      renderCompareDrawer();
+      return;
+    }
+
+    const removeBtn = target.closest<HTMLElement>("[data-compare-remove]");
+    if (removeBtn) {
+      const unitid = Number(removeBtn.dataset.compareRemove);
+      const ids = readCompareIds().filter((id) => id !== unitid);
+      const meta = readMetaMap();
+      transientMessage = "";
+      writeState(ids, meta);
+      renderCompareDrawer();
+      return;
+    }
+
+    if (target.closest("#compare-clear-btn")) {
+      transientMessage = "";
+      writeState([], readMetaMap());
+      renderCompareDrawer();
+    }
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === STORAGE_KEY) renderCompareDrawer();
+  });
+  window.addEventListener("niche:results-updated", renderCompareDrawer);
+  renderCompareDrawer();
+</script>
+
+<style>
+  .compare-drawer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    background: var(--color-ink);
+    color: #ffffff;
+    border-top: 2px solid var(--color-brand);
+    box-shadow: var(--shadow-lg);
+    padding-block: var(--space-3);
+  }
+
+  .compare-drawer[hidden] {
+    display: none;
+  }
+
+  .compare-drawer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+  }
+
+  .compare-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    flex: 1 1 420px;
+    min-width: 0;
+  }
+
+  .compare-heading-row {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .compare-title {
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .compare-hint {
+    font-size: var(--text-xs);
+    color: #cbd5e1;
+  }
+
+  .compare-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .compare-drawer :global(.compare-chip) {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    border-radius: var(--radius-full);
+    padding: 0.25rem 0.65rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .compare-drawer :global(.compare-chip-label) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .compare-drawer :global(.compare-chip-remove) {
+    border: 0;
+    background: transparent;
+    color: #e2e8f0;
+    font-size: var(--text-base);
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+
+  .compare-drawer :global(.compare-chip-remove:hover) {
+    color: #ffffff;
+  }
+
+  .compare-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+  }
+</style>

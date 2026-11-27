@@ -1,0 +1,439 @@
+---
+import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
+import {
+  CONTROL_OPTIONS,
+  GRADE_OPTIONS,
+  US_STATE_NAMES,
+} from "../../lib/directory-ui";
+import type {
+  FacetDistributionMap,
+  NormalizedDirectoryParams,
+} from "../../lib/search";
+
+interface Props {
+  params: NormalizedDirectoryParams;
+  facetDistribution: FacetDistributionMap;
+  fxRate: number;
+}
+
+const { params, facetDistribution, fxRate } = Astro.props;
+
+const stateCounts = facetDistribution.state_abbr ?? {};
+const controlCounts = facetDistribution.inst_control ?? {};
+const gradeCounts = facetDistribution.overall_grade ?? {};
+const duolingoTrueCount = facetDistribution.duolingo_accepted?.true;
+const waiverTrueCount = facetDistribution.english_waiver_available?.true;
+const scholarshipsTrueCount = facetDistribution.intl_scholarships_available?.true;
+
+const allStateAbbrs = Array.from(
+  new Set([
+    ...Object.keys(stateCounts),
+    ...(params.state ? [params.state] : []),
+    ...Object.keys(US_STATE_NAMES),
+  ])
+).sort((a, b) => {
+  const countA = stateCounts[a] ?? 0;
+  const countB = stateCounts[b] ?? 0;
+  if (countA > 0 && countB === 0) return -1;
+  if (countB > 0 && countA === 0) return 1;
+  const labelA = US_STATE_NAMES[a] ?? a;
+  const labelB = US_STATE_NAMES[b] ?? b;
+  return labelA.localeCompare(labelB, "pt-BR");
+});
+
+const maxTuitionValue =
+  typeof params.maxTuition === "number" ? params.maxTuition : "";
+const maxTuitionSliderValue =
+  typeof params.maxTuition === "number"
+    ? Math.min(80000, Math.max(5000, params.maxTuition))
+    : 80000;
+const maxTuitionBrl =
+  typeof params.maxTuition === "number"
+    ? formatBrl(usdToBrl(params.maxTuition, fxRate))
+    : null;
+
+const maxAcceptanceValue =
+  typeof params.maxAcceptanceRate === "number" ? params.maxAcceptanceRate : "";
+const maxAcceptanceSliderValue =
+  typeof params.maxAcceptanceRate === "number"
+    ? Math.min(100, Math.max(5, params.maxAcceptanceRate))
+    : 100;
+---
+
+<aside class="filter-sidebar card" aria-label="Filtros do diretório">
+  <div class="sidebar-header">
+    <h2 class="sidebar-title">Filtros</h2>
+    <a href="/universidades" class="reset-link" data-reset-filters>
+      Limpar filtros
+    </a>
+  </div>
+
+  <input type="hidden" name="q" value={params.q ?? ""} data-filter-q-mirror />
+  <input type="hidden" name="sort" value={params.sort} data-filter-sort-mirror />
+
+  <div class="filter-group">
+    <label for="filter-state" class="filter-label">Estado (EUA)</label>
+    <select id="filter-state" name="state" class="filter-control" data-filter-input>
+      <option value="">Todos os estados</option>
+      {allStateAbbrs.map((abbr) => {
+        const count = stateCounts[abbr];
+        const stateName = US_STATE_NAMES[abbr] ?? abbr;
+        return (
+          <option value={abbr} selected={params.state === abbr}>
+            {stateName} ({abbr}){count !== undefined ? ` (${count})` : ""}
+          </option>
+        );
+      })}
+    </select>
+  </div>
+
+  <fieldset class="filter-group">
+    <legend class="filter-label">Tipo de Instituição</legend>
+    <div class="radio-list">
+      <label class="choice-row">
+        <input
+          type="radio"
+          name="control"
+          value=""
+          checked={params.control === undefined}
+          data-filter-input
+        />
+        <span>Todas</span>
+      </label>
+      {CONTROL_OPTIONS.map((opt) => {
+        const count = controlCounts[String(opt.value)];
+        return (
+          <label class="choice-row">
+            <input
+              type="radio"
+              name="control"
+              value={String(opt.value)}
+              checked={params.control === opt.value}
+              data-filter-input
+            />
+            <span>
+              {opt.label}
+              <span class="facet-count" data-facet={`inst_control:${opt.value}`}>
+                {count !== undefined ? `(${count})` : ""}
+              </span>
+            </span>
+          </label>
+        );
+      })}
+    </div>
+  </fieldset>
+
+  <div class="filter-group">
+    <div class="filter-label-row">
+      <label for="filter-max-tuition" class="filter-label">
+        Anuidade Máxima (USD/ano)
+      </label>
+      <button
+        type="button"
+        class="currency-mode-btn"
+        data-tuition-unit-toggle
+        title="Alternar visualização do campo entre USD e BRL"
+      >
+        Ver em BRL
+      </button>
+    </div>
+
+    <input
+      id="filter-max-tuition-range"
+      type="range"
+      min="5000"
+      max="80000"
+      step="1000"
+      value={maxTuitionSliderValue}
+      class="filter-range"
+      aria-label="Controle deslizante de anuidade máxima em dólares"
+      data-tuition-slider
+    />
+
+    <div class="tuition-input-row">
+      <input
+        id="filter-max-tuition"
+        type="number"
+        name="maxTuition"
+        min="0"
+        max="150000"
+        step="500"
+        placeholder="Sem limite (USD)"
+        value={maxTuitionValue}
+        class="filter-control"
+        data-filter-input
+        data-tuition-usd-input
+      />
+      <input
+        id="filter-max-tuition-brl"
+        type="number"
+        min="0"
+        max="1000000"
+        step="2500"
+        placeholder="Sem limite (BRL)"
+        value={
+          typeof params.maxTuition === "number"
+            ? Math.round(usdToBrl(params.maxTuition, fxRate))
+            : ""
+        }
+        class="filter-control"
+        hidden
+        aria-label="Anuidade máxima em Reais"
+        data-tuition-brl-input
+      />
+    </div>
+    <p class="filter-hint" data-tuition-hint>
+      {typeof params.maxTuition === "number"
+        ? `Até ${formatUsd(params.maxTuition)} (≈ ${maxTuitionBrl}/ano)`
+        : "Qualquer valor de anuidade"}
+    </p>
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-max-acceptance" class="filter-label">
+      Taxa de Aceitação Máxima (%)
+    </label>
+    <input
+      id="filter-max-acceptance-range"
+      type="range"
+      min="5"
+      max="100"
+      step="5"
+      value={maxAcceptanceSliderValue}
+      class="filter-range"
+      aria-label="Controle deslizante de taxa de aceitação máxima"
+      data-acceptance-slider
+    />
+    <input
+      id="filter-max-acceptance"
+      type="number"
+      name="maxAcceptanceRate"
+      min="1"
+      max="100"
+      step="1"
+      placeholder="Qualquer (%)"
+      value={maxAcceptanceValue}
+      class="filter-control"
+      data-filter-input
+      data-acceptance-input
+    />
+    <p class="filter-hint" data-acceptance-hint>
+      {typeof params.maxAcceptanceRate === "number"
+        ? `Até ${params.maxAcceptanceRate}% de aceitação`
+        : "Qualquer seletividade"}
+    </p>
+  </div>
+
+  <fieldset class="filter-group">
+    <legend class="filter-label">Facilidades para Brasileiros</legend>
+    <div class="checkbox-list">
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="duolingo"
+          value="true"
+          checked={params.duolingo === true}
+          data-filter-input
+        />
+        <span>
+          Aceita Duolingo
+          <span class="facet-count" data-facet="duolingo_accepted:true">
+            {duolingoTrueCount !== undefined ? `(${duolingoTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="waiver"
+          value="true"
+          checked={params.waiver === true}
+          data-filter-input
+        />
+        <span>
+          Isenção de inglês (Waiver)
+          <span class="facet-count" data-facet="english_waiver_available:true">
+            {waiverTrueCount !== undefined ? `(${waiverTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="scholarships"
+          value="true"
+          checked={params.scholarships === true}
+          data-filter-input
+        />
+        <span>
+          Bolsas internacionais
+          <span class="facet-count" data-facet="intl_scholarships_available:true">
+            {scholarshipsTrueCount !== undefined ? `(${scholarshipsTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+    </div>
+  </fieldset>
+
+  <div class="filter-group">
+    <label for="filter-grade" class="filter-label">Nota Geral NicheEdu</label>
+    <select id="filter-grade" name="grade" class="filter-control" data-filter-input>
+      <option value="">Todas as notas</option>
+      {GRADE_OPTIONS.map((g) => {
+        const count = gradeCounts[g];
+        return (
+          <option value={g} selected={params.grade === g}>
+            Nota {g}{count !== undefined ? ` (${count})` : ""}
+          </option>
+        );
+      })}
+    </select>
+  </div>
+
+  <div class="sidebar-actions">
+    <button type="submit" class="btn btn-primary filter-submit-btn">
+      Aplicar filtros
+    </button>
+  </div>
+</aside>
+
+<style>
+  .filter-sidebar {
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    position: sticky;
+    top: 84px;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sidebar-title {
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 700;
+  }
+
+  .reset-link {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-brand);
+  }
+
+  .reset-link:hover {
+    text-decoration: underline;
+  }
+
+  .filter-group {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .filter-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .filter-label {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .currency-mode-btn {
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface-muted);
+    color: var(--color-ink-muted);
+    border-radius: var(--radius-sm);
+    padding: 0.15rem 0.5rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .currency-mode-btn:hover {
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+  }
+
+  .filter-control {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: inherit;
+    font-size: var(--text-sm);
+  }
+
+  .filter-range {
+    width: 100%;
+    accent-color: var(--color-brand);
+    cursor: pointer;
+  }
+
+  .filter-hint {
+    margin: 0;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .radio-list,
+  .checkbox-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .choice-row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    cursor: pointer;
+  }
+
+  .choice-row input {
+    margin-top: 0.2rem;
+    accent-color: var(--color-brand);
+  }
+
+  .facet-count {
+    color: var(--color-ink-subtle);
+    font-size: var(--text-xs);
+    margin-left: 0.25rem;
+  }
+
+  .sidebar-actions {
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--color-border);
+  }
+
+  .filter-submit-btn {
+    width: 100%;
+  }
+
+  @media (max-width: 960px) {
+    .filter-sidebar {
+      position: static;
+    }
+  }
+</style>
