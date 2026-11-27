@@ -81,7 +81,7 @@ const controlText = controlLabelPt(institution.inst_control, false);
 
 <style>
   .report-hero {
-    padding: var(--space-6);
+    padding: var(--space-6) var(--space-8);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -98,12 +98,13 @@ const controlText = controlLabelPt(institution.inst_control, false);
   }
 
   .report-hero-grade {
-    width: 82px;
-    min-height: 82px;
+    width: 78px;
+    min-height: 78px;
     flex-shrink: 0;
     flex-direction: column;
     gap: 4px;
     padding: var(--space-2);
+    border-radius: var(--radius-lg);
   }
 
   .grade-letter {
@@ -112,10 +113,11 @@ const controlText = controlLabelPt(institution.inst_control, false);
   }
 
   .grade-caption {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    opacity: 0.92;
+    letter-spacing: 0.06em;
+    opacity: 0.85;
+    font-weight: 700;
   }
 
   .report-hero-identity {
@@ -133,7 +135,7 @@ const controlText = controlLabelPt(institution.inst_control, false);
   .pill-brand {
     background-color: var(--color-brand-soft);
     color: var(--color-brand);
-    border-color: var(--color-brand);
+    border-color: var(--color-brand-muted);
   }
 
   .report-hero-title {
@@ -141,6 +143,7 @@ const controlText = controlLabelPt(institution.inst_control, false);
     font-size: var(--text-3xl);
     line-height: 1.15;
     letter-spacing: -0.025em;
+    font-weight: 800;
   }
 
   .report-hero-website {
@@ -152,9 +155,13 @@ const controlText = controlLabelPt(institution.inst_control, false);
   .report-hero-website a {
     color: var(--color-brand);
     font-weight: 600;
+    transition-property: color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
   }
 
   .report-hero-website a:hover {
+    color: var(--color-brand-hover);
     text-decoration: underline;
   }
 

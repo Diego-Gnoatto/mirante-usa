@@ -22,7 +22,8 @@
       <button
         type="button"
         id="compare-clear-btn"
-        class="btn btn-secondary"
+        class="btn btn-ghost"
+        style="color: rgba(255,255,255,0.7); border-color: rgba(255,255,255,0.2);"
       >
         Limpar
       </button>
@@ -30,8 +31,9 @@
         id="compare-drawer-cta"
         href="/comparar"
         class="btn btn-primary"
+        style="background: #fff; color: var(--color-brand);"
       >
-        Comparar agora
+        Comparar agora →
       </a>
     </div>
   </div>
@@ -258,7 +260,7 @@
     background: var(--color-ink);
     color: #ffffff;
     border-top: 2px solid var(--color-brand);
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-xl);
     padding-block: var(--space-3);
   }
 
@@ -296,7 +298,7 @@
 
   .compare-hint {
     font-size: var(--text-xs);
-    color: #cbd5e1;
+    color: rgba(255, 255, 255, 0.6);
   }
 
   .compare-chips {
@@ -309,17 +311,17 @@
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.2);
     border-radius: var(--radius-full);
-    padding: 0.25rem 0.65rem;
+    padding: 3px 10px;
     font-size: var(--text-xs);
     font-weight: 600;
     color: #ffffff;
   }
 
   .compare-drawer :global(.compare-chip-label) {
-    max-width: 220px;
+    max-width: 200px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -328,11 +330,14 @@
   .compare-drawer :global(.compare-chip-remove) {
     border: 0;
     background: transparent;
-    color: #e2e8f0;
+    color: rgba(255, 255, 255, 0.5);
     font-size: var(--text-base);
     line-height: 1;
     cursor: pointer;
     padding: 0 2px;
+    transition-property: color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
   }
 
   .compare-drawer :global(.compare-chip-remove:hover) {

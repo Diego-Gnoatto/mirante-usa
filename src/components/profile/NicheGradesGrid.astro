@@ -45,9 +45,11 @@ const gradeCards = [
       </p>
     </div>
     {institution.numeric_score !== null && (
-      <span class="pill">
-        Índice composto: {institution.numeric_score.toFixed(1).replace(".", ",")} / 100
-      </span>
+      <div class="composite-score">
+        <span class="composite-label">Índice composto</span>
+        <strong class="composite-value">{institution.numeric_score.toFixed(1).replace(".", ",")}</strong>
+        <span class="composite-max">/ 100</span>
+      </div>
     )}
   </div>
 
@@ -97,6 +99,8 @@ const gradeCards = [
   .section-title {
     margin: 0 0 var(--space-1) 0;
     font-size: var(--text-xl);
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
 
   .section-subtitle {
@@ -105,10 +109,37 @@ const gradeCards = [
     color: var(--color-ink-muted);
   }
 
+  .composite-score {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+  }
+
+  .composite-label {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    font-weight: 600;
+  }
+
+  .composite-value {
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+
+  .composite-max {
+    font-size: var(--text-xs);
+    color: var(--color-ink-subtle);
+  }
+
   .grades-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4);
+    gap: var(--space-3);
   }
 
   .grade-subcard {
@@ -119,13 +150,22 @@ const gradeCards = [
     border-radius: var(--radius-md);
     background-color: var(--color-bg);
     border: 1px solid var(--color-border);
+    transition-property: border-color, box-shadow;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .grade-subcard:hover {
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-sm);
   }
 
   .subcard-badge {
-    width: 50px;
-    height: 50px;
+    width: 48px;
+    height: 48px;
     flex-shrink: 0;
-    font-size: var(--text-xl);
+    font-size: var(--text-lg);
+    border-radius: var(--radius-md);
   }
 
   .subcard-body {
@@ -143,7 +183,7 @@ const gradeCards = [
 
   .subcard-title {
     margin: 0;
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
     font-weight: 700;
   }
 
@@ -151,13 +191,13 @@ const gradeCards = [
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     border-radius: var(--radius-full);
     background: var(--color-surface);
-    border: 1px solid var(--color-border-strong);
+    border: 1px solid var(--color-border);
     color: var(--color-ink-muted);
-    font-size: var(--text-xs);
+    font-size: 10px;
     font-weight: 700;
     cursor: help;
     flex-shrink: 0;
@@ -167,7 +207,7 @@ const gradeCards = [
     margin: 0;
     font-size: var(--text-xs);
     color: var(--color-ink-muted);
-    line-height: 1.45;
+    line-height: 1.5;
   }
 
   @media (max-width: 720px) {
