@@ -1,0 +1,107 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import MatchWizard from "../../components/calculator/MatchWizard.astro";
+import { getDb } from "../../lib/db";
+import { getUsdBrlRate } from "../../lib/currency";
+import { type MatchCandidate } from "../../lib/matching";
+import { loadMatchCandidates } from "../../lib/matching-server";
+
+const rawUnitid = Astro.url.searchParams.get("unitid");
+const parsedUnitid = rawUnitid ? Number(rawUnitid) : NaN;
+const preferredUnitid =
+  Number.isInteger(parsedUnitid) && parsedUnitid > 0 ? parsedUnitid : null;
+
+let sql: ReturnType<typeof getDb> | undefined;
+try {
+  sql = getDb();
+} catch {
+  sql = undefined;
+}
+
+const fxResult = await getUsdBrlRate(sql);
+
+let candidates: MatchCandidate[] = [];
+let dbError: string | null = null;
+
+if (!sql) {
+  dbError =
+    "Conecte o banco de dados PostgreSQL para carregar as universidades e simular seu custo líquido.";
+} else {
+  try {
+    candidates = await loadMatchCandidates(sql);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[calculadora] Failed to load match candidates: ${message}`);
+    dbError =
+      "Não foi possível carregar o catálogo de universidades no momento.";
+  }
+}
+
+const preferredCandidate =
+  preferredUnitid !== null
+    ? candidates.find((item) => item.unitid === preferredUnitid) ?? null
+    : null;
+
+const canonicalUrl = new URL("/calculadora", Astro.url.origin).toString();
+---
+
+<BaseLayout
+  title="Calculadora de Custo Líquido e Chances de Admissão | NicheEdu Brasil"
+  description="Converta sua média escolar brasileira para a escala americana 4.0, estime custos líquidos em dólar e real e descubra universidades nos perfis Safety, Target e Reach."
+  canonicalUrl={canonicalUrl}
+>
+  <div class="container calc-page">
+    <header class="calc-hero">
+      <span class="pill">Match Inteligente · Dados IPEDS</span>
+      <h1>Calculadora de Custo Líquido &amp; Chances de Admissão</h1>
+      <p>
+        Converta sua média escolar (0 a 10) para o GPA americano (0.00 a 4.00), avalie compatibilidade
+        de inglês e orçamento em reais e descubra universidades <strong>Safety</strong>,{" "}
+        <strong>Target</strong> e <strong>Reach</strong> nos EUA.
+      </p>
+    </header>
+
+    <MatchWizard
+      candidates={candidates}
+      fxRate={fxResult.rate}
+      preferredUnitid={preferredUnitid}
+      preferredInstitutionName={preferredCandidate?.inst_name ?? null}
+      dbError={dbError}
+    />
+  </div>
+</BaseLayout>
+
+<style>
+  .calc-page {
+    padding-block: var(--space-8) var(--space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .calc-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .calc-hero h1 {
+    margin: 0;
+    font-size: var(--text-3xl);
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+  }
+
+  .calc-hero p {
+    margin: 0;
+    color: var(--color-ink-muted);
+    max-width: 68ch;
+  }
+
+  @media print {
+    .calc-hero {
+      display: none;
+    }
+  }
+</style>

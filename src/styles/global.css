@@ -227,3 +227,10 @@ img {
     gap: var(--space-3);
   }
 }
+
+@media print {
+  .site-header,
+  .site-footer {
+    display: none !important;
+  }
+}

@@ -1,0 +1,1454 @@
+---
+import type { MatchCandidate } from "../../lib/matching";
+
+interface Props {
+  candidates: MatchCandidate[];
+  fxRate: number;
+  preferredUnitid?: number | null;
+  preferredInstitutionName?: string | null;
+  dbError?: string | null;
+}
+
+const {
+  candidates,
+  fxRate,
+  preferredUnitid = null,
+  preferredInstitutionName = null,
+  dbError = null,
+} = Astro.props;
+
+const bootstrapPayload = JSON.stringify({
+  candidates,
+  fxRate,
+  preferredUnitid,
+  preferredInstitutionName,
+  dbError,
+})
+  .replace(/</g, "\\u003c")
+  .replace(/>/g, "\\u003e")
+  .replace(/&/g, "\\u0026");
+
+const formattedRate = fxRate.toFixed(2).replace(".", ",");
+---
+
+<section class="wizard-shell" data-match-wizard>
+  <script
+    id="wizard-bootstrap-data"
+    type="application/json"
+    set:html={bootstrapPayload}
+  />
+
+  {preferredUnitid && (
+    <div class="card preferred-banner" role="status">
+      <div>
+        <span class="pill pill-brand">Universidade selecionada</span>
+        <strong>
+          {preferredInstitutionName
+            ? `${preferredInstitutionName} (UNITID ${preferredUnitid})`
+            : `Instituição #${preferredUnitid}`}
+        </strong>
+      </div>
+      <p>
+        Vamos destacar suas chances estimadas e custo líquido nesta instituição junto com as melhores opções compatíveis com seu perfil.
+      </p>
+    </div>
+  )}
+
+  {dbError && (
+    <div class="card wizard-alert wizard-alert-warning" role="alert">
+      <strong>Catálogo temporariamente offline</strong>
+      <p>{dbError}</p>
+    </div>
+  )}
+
+  <ol class="wizard-stepper" aria-label="Etapas da calculadora">
+    <li class="step-pill is-active" data-step-indicator="1">
+      <span class="step-num">1</span>
+      <span>Objetivo e Nota</span>
+    </li>
+    <li class="step-pill" data-step-indicator="2">
+      <span class="step-num">2</span>
+      <span>Inglês e Orçamento</span>
+    </li>
+    <li class="step-pill" data-step-indicator="3">
+      <span class="step-num">3</span>
+      <span>Prévia e Relatório</span>
+    </li>
+  </ol>
+
+  <!-- Step 1: Objective & GPA -->
+  <div class="card wizard-panel" data-step-panel="1">
+    <div class="panel-header">
+      <h2>1. Qual é o seu objetivo nos Estados Unidos?</h2>
+      <p>
+        Escolha o tipo de programa e informe sua média escolar brasileira (0 a 10) para conversão automática para a escala americana (4.0).
+      </p>
+    </div>
+
+    <div class="degree-grid" role="radiogroup" aria-label="Programa desejado">
+      <label class="choice-card">
+        <input type="radio" name="target_degree" value="undergrad" checked />
+        <span class="choice-title">Graduação (Bachelor's / Associate)</span>
+        <span class="choice-desc">
+          Calcula chances (Safety, Target, Reach) e custo líquido estimado com base nos dados oficiais do IPEDS.
+        </span>
+      </label>
+
+      <label class="choice-card">
+        <input type="radio" name="target_degree" value="grad" />
+        <span class="choice-title">Pós-Graduação (Mestrado / MBA / PhD)</span>
+        <span class="choice-desc">
+          Encaminhamento direto para orientador especializado (IPEDS cobre apenas graduação).
+        </span>
+      </label>
+
+      <label class="choice-card">
+        <input type="radio" name="target_degree" value="english" />
+        <span class="choice-title">Inglês Intensivo (ESL)</span>
+        <span class="choice-desc">
+          Escolas de idioma credenciadas e opções de visto F-1 com atendimento especializado.
+        </span>
+      </label>
+    </div>
+
+    <div id="advisor-early-note" class="wizard-alert wizard-alert-info" hidden>
+      <strong>Nota sobre dados do IPEDS:</strong>
+      <p>
+        Os dados federais do IPEDS cobrem apenas cursos de graduação (undergraduate). Por isso, para Pós-Graduação ou Inglês Intensivo, não aplicamos o cálculo de probabilidade de graduação — direcionamos seu perfil diretamente para um orientador especializado.
+      </p>
+    </div>
+
+    <div id="gpa-field-block" class="gpa-block">
+      <div class="field-row">
+        <div class="field-group">
+          <label for="wizard-gpa-input">Sua média escolar brasileira (0 a 10)</label>
+          <input
+            id="wizard-gpa-input"
+            type="number"
+            min="0"
+            max="10"
+            step="0.1"
+            value="8.0"
+            inputmode="decimal"
+          />
+          <span class="field-help">
+            Considere a média aproximada do Ensino Médio (ou histórico escolar mais recente).
+          </span>
+        </div>
+
+        <div class="gpa-preview-box" aria-live="polite">
+          <span class="gpa-preview-label">Equivalência estimada nos EUA</span>
+          <strong id="wizard-gpa-us" class="gpa-preview-value">3.20 / 4.00</strong>
+          <span class="gpa-preview-sub">Escala americana padrão (0.00 – 4.00)</span>
+        </div>
+      </div>
+      <p id="wizard-gpa-error" class="field-error" hidden></p>
+    </div>
+
+    <div class="panel-actions">
+      <button type="button" id="step-1-next" class="btn btn-primary">
+        Continuar →
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 2: English & Budget -->
+  <div class="card wizard-panel" data-step-panel="2" hidden>
+    <div class="panel-header">
+      <h2>2. Proficiência em inglês e orçamento anual</h2>
+      <p>
+        Usamos o câmbio de referência <strong>US$ 1 = R$ {formattedRate}</strong> para estimar universidades compatíveis com seu planejamento financeiro.
+      </p>
+    </div>
+
+    <div class="step2-grid">
+      <div class="field-group">
+        <label for="wizard-english-select">Seu nível atual de inglês</label>
+        <select id="wizard-english-select">
+          <option value="beginner">Básico (A1–A2) — Preciso de ESL / Pathway</option>
+          <option value="intermediate" selected>Intermediário (B1–B2) — Duolingo ou preparo</option>
+          <option value="advanced">Avançado (C1) — Pronto para TOEFL / IELTS</option>
+          <option value="fluent">Fluente (C2) — Já possuo nota oficial ou fluência</option>
+        </select>
+        <span class="field-help">
+          Muitas instituições americanas aceitam o Duolingo English Test ou oferecem isenção condicional (EAP).
+        </span>
+      </div>
+
+      <div class="field-group">
+        <label for="wizard-budget-number">Orçamento anual máximo disponível (em BRL)</label>
+        <div class="budget-inputs">
+          <input
+            id="wizard-budget-range"
+            type="range"
+            min="40000"
+            max="500000"
+            step="5000"
+            value="180000"
+            aria-label="Ajustar orçamento anual em reais"
+          />
+          <input
+            id="wizard-budget-number"
+            type="number"
+            min="0"
+            max="5000000"
+            step="5000"
+            value="180000"
+            inputmode="numeric"
+          />
+        </div>
+        <div class="budget-preview" aria-live="polite">
+          Equivalente a <strong id="wizard-budget-usd">US$ 31.034/ano</strong> (≈{" "}
+          <span id="wizard-budget-monthly">R$ 15.000/mês</span>)
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-actions panel-actions-split">
+      <button type="button" id="step-2-back" class="btn btn-secondary">
+        ← Voltar
+      </button>
+      <button type="button" id="step-2-next" class="btn btn-primary">
+        Ver Prévia de Compatibilidade →
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Preview Summary + Lead Gate OR Advisor Routing -->
+  <div class="card wizard-panel" data-step-panel="3" hidden>
+    <!-- Undergrad Preview Summary (before gate) -->
+    <div id="undergrad-preview-block">
+      <div class="panel-header">
+        <span class="pill pill-brand">Prévia do seu perfil (Graduação)</span>
+        <h2>Encontramos opções reais no catálogo IPEDS para o seu perfil</h2>
+        <p id="preview-subtitle">
+          Confira o resumo da sua compatibilidade antes de desbloquear a lista completa e o relatório para impressão.
+        </p>
+      </div>
+
+      <div id="preferred-preview-card" class="preferred-preview" hidden>
+        <strong id="preferred-preview-title"></strong>
+        <span id="preferred-preview-meta"></span>
+      </div>
+
+      <div class="preview-stats-grid">
+        <div class="stat-box stat-safety">
+          <span class="stat-label">Safety (Alta chance)</span>
+          <strong id="preview-safety-count" class="stat-value">0</strong>
+        </div>
+        <div class="stat-box stat-target">
+          <span class="stat-label">Target (Chance equilibrada)</span>
+          <strong id="preview-target-count" class="stat-value">0</strong>
+        </div>
+        <div class="stat-box stat-reach">
+          <span class="stat-label">Reach (Mais seletiva)</span>
+          <strong id="preview-reach-count" class="stat-value">0</strong>
+        </div>
+        <div class="stat-box stat-budget">
+          <span class="stat-label">Dentro do orçamento</span>
+          <strong id="preview-budget-count" class="stat-value">0</strong>
+        </div>
+      </div>
+
+      <p class="f1-disclaimer" role="note">
+        <strong>Estimativa para visto F-1 (transparência):</strong> Os custos líquidos estimados usam a anuidade Out-of-State menos bolsas institucionais médias estimadas para internacionais. Eles <strong>não</strong> incluem Pell Grant ou auxílios federais exclusivos para cidadãos dos EUA.
+      </p>
+    </div>
+
+    <!-- Grad / English Advisor Routing Banner -->
+    <div id="advisor-routing-block" hidden>
+      <div class="panel-header">
+        <span class="pill pill-brand">Atendimento Especializado</span>
+        <h2 id="advisor-heading">Roteamento para Orientador Acadêmico</h2>
+        <p id="advisor-explanation">
+          Os dados federais do IPEDS cobrem apenas cursos de graduação (undergraduate). Para Pós-Graduação ou Inglês Intensivo (ESL), não aplicamos a pontuação automática de graduação — envie seu contato para receber uma curadoria personalizada.
+        </p>
+      </div>
+    </div>
+
+    <!-- Lead Capture Form -->
+    <form id="wizard-lead-form" class="lead-gate-form" novalidate>
+      <div class="lead-gate-header">
+        <h3 id="lead-form-title">Desbloqueie a lista completa de universidades + relatório em PDF</h3>
+        <p id="lead-form-subtitle">
+          Informe seu nome, WhatsApp e e-mail para liberar todas as universidades ranqueadas e salvar seu relatório.
+        </p>
+      </div>
+
+      <div class="lead-fields-grid">
+        <div class="field-group">
+          <label for="lead-full-name">Nome completo *</label>
+          <input
+            id="lead-full-name"
+            name="full_name"
+            type="text"
+            required
+            autocomplete="name"
+            placeholder="Ex: Ana Beatriz Souza"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="lead-whatsapp">WhatsApp (com DDD) *</label>
+          <input
+            id="lead-whatsapp"
+            name="whatsapp"
+            type="tel"
+            required
+            autocomplete="tel"
+            placeholder="Ex: (11) 99999-8888"
+          />
+        </div>
+
+        <div class="field-group">
+          <label for="lead-email">E-mail principal *</label>
+          <input
+            id="lead-email"
+            name="email"
+            type="email"
+            required
+            autocomplete="email"
+            placeholder="Ex: ana@exemplo.com"
+          />
+        </div>
+      </div>
+
+      <p id="lead-form-error" class="field-error" role="alert" hidden></p>
+
+      <div class="panel-actions panel-actions-split">
+        <button type="button" id="step-3-back" class="btn btn-secondary">
+          ← Ajustar perfil
+        </button>
+        <button type="submit" id="lead-submit-btn" class="btn btn-primary">
+          Desbloquear Lista Completa
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Step 4: Unlocked Full Report -->
+  <div id="unlocked-report-panel" class="card wizard-panel" hidden>
+    <div class="report-topbar">
+      <div>
+        <span class="pill pill-brand">Relatório personalizado liberado</span>
+        <h2 id="unlocked-title">Seu Plano de Universidades nos EUA</h2>
+        <p id="unlocked-subtitle" class="report-subtitle"></p>
+      </div>
+      <div class="report-topbar-actions no-print">
+        <button type="button" id="print-report-btn" class="btn btn-primary">
+          Imprimir / Salvar PDF
+        </button>
+        <button type="button" id="restart-wizard-btn" class="btn btn-secondary">
+          Nova simulação
+        </button>
+      </div>
+    </div>
+
+    <div id="unlocked-advisor-confirmation" class="wizard-alert wizard-alert-info" hidden>
+      <strong>Solicitação registrada com sucesso!</strong>
+      <p id="unlocked-advisor-text"></p>
+    </div>
+
+    <div id="unlocked-matches-list" class="matches-list"></div>
+
+    <p class="f1-disclaimer">
+      <strong>Nota de metodologia (Visto F-1):</strong> As classificações <em>Safety</em>, <em>Target</em> e <em>Reach</em> são estimativas orientativas baseadas na sua média convertida para a escala 4.0, taxa de aceitação IPEDS e GPA recomendado. Custos líquidos são aproximações para estudantes internacionais F-1 (sem Pell Grant).
+    </p>
+  </div>
+</section>
+
+<script>
+  import {
+    computeUniversityMatches,
+    convertBrazilGpaToUs,
+    type EnglishLevel,
+    type MatchCandidate,
+    type MatchResponse,
+    type TargetDegree,
+    type UniversityMatchResult,
+  } from "../../lib/matching";
+  import { formatBrl, formatUsd } from "../../lib/currency";
+
+  interface BootstrapData {
+    candidates: MatchCandidate[];
+    fxRate: number;
+    preferredUnitid: number | null;
+    preferredInstitutionName: string | null;
+    dbError: string | null;
+  }
+
+  function readBootstrap(): BootstrapData {
+    const el = document.getElementById("wizard-bootstrap-data");
+    if (!el || !el.textContent) {
+      return {
+        candidates: [],
+        fxRate: 5.8,
+        preferredUnitid: null,
+        preferredInstitutionName: null,
+        dbError: null,
+      };
+    }
+    try {
+      return JSON.parse(el.textContent) as BootstrapData;
+    } catch {
+      return {
+        candidates: [],
+        fxRate: 5.8,
+        preferredUnitid: null,
+        preferredInstitutionName: null,
+        dbError: null,
+      };
+    }
+  }
+
+  function extractUtmParams(): Record<string, string> {
+    const params = new URLSearchParams(window.location.search);
+    const utm: Record<string, string> = {};
+    const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+    for (const key of keys) {
+      const val = params.get(key)?.trim();
+      if (val) {
+        utm[key] = val.slice(0, 200);
+      }
+    }
+    return utm;
+  }
+
+  function budgetFitLabelPt(fit: UniversityMatchResult["budgetFit"]): string {
+    switch (fit) {
+      case "within_budget":
+        return "Dentro do orçamento";
+      case "stretch_budget":
+        return "Até +20% do orçamento";
+      case "above_budget":
+        return "Acima do orçamento";
+      default:
+        return "Custo não informado";
+    }
+  }
+
+  function tierLabelPt(tier: UniversityMatchResult["tier"]): string {
+    switch (tier) {
+      case "Safety":
+        return "Safety · Alta chance";
+      case "Target":
+        return "Target · Equilibrada";
+      case "Reach":
+        return "Reach · Seletiva";
+    }
+  }
+
+  function renderMatchCardElement(match: UniversityMatchResult): HTMLElement {
+    const article = document.createElement("article");
+    article.className = "match-card";
+    if (match.is_preferred) {
+      article.classList.add("is-preferred");
+    }
+
+    const head = document.createElement("div");
+    head.className = "match-card-head";
+
+    const titleWrap = document.createElement("div");
+    titleWrap.className = "match-title-wrap";
+
+    const badges = document.createElement("div");
+    badges.className = "match-badges";
+
+    if (match.is_preferred) {
+      const prefBadge = document.createElement("span");
+      prefBadge.className = "pill pill-brand";
+      prefBadge.textContent = "Universidade selecionada";
+      badges.appendChild(prefBadge);
+    }
+
+    const tierBadge = document.createElement("span");
+    tierBadge.className = `tier-badge tier-${match.tier.toLowerCase()}`;
+    tierBadge.textContent = tierLabelPt(match.tier);
+    badges.appendChild(tierBadge);
+
+    const budgetBadge = document.createElement("span");
+    budgetBadge.className = `budget-badge budget-${match.budgetFit}`;
+    budgetBadge.textContent = budgetFitLabelPt(match.budgetFit);
+    badges.appendChild(budgetBadge);
+
+    const titleLink = document.createElement("a");
+    titleLink.href = `/universidade/${match.slug}`;
+    titleLink.className = "match-title-link";
+    titleLink.textContent = match.inst_name;
+
+    const location = document.createElement("p");
+    location.className = "match-location";
+    location.textContent = match.city
+      ? `${match.city}, ${match.state_abbr}`
+      : match.state_abbr;
+
+    titleWrap.append(badges, titleLink, location);
+
+    const gradeBox = document.createElement("div");
+    gradeBox.className = "grade-badge match-grade-badge";
+    const gradeChar = (match.overall_grade || "").charAt(0).toUpperCase();
+    gradeBox.dataset.tier = ["A", "B", "C", "D"].includes(gradeChar) ? gradeChar : "NA";
+    gradeBox.textContent = match.overall_grade ?? "N/D";
+
+    head.append(titleWrap, gradeBox);
+
+    const metrics = document.createElement("div");
+    metrics.className = "match-metrics-grid";
+
+    const makeMetric = (label: string, value: string, sub?: string) => {
+      const box = document.createElement("div");
+      box.className = "match-metric";
+      const lbl = document.createElement("span");
+      lbl.className = "match-metric-label";
+      lbl.textContent = label;
+      const val = document.createElement("strong");
+      val.className = "match-metric-value";
+      val.textContent = value;
+      box.append(lbl, val);
+      if (sub) {
+        const subEl = document.createElement("span");
+        subEl.className = "match-metric-sub";
+        subEl.textContent = sub;
+        box.appendChild(subEl);
+      }
+      return box;
+    };
+
+    const netUsdText = match.estNetUsd !== null ? formatUsd(match.estNetUsd) : "Não informado";
+    const netBrlText =
+      match.estNetBrl !== null ? `≈ ${formatBrl(match.estNetBrl)}/ano` : "Estimativa F-1 indisponível";
+    metrics.appendChild(
+      makeMetric("Custo líquido est. (F-1)", netUsdText, netBrlText)
+    );
+
+    const accText =
+      match.acceptance_rate !== null
+        ? `${match.acceptance_rate.toFixed(1).replace(".", ",")}%`
+        : "Não informado";
+    const recGpaText =
+      match.recommended_gpa_us !== null
+        ? `GPA rec.: ${match.recommended_gpa_us.toFixed(2)}`
+        : "GPA ref. IPEDS";
+    metrics.appendChild(makeMetric("Taxa de aceitação", accText, recGpaText));
+
+    const englishHeader = match.duolingo_accepted
+      ? "Aceita Duolingo"
+      : match.english_waiver_available
+        ? "Isenção / Pathway"
+        : "TOEFL / IELTS";
+    metrics.appendChild(makeMetric("Proficiência em inglês", englishHeader, match.englishNote));
+
+    const footer = document.createElement("div");
+    footer.className = "match-card-footer no-print";
+    const profileCta = document.createElement("a");
+    profileCta.href = `/universidade/${match.slug}`;
+    profileCta.className = "btn btn-secondary";
+    profileCta.textContent = "Ver perfil completo →";
+    footer.appendChild(profileCta);
+
+    article.append(head, metrics, footer);
+    return article;
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-match-wizard]").forEach((root) => {
+    const bootstrap = readBootstrap();
+    let latestPreview: MatchResponse | null = null;
+
+    const stepIndicators = root.querySelectorAll<HTMLElement>("[data-step-indicator]");
+    const stepPanels = root.querySelectorAll<HTMLElement>("[data-step-panel]");
+    const unlockedPanel = root.querySelector<HTMLElement>("#unlocked-report-panel");
+
+    const degreeRadios = root.querySelectorAll<HTMLInputElement>('input[name="target_degree"]');
+    const advisorEarlyNote = root.querySelector<HTMLElement>("#advisor-early-note");
+    const gpaFieldBlock = root.querySelector<HTMLElement>("#gpa-field-block");
+    const gpaInput = root.querySelector<HTMLInputElement>("#wizard-gpa-input");
+    const gpaUsEl = root.querySelector<HTMLElement>("#wizard-gpa-us");
+    const gpaErrorEl = root.querySelector<HTMLElement>("#wizard-gpa-error");
+
+    const englishSelect = root.querySelector<HTMLSelectElement>("#wizard-english-select");
+    const budgetRange = root.querySelector<HTMLInputElement>("#wizard-budget-range");
+    const budgetNumber = root.querySelector<HTMLInputElement>("#wizard-budget-number");
+    const budgetUsdEl = root.querySelector<HTMLElement>("#wizard-budget-usd");
+    const budgetMonthlyEl = root.querySelector<HTMLElement>("#wizard-budget-monthly");
+
+    const undergradPreviewBlock = root.querySelector<HTMLElement>("#undergrad-preview-block");
+    const advisorRoutingBlock = root.querySelector<HTMLElement>("#advisor-routing-block");
+    const advisorHeading = root.querySelector<HTMLElement>("#advisor-heading");
+    const advisorExplanation = root.querySelector<HTMLElement>("#advisor-explanation");
+    const preferredPreviewCard = root.querySelector<HTMLElement>("#preferred-preview-card");
+    const preferredPreviewTitle = root.querySelector<HTMLElement>("#preferred-preview-title");
+    const preferredPreviewMeta = root.querySelector<HTMLElement>("#preferred-preview-meta");
+    const safetyCountEl = root.querySelector<HTMLElement>("#preview-safety-count");
+    const targetCountEl = root.querySelector<HTMLElement>("#preview-target-count");
+    const reachCountEl = root.querySelector<HTMLElement>("#preview-reach-count");
+    const budgetCountEl = root.querySelector<HTMLElement>("#preview-budget-count");
+
+    const leadForm = root.querySelector<HTMLFormElement>("#wizard-lead-form");
+    const leadFormTitle = root.querySelector<HTMLElement>("#lead-form-title");
+    const leadFormSubtitle = root.querySelector<HTMLElement>("#lead-form-subtitle");
+    const leadSubmitBtn = root.querySelector<HTMLButtonElement>("#lead-submit-btn");
+    const leadErrorEl = root.querySelector<HTMLElement>("#lead-form-error");
+    const fullNameInput = root.querySelector<HTMLInputElement>("#lead-full-name");
+    const whatsappInput = root.querySelector<HTMLInputElement>("#lead-whatsapp");
+    const emailInput = root.querySelector<HTMLInputElement>("#lead-email");
+
+    const unlockedTitle = root.querySelector<HTMLElement>("#unlocked-title");
+    const unlockedSubtitle = root.querySelector<HTMLElement>("#unlocked-subtitle");
+    const unlockedAdvisorConf = root.querySelector<HTMLElement>("#unlocked-advisor-confirmation");
+    const unlockedAdvisorText = root.querySelector<HTMLElement>("#unlocked-advisor-text");
+    const unlockedMatchesList = root.querySelector<HTMLElement>("#unlocked-matches-list");
+
+    const getSelectedDegree = (): TargetDegree => {
+      const checked = root.querySelector<HTMLInputElement>('input[name="target_degree"]:checked');
+      const val = checked?.value;
+      if (val === "grad" || val === "english") return val;
+      return "undergrad";
+    };
+
+    const showStep = (step: number) => {
+      stepPanels.forEach((panel) => {
+        panel.hidden = Number(panel.dataset.stepPanel) !== step;
+      });
+      if (unlockedPanel) {
+        unlockedPanel.hidden = step !== 4;
+      }
+      stepIndicators.forEach((pill) => {
+        const pillStep = Number(pill.dataset.stepIndicator);
+        pill.classList.toggle("is-active", pillStep === Math.min(step, 3));
+        pill.classList.toggle("is-done", pillStep < step);
+      });
+    };
+
+    const syncGpaPreview = () => {
+      if (!gpaInput || !gpaUsEl || !gpaErrorEl) return true;
+      const val = Number(gpaInput.value);
+      try {
+        const us = convertBrazilGpaToUs(val);
+        gpaUsEl.textContent = `${us.toFixed(2)} / 4.00`;
+        gpaErrorEl.hidden = true;
+        gpaErrorEl.textContent = "";
+        return true;
+      } catch (err) {
+        gpaUsEl.textContent = "— / 4.00";
+        gpaErrorEl.hidden = false;
+        gpaErrorEl.textContent =
+          err instanceof Error ? err.message : "Informe uma nota entre 0 e 10.";
+        return false;
+      }
+    };
+
+    const syncBudgetPreview = (source: "range" | "number" = "number") => {
+      if (!budgetRange || !budgetNumber || !budgetUsdEl || !budgetMonthlyEl) return;
+      const raw = source === "range" ? Number(budgetRange.value) : Number(budgetNumber.value);
+      const safeBrl = Number.isFinite(raw) && raw >= 0 ? Math.round(raw) : 180000;
+      if (source === "range") {
+        budgetNumber.value = String(safeBrl);
+      } else {
+        budgetRange.value = String(Math.min(500000, Math.max(40000, safeBrl)));
+      }
+      const equivUsd = safeBrl / bootstrap.fxRate;
+      budgetUsdEl.textContent = `${formatUsd(equivUsd)}/ano`;
+      budgetMonthlyEl.textContent = `${formatBrl(safeBrl / 12)}/mês`;
+    };
+
+    const syncDegreeUi = () => {
+      const degree = getSelectedDegree();
+      const isUndergrad = degree === "undergrad";
+      if (advisorEarlyNote) advisorEarlyNote.hidden = isUndergrad;
+      if (gpaFieldBlock) gpaFieldBlock.hidden = !isUndergrad;
+    };
+
+    const computeAndRenderPreview = () => {
+      const degree = getSelectedDegree();
+      const gpaBrazil = Number(gpaInput?.value ?? "8.0");
+      const englishLevel = (englishSelect?.value as EnglishLevel) || "intermediate";
+      const budgetBrl = Number(budgetNumber?.value ?? "180000");
+
+      const result = computeUniversityMatches(
+        {
+          target_degree: degree,
+          gpa_brazil: Number.isFinite(gpaBrazil) ? gpaBrazil : 8.0,
+          english_level: englishLevel,
+          annual_budget_brl: Number.isFinite(budgetBrl) ? budgetBrl : 180000,
+          preferred_unitid: bootstrap.preferredUnitid,
+        },
+        bootstrap.candidates,
+        bootstrap.fxRate,
+        15
+      );
+      latestPreview = result;
+
+      const isAdvisor = result.mode === "advisor_routing";
+      if (undergradPreviewBlock) undergradPreviewBlock.hidden = isAdvisor;
+      if (advisorRoutingBlock) advisorRoutingBlock.hidden = !isAdvisor;
+
+      if (isAdvisor) {
+        if (advisorHeading) {
+          advisorHeading.textContent =
+            degree === "grad"
+              ? "Orientação para Pós-Graduação nos EUA (Mestrado, MBA ou PhD)"
+              : "Orientação para Cursos de Inglês Intensivo (ESL)";
+        }
+        if (advisorExplanation && result.advisorReason) {
+          advisorExplanation.textContent = result.advisorReason;
+        }
+        if (leadFormTitle) {
+          leadFormTitle.textContent = "Fale com um orientador especializado";
+        }
+        if (leadFormSubtitle) {
+          leadFormSubtitle.textContent =
+            "Deixe seu WhatsApp e e-mail para receber uma lista personalizada de programas e requisitos sem custo.";
+        }
+        if (leadSubmitBtn) {
+          leadSubmitBtn.textContent = "Solicitar Orientação Personalizada";
+        }
+        return;
+      }
+
+      if (leadFormTitle) {
+        leadFormTitle.textContent =
+          "Desbloqueie a lista completa de universidades + relatório em PDF";
+      }
+      if (leadFormSubtitle) {
+        leadFormSubtitle.textContent =
+          "Informe seu nome, WhatsApp e e-mail para liberar todas as universidades ranqueadas e imprimir seu relatório.";
+      }
+      if (leadSubmitBtn) {
+        leadSubmitBtn.textContent = "Desbloquear Lista Completa";
+      }
+
+      if (safetyCountEl) safetyCountEl.textContent = String(result.summary.safetyCount);
+      if (targetCountEl) targetCountEl.textContent = String(result.summary.targetCount);
+      if (reachCountEl) reachCountEl.textContent = String(result.summary.reachCount);
+      if (budgetCountEl) budgetCountEl.textContent = String(result.summary.withinBudgetCount);
+
+      if (preferredPreviewCard && preferredPreviewTitle && preferredPreviewMeta) {
+        const preferredMatch =
+          bootstrap.preferredUnitid !== null
+            ? result.matches.find((m) => m.unitid === bootstrap.preferredUnitid)
+            : undefined;
+        if (preferredMatch) {
+          preferredPreviewCard.hidden = false;
+          preferredPreviewTitle.textContent = `Destaque para ${preferredMatch.inst_name}: perfil ${preferredMatch.tier}`;
+          preferredPreviewMeta.textContent = `${budgetFitLabelPt(preferredMatch.budgetFit)} · ${preferredMatch.englishNote}`;
+        } else {
+          preferredPreviewCard.hidden = true;
+        }
+      }
+    };
+
+    degreeRadios.forEach((radio) => {
+      radio.addEventListener("change", syncDegreeUi);
+    });
+    gpaInput?.addEventListener("input", syncGpaPreview);
+    budgetRange?.addEventListener("input", () => syncBudgetPreview("range"));
+    budgetNumber?.addEventListener("input", () => syncBudgetPreview("number"));
+
+    root.querySelector("#step-1-next")?.addEventListener("click", () => {
+      const degree = getSelectedDegree();
+      if (degree === "undergrad") {
+        if (!syncGpaPreview()) return;
+        showStep(2);
+      } else {
+        computeAndRenderPreview();
+        showStep(3);
+      }
+    });
+
+    root.querySelector("#step-2-back")?.addEventListener("click", () => showStep(1));
+    root.querySelector("#step-2-next")?.addEventListener("click", () => {
+      computeAndRenderPreview();
+      showStep(3);
+    });
+
+    root.querySelector("#step-3-back")?.addEventListener("click", () => {
+      showStep(getSelectedDegree() === "undergrad" ? 2 : 1);
+    });
+
+    leadForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!leadErrorEl || !leadSubmitBtn) return;
+
+      const fullName = fullNameInput?.value.trim() ?? "";
+      const whatsapp = whatsappInput?.value.trim() ?? "";
+      const email = emailInput?.value.trim() ?? "";
+      const degree = getSelectedDegree();
+      const gpaBrazil = degree === "undergrad" ? Number(gpaInput?.value ?? "8.0") : null;
+      const englishLevel = (englishSelect?.value as EnglishLevel) || "intermediate";
+      const budgetBrl = Number(budgetNumber?.value ?? "180000");
+
+      if (fullName.length < 2) {
+        leadErrorEl.textContent = "Informe seu nome completo (mínimo 2 caracteres).";
+        leadErrorEl.hidden = false;
+        return;
+      }
+      if (whatsapp.replace(/\D/g, "").length < 10) {
+        leadErrorEl.textContent = "Informe um número de WhatsApp válido com DDD.";
+        leadErrorEl.hidden = false;
+        return;
+      }
+      if (!email.includes("@")) {
+        leadErrorEl.textContent = "Informe um endereço de e-mail válido.";
+        leadErrorEl.hidden = false;
+        return;
+      }
+
+      leadErrorEl.hidden = true;
+      leadSubmitBtn.disabled = true;
+      const originalBtnLabel = leadSubmitBtn.textContent ?? "";
+      leadSubmitBtn.textContent = "Processando...";
+
+      try {
+        const res = await fetch("/api/lead", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            full_name: fullName,
+            whatsapp,
+            email,
+            target_degree: degree,
+            gpa_brazil: gpaBrazil,
+            english_level: englishLevel,
+            annual_budget_brl: Number.isFinite(budgetBrl) ? Math.round(budgetBrl) : null,
+            matched_unitids: latestPreview?.matches.map((m) => m.unitid) ?? [],
+            utm_params: extractUtmParams(),
+            preferred_unitid: bootstrap.preferredUnitid,
+          }),
+        });
+
+        const data = (await res.json()) as {
+          ok?: boolean;
+          error?: string;
+          mode?: "undergrad_matches" | "advisor_routing";
+          gpaUs?: number | null;
+          fxRate?: number;
+          advisorMessage?: string;
+          matches?: UniversityMatchResult[];
+        };
+
+        if (!res.ok || !data.ok) {
+          leadErrorEl.textContent =
+            data.error ?? "Não foi possível enviar seus dados. Verifique os campos.";
+          leadErrorEl.hidden = false;
+          return;
+        }
+
+        const effectiveMatches =
+          data.matches && data.matches.length > 0
+            ? data.matches
+            : latestPreview?.matches ?? [];
+
+        if (unlockedTitle && unlockedSubtitle) {
+          if (data.mode === "advisor_routing") {
+            unlockedTitle.textContent = `Obrigado, ${fullName}!`;
+            unlockedSubtitle.textContent =
+              "Seu pedido de orientação personalizada foi salvo com segurança.";
+          } else {
+            const gpaLabel =
+              typeof data.gpaUs === "number" ? `GPA convertido ${data.gpaUs.toFixed(2)}/4.00 · ` : "";
+            const rateLabel = `Câmbio US$ 1 = R$ ${(data.fxRate ?? bootstrap.fxRate).toFixed(2).replace(".", ",")}`;
+            unlockedTitle.textContent = `Relatório de ${fullName} — ${effectiveMatches.length} universidades`;
+            unlockedSubtitle.textContent = `${gpaLabel}${rateLabel}`;
+          }
+        }
+
+        if (unlockedAdvisorConf && unlockedAdvisorText) {
+          if (data.mode === "advisor_routing") {
+            unlockedAdvisorConf.hidden = false;
+            unlockedAdvisorText.textContent =
+              data.advisorMessage ??
+              "Um orientador entrará em contato pelo WhatsApp com recomendações adequadas ao seu objetivo.";
+          } else {
+            unlockedAdvisorConf.hidden = true;
+          }
+        }
+
+        if (unlockedMatchesList) {
+          if (data.mode === "advisor_routing") {
+            unlockedMatchesList.replaceChildren();
+          } else if (effectiveMatches.length === 0) {
+            const emptyBox = document.createElement("div");
+            emptyBox.className = "wizard-alert wizard-alert-warning";
+            emptyBox.textContent =
+              "Seus dados foram salvos, mas não há universidades disponíveis no catálogo neste momento.";
+            unlockedMatchesList.replaceChildren(emptyBox);
+          } else {
+            const cards = effectiveMatches.map(renderMatchCardElement);
+            unlockedMatchesList.replaceChildren(...cards);
+          }
+        }
+
+        showStep(4);
+      } catch {
+        leadErrorEl.textContent =
+          "Erro de conexão ao enviar sua solicitação. Tente novamente.";
+        leadErrorEl.hidden = false;
+      } finally {
+        leadSubmitBtn.disabled = false;
+        leadSubmitBtn.textContent = originalBtnLabel;
+      }
+    });
+
+    root.querySelector("#print-report-btn")?.addEventListener("click", () => {
+      window.print();
+    });
+
+    root.querySelector("#restart-wizard-btn")?.addEventListener("click", () => {
+      showStep(1);
+    });
+
+    syncDegreeUi();
+    syncGpaPreview();
+    syncBudgetPreview("number");
+    showStep(1);
+  });
+</script>
+
+<style>
+  .wizard-shell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .preferred-banner {
+    padding: var(--space-4) var(--space-5);
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .preferred-banner > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .preferred-banner p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+
+  .pill-brand {
+    background: var(--color-brand);
+    color: #ffffff;
+    border-color: var(--color-brand);
+  }
+
+  .wizard-stepper {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .step-pill {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .step-pill.is-active {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+
+  .step-pill.is-done {
+    border-color: var(--color-border-strong);
+    color: var(--color-ink);
+  }
+
+  .step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-full);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-surface-muted);
+    font-size: var(--text-xs);
+    font-weight: 800;
+  }
+
+  .step-pill.is-active .step-num {
+    background: var(--color-brand);
+    color: #ffffff;
+  }
+
+  .wizard-panel {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .wizard-panel[hidden] {
+    display: none;
+  }
+
+  .panel-header h2 {
+    margin: 0 0 var(--space-2) 0;
+    font-size: var(--text-2xl);
+  }
+
+  .panel-header p {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: var(--text-sm);
+  }
+
+  .degree-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .choice-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .choice-card:has(input:checked) {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+
+  .choice-card input {
+    accent-color: var(--color-brand);
+  }
+
+  .choice-title {
+    font-weight: 700;
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+
+  .choice-desc {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    line-height: 1.45;
+  }
+
+  .field-row,
+  .step2-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .field-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .field-group label {
+    font-size: var(--text-sm);
+    font-weight: 700;
+    color: var(--color-ink);
+  }
+
+  .field-group input,
+  .field-group select {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+    font-family: inherit;
+    font-size: var(--text-base);
+    color: var(--color-ink);
+  }
+
+  .field-help {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .field-error {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-danger);
+  }
+
+  .gpa-preview-box {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .gpa-preview-label {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-muted);
+  }
+
+  .gpa-preview-value {
+    font-size: var(--text-2xl);
+    color: var(--color-brand);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .gpa-preview-sub {
+    font-size: var(--text-xs);
+    color: var(--color-ink-subtle);
+  }
+
+  .budget-inputs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .budget-inputs input[type="range"] {
+    padding: 0;
+    accent-color: var(--color-brand);
+  }
+
+  .budget-preview {
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .wizard-alert {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .wizard-alert p {
+    margin: 0;
+  }
+
+  .wizard-alert-info {
+    background: var(--color-accent-soft);
+    border: 1px solid #bfdbfe;
+  }
+
+  .wizard-alert-warning {
+    background: var(--color-warning-soft);
+    border: 1px solid #f59e0b;
+  }
+
+  .preview-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+    margin-block: var(--space-4);
+  }
+
+  .stat-box {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .stat-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .stat-value {
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+  }
+
+  .stat-safety .stat-value {
+    color: var(--grade-a-bg);
+  }
+
+  .stat-target .stat-value {
+    color: var(--color-accent);
+  }
+
+  .stat-reach .stat-value {
+    color: var(--color-warning);
+  }
+
+  .stat-budget .stat-value {
+    color: var(--color-brand);
+  }
+
+  .preferred-preview {
+    margin-top: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    border: 1px solid var(--color-brand);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: var(--text-sm);
+  }
+
+  .f1-disclaimer {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-warning-soft);
+    border: 1px solid #f59e0b;
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  .lead-gate-form {
+    padding-top: var(--space-5);
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .lead-gate-header h3 {
+    margin: 0 0 4px 0;
+    font-size: var(--text-lg);
+  }
+
+  .lead-gate-header p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .lead-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+
+  .panel-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+
+  .panel-actions-split {
+    justify-content: space-between;
+  }
+
+  .report-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .report-topbar h2 {
+    margin: var(--space-2) 0 4px 0;
+    font-size: var(--text-2xl);
+  }
+
+  .report-subtitle {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .report-topbar-actions {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+
+  .matches-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .wizard-shell :global(.match-card) {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: var(--space-5);
+    background: var(--color-bg);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .wizard-shell :global(.match-card.is-preferred) {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+
+  .wizard-shell :global(.match-card-head) {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+
+  .wizard-shell :global(.match-badges) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .wizard-shell :global(.tier-badge),
+  .wizard-shell :global(.budget-badge) {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    border-radius: var(--radius-full);
+    font-size: var(--text-xs);
+    font-weight: 700;
+  }
+
+  .wizard-shell :global(.tier-safety) {
+    background: #dcfce7;
+    color: #166534;
+  }
+
+  .wizard-shell :global(.tier-target) {
+    background: #dbeafe;
+    color: #1e40af;
+  }
+
+  .wizard-shell :global(.tier-reach) {
+    background: #fef3c7;
+    color: #92400e;
+  }
+
+  .wizard-shell :global(.budget-within_budget) {
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    border: 1px solid var(--color-brand);
+  }
+
+  .wizard-shell :global(.budget-stretch_budget) {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
+  }
+
+  .wizard-shell :global(.budget-above_budget),
+  .wizard-shell :global(.budget-unknown) {
+    background: var(--color-surface-muted);
+    color: var(--color-ink-muted);
+  }
+
+  .wizard-shell :global(.match-title-link) {
+    font-size: var(--text-lg);
+    font-weight: 800;
+    color: var(--color-ink);
+  }
+
+  .wizard-shell :global(.match-title-link:hover) {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+
+  .wizard-shell :global(.match-location) {
+    margin: 2px 0 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .wizard-shell :global(.match-grade-badge) {
+    width: 48px;
+    height: 48px;
+    font-size: var(--text-lg);
+    flex-shrink: 0;
+  }
+
+  .wizard-shell :global(.match-metrics-grid) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .wizard-shell :global(.match-metric) {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    padding: var(--space-3);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .wizard-shell :global(.match-metric-label) {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .wizard-shell :global(.match-metric-value) {
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wizard-shell :global(.match-metric-sub) {
+    font-size: var(--text-xs);
+    color: var(--color-ink-subtle);
+  }
+
+  .wizard-shell :global(.match-card-footer) {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 820px) {
+    .wizard-stepper,
+    .degree-grid,
+    .field-row,
+    .step2-grid,
+    .preview-stats-grid,
+    .lead-fields-grid,
+    .wizard-shell :global(.match-metrics-grid) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media print {
+    .wizard-stepper,
+    .no-print {
+      display: none !important;
+    }
+    .wizard-panel {
+      border: 0;
+      box-shadow: none;
+      padding: 0;
+    }
+  }
+</style>
