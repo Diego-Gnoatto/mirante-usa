@@ -11,6 +11,7 @@ import { getUsdBrlRate } from "../../lib/currency";
 import {
   buildCollegeJsonLd,
   getInstitutionBySlug,
+  serializeJsonLd,
   type InstitutionProfileData,
 } from "../../lib/institution-profile";
 
@@ -45,9 +46,10 @@ if (!sql) {
   }
 }
 
-const fxResult = await getUsdBrlRate(sql);
 const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const fxResult = institution ? await getUsdBrlRate(sql) : null;
 const jsonLd = institution ? buildCollegeJsonLd(institution, canonicalUrl) : null;
+const serializedJsonLd = jsonLd ? serializeJsonLd(jsonLd) : null;
 
 const pageTitle = institution
   ? `${institution.inst_name} (${institution.city}, ${institution.state_abbr}) — Custos em BRL e Admissão | NicheEdu Brasil`
@@ -61,11 +63,11 @@ const pageDescription = institution
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
-  {jsonLd && (
+  {serializedJsonLd && (
     <script
       slot="head"
       type="application/ld+json"
-      set:html={JSON.stringify(jsonLd)}
+      set:html={serializedJsonLd}
     />
   )}
 
@@ -87,7 +89,7 @@ const pageDescription = institution
           <a href="/" class="btn btn-secondary">Ir para a página inicial</a>
         </div>
       </section>
-    ) : !institution ? (
+    ) : !institution || !fxResult ? (
       <section class="card status-card">
         <h1>Universidade não encontrada</h1>
         <p>

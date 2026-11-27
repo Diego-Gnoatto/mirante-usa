@@ -307,6 +307,17 @@ export function buildCollegeJsonLd(
   return payload;
 }
 
+/**
+ * Serializes JSON-LD safely for embedding inside `<script type="application/ld+json">`
+ * by escaping HTML-significant characters so `</script>` cannot break out of the tag.
+ */
+export function serializeJsonLd(data: Record<string, unknown>): string {
+  return JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+}
+
 export function formatBrazilianGpaEquivalent(
   gpaUs: number | null | undefined
 ): string {

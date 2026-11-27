@@ -8,6 +8,7 @@ import {
   formatRetentionRate,
   formatTestScore75th,
   getInstitutionBySlug,
+  serializeJsonLd,
 } from "../src/lib/institution-profile";
 import type { InstitutionFull } from "../src/lib/db";
 
@@ -80,6 +81,38 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
     expect((jsonLd.address as Record<string, string>).addressLocality).toBe("Gainesville");
     expect((jsonLd.address as Record<string, string>).addressRegion).toBe("FL");
     expect((jsonLd.address as Record<string, string>).addressCountry).toBe("US");
+  });
+
+  test("serializeJsonLd escapes HTML-breaking characters to prevent </script> XSS", () => {
+    const jsonLd = buildCollegeJsonLd(
+      {
+        unitid: 134130,
+        slug: "test-univ",
+        inst_name: 'Test </script><script>alert("xss")</script> & College',
+        city: "Miami",
+        state_abbr: "FL",
+        inst_control: 1,
+        website_url: "https://example.edu",
+      },
+      "https://evil.example/</script><script>alert(1)</script>"
+    );
+
+    const serialized = serializeJsonLd(jsonLd);
+    expect(serialized).not.toContain("</script>");
+    expect(serialized).not.toContain("<");
+    expect(serialized).not.toContain(">");
+    expect(serialized).not.toContain("&");
+    expect(serialized).toContain("\\u003c/script\\u003e");
+    expect(serialized).toContain("\\u0026");
+
+    const parsed = JSON.parse(serialized) as Record<string, unknown>;
+    expect(parsed.name).toBe('Test </script><script>alert("xss")</script> & College');
+    expect(parsed.url).toBe("https://evil.example/</script><script>alert(1)</script>");
+
+    const routeSource = readFileSync("src/pages/universidade/[slug].astro", "utf-8");
+    expect(routeSource).toContain("serializeJsonLd");
+    expect(routeSource).not.toContain("JSON.stringify(jsonLd)");
+    expect(routeSource).toContain("institution ? await getUsdBrlRate(sql) : null");
   });
 
   test("formats Brazilian GPA equivalence safely when recommended_gpa_us is null (Review Focus #1)", () => {
