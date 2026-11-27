@@ -10,7 +10,7 @@ export type EnglishFit = "compatible" | "duolingo_or_waiver" | "needs_improvemen
 
 export interface MatchQueryInput {
   target_degree: TargetDegree;
-  gpa_brazil: number;
+  gpa_brazil: number | null;
   english_level: EnglishLevel;
   annual_budget_brl: number;
   preferred_unitid?: number | null;
@@ -131,6 +131,17 @@ export const leadPayloadSchema = z.object({
     .optional()
     .default({}),
   preferred_unitid: z.number().int().positive().nullable().optional(),
+}).superRefine((data, ctx) => {
+  if (
+    data.target_degree === "undergrad" &&
+    (typeof data.gpa_brazil !== "number" || !Number.isFinite(data.gpa_brazil))
+  ) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["gpa_brazil"],
+      message: "Informe sua média escolar brasileira (0 a 10) para graduação.",
+    });
+  }
 });
 
 export type LeadPayloadInput = z.infer<typeof leadPayloadSchema>;
@@ -399,7 +410,9 @@ export function computeUniversityMatches(
     };
   }
 
-  const gpaUs = convertBrazilGpaToUs(input.gpa_brazil);
+  const gpaUs = convertBrazilGpaToUs(
+    typeof input.gpa_brazil === "number" ? input.gpa_brazil : Number.NaN
+  );
   const preferredUnitid =
     typeof input.preferred_unitid === "number" && Number.isInteger(input.preferred_unitid)
       ? input.preferred_unitid

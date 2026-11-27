@@ -45,10 +45,11 @@ function jsonResponse(payload: Record<string, unknown>, status: number): Respons
   });
 }
 
-async function insertStudentLeadDb(
-  record: StudentLeadInsertInput
+export async function insertStudentLeadDb(
+  record: StudentLeadInsertInput,
+  sql?: ReturnType<typeof getDb>
 ): Promise<{ id: string; created_at: Date | string }> {
-  const db = getDb();
+  const db = sql ?? getDb();
   const rows = await db<{ id: string; created_at: Date | string }[]>`
     INSERT INTO student_leads (
       full_name,
@@ -71,7 +72,7 @@ async function insertStudentLeadDb(
       ${record.english_level},
       ${record.annual_budget_brl},
       ${record.target_degree},
-      ${db.array(record.matched_unitids)},
+      ${db.array(record.matched_unitids, 23)},
       ${db.json(record.utm_params)},
       ${null}
     )
@@ -151,7 +152,7 @@ export async function handleLeadPost(
     const matchResult = computeUniversityMatches(
       {
         target_degree: payload.target_degree,
-        gpa_brazil: gpaBrazil ?? 7.0,
+        gpa_brazil: gpaBrazil,
         english_level: payload.english_level ?? "intermediate",
         annual_budget_brl: payload.annual_budget_brl ?? 180000,
         preferred_unitid: payload.preferred_unitid ?? null,

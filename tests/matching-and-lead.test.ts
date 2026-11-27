@@ -6,7 +6,11 @@ import {
   leadPayloadSchema,
   type MatchCandidate,
 } from "../src/lib/matching";
-import { handleLeadPost, type StudentLeadInsertInput } from "../src/pages/api/lead";
+import {
+  handleLeadPost,
+  insertStudentLeadDb,
+  type StudentLeadInsertInput,
+} from "../src/pages/api/lead";
 
 const SAMPLE_CANDIDATES: MatchCandidate[] = [
   {
@@ -234,7 +238,7 @@ describe("POST /api/lead handler (Phase 1 isolated student_leads capture)", () =
     expect(insertedRecord?.espocrm_lead_id).toBeNull();
   });
 
-  test("returns 400 on invalid lead payload without hitting database", async () => {
+  test("returns 400 on invalid lead payload or undergrad missing gpa_brazil without hitting database", async () => {
     let insertCalled = false;
     const req = new Request("http://localhost/api/lead", {
       method: "POST",
@@ -256,9 +260,126 @@ describe("POST /api/lead handler (Phase 1 isolated student_leads capture)", () =
 
     expect(res.status).toBe(400);
     expect(insertCalled).toBe(false);
+
+    // Undergrad without gpa_brazil or with gpa_brazil: null must also fail validation (400)
+    for (const badBody of [
+      {
+        full_name: "Ana Silva",
+        whatsapp: "+55 11 98765-4321",
+        email: "ana@example.com",
+        target_degree: "undergrad",
+      },
+      {
+        full_name: "Ana Silva",
+        whatsapp: "+55 11 98765-4321",
+        email: "ana@example.com",
+        target_degree: "undergrad",
+        gpa_brazil: null,
+      },
+    ]) {
+      const missingGpaReq = new Request("http://localhost/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(badBody),
+      });
+      const missingGpaRes = await handleLeadPost(missingGpaReq, {
+        insertLead: async () => {
+          insertCalled = true;
+          return { id: "should-not-happen", created_at: new Date() };
+        },
+      });
+      expect(missingGpaRes.status).toBe(400);
+      expect(insertCalled).toBe(false);
+    }
+
+    // Grad / english without gpa_brazil must still succeed (201)
+    for (const degree of ["grad", "english"] as const) {
+      let savedRecord: StudentLeadInsertInput | undefined;
+      const advisorReq = new Request("http://localhost/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: "Bruno Mendes",
+          whatsapp: "(11) 98765-4321",
+          email: "bruno@example.com",
+          target_degree: degree,
+        }),
+      });
+      const advisorRes = await handleLeadPost(advisorReq, {
+        insertLead: async (record) => {
+          savedRecord = record;
+          return { id: `lead-${degree}`, created_at: new Date() };
+        },
+      });
+      expect(advisorRes.status).toBe(201);
+      expect(savedRecord?.gpa_brazil).toBeNull();
+      expect(savedRecord?.gpa_us_converted).toBeNull();
+      expect(savedRecord?.matched_unitids).toEqual([]);
+    }
   });
 
-  test("calculator wizard and matching code obey clean-room and Phase 1 isolation constraints", () => {
+  test("insertStudentLeadDb passes PostgreSQL int4 OID 23 to sql.array for non-empty and empty matched_unitids", async () => {
+    const arrayCalls: Array<{ value: unknown; type: unknown }> = [];
+    const jsonCalls: unknown[] = [];
+
+    const mockSql = Object.assign(
+      async (_strings: TemplateStringsArray, ..._values: unknown[]) => [
+        { id: "db-uuid-1", created_at: new Date("2026-11-27T12:00:00Z") },
+      ],
+      {
+        array: (value: unknown, type?: unknown) => {
+          arrayCalls.push({ value, type });
+          return { value, type };
+        },
+        json: (value: unknown) => {
+          jsonCalls.push(value);
+          return value;
+        },
+      }
+    );
+
+    await insertStudentLeadDb(
+      {
+        full_name: "Carla Dias",
+        whatsapp: "11999998888",
+        email: "carla@example.com",
+        gpa_brazil: 8.5,
+        gpa_us_converted: 3.4,
+        english_level: "intermediate",
+        annual_budget_brl: 200000,
+        target_degree: "undergrad",
+        matched_unitids: [134130, 135717],
+        utm_params: { utm_source: "meta" },
+        espocrm_lead_id: null,
+      },
+      mockSql as unknown as Parameters<typeof insertStudentLeadDb>[1]
+    );
+
+    await insertStudentLeadDb(
+      {
+        full_name: "Diego Lima",
+        whatsapp: "11999997777",
+        email: "diego@example.com",
+        gpa_brazil: null,
+        gpa_us_converted: null,
+        english_level: null,
+        annual_budget_brl: null,
+        target_degree: "english",
+        matched_unitids: [],
+        utm_params: {},
+        espocrm_lead_id: null,
+      },
+      mockSql as unknown as Parameters<typeof insertStudentLeadDb>[1]
+    );
+
+    expect(arrayCalls).toEqual([
+      { value: [134130, 135717], type: 23 },
+      { value: [], type: 23 },
+    ]);
+    expect(jsonCalls).toEqual([{ utm_source: "meta" }, {}]);
+  });
+
+  test("calculator wizard and matching code obey clean-room, empty-GPA validation, and Phase 1 isolation constraints", () => {
     const wizardSrc = readFileSync("src/components/calculator/MatchWizard.astro", "utf-8");
     const matchingSrc = readFileSync("src/lib/matching.ts", "utf-8");
     const leadApiSrc = readFileSync("src/pages/api/lead.ts", "utf-8");
@@ -269,5 +390,6 @@ describe("POST /api/lead handler (Phase 1 isolated student_leads capture)", () =
     expect(leadApiSrc).not.toContain("partner_affiliate_url");
     expect(leadApiSrc.toLowerCase()).not.toContain("espocrm.");
     expect(wizardSrc).toContain("Pell Grant");
+    expect(wizardSrc).toContain('raw === "" || !gpaInput.checkValidity()');
   });
 });

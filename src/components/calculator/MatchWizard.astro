@@ -619,9 +619,25 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       });
     };
 
+    const parseGpaInputValue = (): number | null => {
+      if (!gpaInput) return null;
+      const raw = gpaInput.value.trim();
+      if (raw === "" || !gpaInput.checkValidity()) {
+        return null;
+      }
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed : null;
+    };
+
     const syncGpaPreview = () => {
       if (!gpaInput || !gpaUsEl || !gpaErrorEl) return true;
-      const val = Number(gpaInput.value);
+      const val = parseGpaInputValue();
+      if (val === null) {
+        gpaUsEl.textContent = "— / 4.00";
+        gpaErrorEl.hidden = false;
+        gpaErrorEl.textContent = "Informe uma nota entre 0 e 10.";
+        return false;
+      }
       try {
         const us = convertBrazilGpaToUs(val);
         gpaUsEl.textContent = `${us.toFixed(2)} / 4.00`;
@@ -658,16 +674,22 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       if (gpaFieldBlock) gpaFieldBlock.hidden = !isUndergrad;
     };
 
-    const computeAndRenderPreview = () => {
+    const computeAndRenderPreview = (): boolean => {
       const degree = getSelectedDegree();
-      const gpaBrazil = Number(gpaInput?.value ?? "8.0");
+      const parsedGpa = parseGpaInputValue();
+      if (degree === "undergrad" && parsedGpa === null) {
+        syncGpaPreview();
+        showStep(1);
+        return false;
+      }
+      const gpaBrazil = degree === "undergrad" ? parsedGpa : null;
       const englishLevel = (englishSelect?.value as EnglishLevel) || "intermediate";
       const budgetBrl = Number(budgetNumber?.value ?? "180000");
 
       const result = computeUniversityMatches(
         {
           target_degree: degree,
-          gpa_brazil: Number.isFinite(gpaBrazil) ? gpaBrazil : 8.0,
+          gpa_brazil: gpaBrazil,
           english_level: englishLevel,
           annual_budget_brl: Number.isFinite(budgetBrl) ? budgetBrl : 180000,
           preferred_unitid: bootstrap.preferredUnitid,
@@ -702,7 +724,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
         if (leadSubmitBtn) {
           leadSubmitBtn.textContent = "Solicitar Orientação Personalizada";
         }
-        return;
+        return true;
       }
 
       if (leadFormTitle) {
@@ -735,6 +757,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
           preferredPreviewCard.hidden = true;
         }
       }
+      return true;
     };
 
     degreeRadios.forEach((radio) => {
@@ -757,7 +780,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
 
     root.querySelector("#step-2-back")?.addEventListener("click", () => showStep(1));
     root.querySelector("#step-2-next")?.addEventListener("click", () => {
-      computeAndRenderPreview();
+      if (!computeAndRenderPreview()) return;
       showStep(3);
     });
 
@@ -773,9 +796,15 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       const whatsapp = whatsappInput?.value.trim() ?? "";
       const email = emailInput?.value.trim() ?? "";
       const degree = getSelectedDegree();
-      const gpaBrazil = degree === "undergrad" ? Number(gpaInput?.value ?? "8.0") : null;
+      const gpaBrazil = degree === "undergrad" ? parseGpaInputValue() : null;
       const englishLevel = (englishSelect?.value as EnglishLevel) || "intermediate";
       const budgetBrl = Number(budgetNumber?.value ?? "180000");
+
+      if (degree === "undergrad" && (gpaBrazil === null || gpaBrazil < 0 || gpaBrazil > 10)) {
+        leadErrorEl.textContent = "Informe sua média escolar brasileira (entre 0 e 10).";
+        leadErrorEl.hidden = false;
+        return;
+      }
 
       if (fullName.length < 2) {
         leadErrorEl.textContent = "Informe seu nome completo (mínimo 2 caracteres).";
