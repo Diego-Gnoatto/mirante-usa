@@ -21,6 +21,24 @@ function isHttpsUrl(requestUrl: string): boolean {
   }
 }
 
+function isForwardedHttps(headers: Headers | null | undefined): boolean {
+  const proto = headers?.get("x-forwarded-proto");
+  if (!proto) {
+    return false;
+  }
+  return proto.split(",")[0]?.trim().toLowerCase() === "https";
+}
+
+export function isSecureAdminRequest(
+  requestOrUrl: Request | string,
+  headers?: Headers
+): boolean {
+  if (typeof requestOrUrl === "string") {
+    return isHttpsUrl(requestOrUrl) || isForwardedHttps(headers);
+  }
+  return isHttpsUrl(requestOrUrl.url) || isForwardedHttps(requestOrUrl.headers);
+}
+
 /**
  * Returns the configured admin password from `ADMIN_PASSWORD`, or `""` when unset/blank.
  * Fail-closed: never provides a fallback default password.
@@ -181,7 +199,11 @@ export function isAdminRequest(req: Request): boolean {
   return verifyAdminToken(token, secret);
 }
 
-export function buildAdminSessionCookie(token: string, requestUrl: string): string {
+export function buildAdminSessionCookie(
+  token: string,
+  requestOrUrl: Request | string,
+  headers?: Headers
+): string {
   const parts = [
     `${ADMIN_COOKIE_NAME}=${encodeURIComponent(token)}`,
     "HttpOnly",
@@ -189,13 +211,16 @@ export function buildAdminSessionCookie(token: string, requestUrl: string): stri
     "Path=/",
     `Max-Age=${ADMIN_SESSION_MAX_AGE_SECONDS}`,
   ];
-  if (isHttpsUrl(requestUrl)) {
+  if (isSecureAdminRequest(requestOrUrl, headers)) {
     parts.push("Secure");
   }
   return parts.join("; ");
 }
 
-export function buildAdminLogoutCookie(requestUrl: string): string {
+export function buildAdminLogoutCookie(
+  requestOrUrl: Request | string,
+  headers?: Headers
+): string {
   const parts = [
     `${ADMIN_COOKIE_NAME}=`,
     "HttpOnly",
@@ -203,7 +228,7 @@ export function buildAdminLogoutCookie(requestUrl: string): string {
     "Path=/",
     "Max-Age=0",
   ];
-  if (isHttpsUrl(requestUrl)) {
+  if (isSecureAdminRequest(requestOrUrl, headers)) {
     parts.push("Secure");
   }
   return parts.join("; ");

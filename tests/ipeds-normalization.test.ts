@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { CURATED_MVP_UNITIDS } from "../scripts/curated-unitids";
 import {
   normalizeIpedsBundle,
@@ -103,5 +104,10 @@ describe("IPEDS ingestion normalization", () => {
     expect(normalized.majors[0].award_level).toBe(5);
     expect(normalized.majors[0].major_name_pt).toBe("Administração de Empresas");
     expect(normalized.majors[1].major_name_pt).toBe("Engenharia");
+  });
+
+  test("sync-ipeds passes explicit PostgreSQL text OID 25 for top_majors_pt array serialization", () => {
+    const syncSource = readFileSync("scripts/sync-ipeds.ts", "utf-8");
+    expect(syncSource).toContain("tx.array(inst.top_majors_pt, 25)");
   });
 });

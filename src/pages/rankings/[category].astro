@@ -52,12 +52,21 @@ if (!definition) {
   }
 }
 
-const canonicalUrl = definition
-  ? new URL(definition.canonicalPath, Astro.url.origin).toString()
-  : new URL(Astro.url.pathname, Astro.url.origin).toString();
+const isErrorResponse =
+  Astro.response.status === 404 ||
+  Astro.response.status === 503 ||
+  !definition ||
+  Boolean(serviceError) ||
+  !pageData ||
+  !fxResult;
+
+const canonicalUrl =
+  !isErrorResponse && definition
+    ? new URL(definition.canonicalPath, Astro.url.origin).toString()
+    : undefined;
 
 const serializedJsonLd =
-  definition && pageData && !serviceError
+  definition && pageData && canonicalUrl && !serviceError
     ? serializeJsonLd(
         buildRankingItemListJsonLd(
           definition,
@@ -85,7 +94,8 @@ const allCategories = Object.values(RANKING_CATEGORIES);
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
-  {definition && (
+  {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
+  {canonicalUrl && (
     <meta slot="head" property="og:url" content={canonicalUrl} />
   )}
   {serializedJsonLd && (

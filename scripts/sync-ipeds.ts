@@ -76,7 +76,7 @@ export async function syncIpeds(
             ${inst.website_url},
             ${inst.latitude},
             ${inst.longitude},
-            ${tx.array(inst.top_majors_pt)},
+            ${tx.array(inst.top_majors_pt, 25)},
             ${inst.is_curated_mvp},
             NOW()
           )

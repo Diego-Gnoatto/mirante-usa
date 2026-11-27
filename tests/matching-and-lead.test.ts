@@ -391,5 +391,6 @@ describe("POST /api/lead handler (Phase 1 isolated student_leads capture)", () =
     expect(leadApiSrc.toLowerCase()).not.toContain("espocrm.");
     expect(wizardSrc).toContain("Pell Grant");
     expect(wizardSrc).toContain('raw === "" || !gpaInput.checkValidity()');
+    expect(wizardSrc).toMatch(/id="wizard-gpa-input"[\s\S]*?step="0\.01"/);
   });
 });

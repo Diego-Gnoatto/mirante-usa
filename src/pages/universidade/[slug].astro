@@ -46,9 +46,16 @@ if (!sql) {
   }
 }
 
-const canonicalUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const isErrorResponse =
+  Astro.response.status === 404 ||
+  Astro.response.status === 503 ||
+  !institution ||
+  Boolean(serviceError);
+const pageUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const canonicalUrl = isErrorResponse ? undefined : pageUrl;
 const fxResult = institution ? await getUsdBrlRate(sql) : null;
-const jsonLd = institution ? buildCollegeJsonLd(institution, canonicalUrl) : null;
+const jsonLd =
+  institution && !isErrorResponse ? buildCollegeJsonLd(institution, canonicalUrl) : null;
 const serializedJsonLd = jsonLd ? serializeJsonLd(jsonLd) : null;
 
 const pageTitle = institution
@@ -63,6 +70,7 @@ const pageDescription = institution
 ---
 
 <BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
+  {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
   {serializedJsonLd && (
     <script
       slot="head"

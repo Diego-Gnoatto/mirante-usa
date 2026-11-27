@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
   ADMIN_COOKIE_NAME,
+  buildAdminLogoutCookie,
   buildAdminSessionCookie,
   createAdminToken,
   isAdminRequest,
@@ -111,6 +112,37 @@ describe("admin auth fail-closed checks and guide sync (Review Focus #4)", () =>
 
     const httpCookie = buildAdminSessionCookie("tok", "http://localhost/admin");
     expect(httpCookie).not.toContain("Secure");
+
+    const proxiedLoginReq = new Request("http://internal-app:4321/api/admin/login", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-forwarded-proto": "https",
+      },
+      body: JSON.stringify({ password: "correct-horse" }),
+    });
+    const proxiedLoginRes = await handleAdminLogin(proxiedLoginReq, {
+      getPassword: () => "correct-horse",
+      getSecret: () => "hmac-secret",
+    });
+    expect(proxiedLoginRes.status).toBe(200);
+    expect(proxiedLoginRes.headers.get("set-cookie")).toContain("; Secure");
+
+    const multiProxyCookie = buildAdminSessionCookie(
+      "tok",
+      new Request("http://internal-app:4321/admin", {
+        headers: { "x-forwarded-proto": "HTTPS, http" },
+      })
+    );
+    expect(multiProxyCookie).toContain("; Secure");
+
+    const httpProxyCookie = buildAdminSessionCookie(
+      "tok",
+      new Request("http://localhost/admin", {
+        headers: { "x-forwarded-proto": "http" },
+      })
+    );
+    expect(httpProxyCookie).not.toContain("Secure");
   });
 
   test("POST /api/admin/logout clears session cookie", async () => {
@@ -122,6 +154,16 @@ describe("admin auth fail-closed checks and guide sync (Review Focus #4)", () =>
     expect(setCookie).toContain(`${ADMIN_COOKIE_NAME}=`);
     expect(setCookie).toContain("Max-Age=0");
     expect(setCookie).toContain("HttpOnly");
+    expect(setCookie).not.toContain("Secure");
+
+    const proxiedLogoutRes = await handleAdminLogout(
+      new Request("http://internal-app:4321/api/admin/logout", {
+        method: "POST",
+        headers: { "x-forwarded-proto": "https" },
+      })
+    );
+    expect(proxiedLogoutRes.headers.get("set-cookie")).toContain("; Secure");
+    expect(buildAdminLogoutCookie("http://localhost/admin")).not.toContain("Secure");
   });
 
   test("PUT /api/admin/guides/[unitid] rejects unauthenticated requests with 401", async () => {
@@ -282,5 +324,7 @@ describe("admin leads JSON and CSV formula-injection export", () => {
     expect(adminPage).not.toContain("innerHTML");
     expect(adminPage).not.toContain("partner_affiliate_url");
     expect(adminPage.toLowerCase()).not.toContain("espocrm.");
+    expect(adminPage).toContain('Astro.response.headers.set("Cache-Control", "private, no-store")');
+    expect(adminPage).toMatch(/id="f-gpa-us"[^>]*step="0\.01"/);
   });
 });

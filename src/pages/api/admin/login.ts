@@ -69,7 +69,7 @@ export async function handleAdminLogin(
     { ok: true },
     200,
     {
-      "Set-Cookie": buildAdminSessionCookie(token, request.url),
+      "Set-Cookie": buildAdminSessionCookie(token, request),
     }
   );
 }

@@ -6,7 +6,7 @@ export async function handleAdminLogout(request: Request): Promise<Response> {
     { ok: true },
     200,
     {
-      "Set-Cookie": buildAdminLogoutCookie(request.url),
+      "Set-Cookie": buildAdminLogoutCookie(request),
     }
   );
 }

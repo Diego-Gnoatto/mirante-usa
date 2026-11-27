@@ -183,5 +183,10 @@ describe("programmatic SEO rankings registry", () => {
     expect(rankingsRoute).not.toContain("JSON.stringify(jsonLd)");
     expect(rankingsRoute).toContain("Astro.response.status = 404");
     expect(rankingsRoute).toContain("Astro.response.status = 503");
+    expect(rankingsRoute).toContain("Astro.response.status === 404");
+    expect(rankingsRoute).toContain("Astro.response.status === 503");
+    expect(rankingsRoute).toContain(": undefined;");
+    expect(rankingsRoute).toContain('<meta name="robots" content="noindex" slot="head" />');
+    expect(rankingsRoute).toContain("{canonicalUrl && (");
   });
 });

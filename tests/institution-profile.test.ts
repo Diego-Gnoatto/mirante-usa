@@ -113,6 +113,10 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
     expect(routeSource).toContain("serializeJsonLd");
     expect(routeSource).not.toContain("JSON.stringify(jsonLd)");
     expect(routeSource).toContain("institution ? await getUsdBrlRate(sql) : null");
+    expect(routeSource).toContain("Astro.response.status === 404");
+    expect(routeSource).toContain("Astro.response.status === 503");
+    expect(routeSource).toContain("const canonicalUrl = isErrorResponse ? undefined : pageUrl;");
+    expect(routeSource).toContain('<meta name="robots" content="noindex" slot="head" />');
   });
 
   test("formats Brazilian GPA equivalence safely when recommended_gpa_us is null (Review Focus #1)", () => {
