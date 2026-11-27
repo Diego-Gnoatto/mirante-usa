@@ -1,0 +1,31 @@
+name: niche-edu
+
+services:
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    container_name: niche-edu-meilisearch
+    restart: unless-stopped
+    ports:
+      - "${MEILISEARCH_PORT:-7700}:7700"
+    environment:
+      MEILI_MASTER_KEY: "${MEILISEARCH_API_KEY:-niche_edu_dev_master_key}"
+      MEILI_ENV: development
+      MEILI_NO_ANALYTICS: "true"
+    volumes:
+      - niche_edu_meili_data:/meili_data
+    networks:
+      - niche_edu_net
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  niche_edu_meili_data:
+    name: niche_edu_meili_data
+
+networks:
+  niche_edu_net:
+    name: niche_edu_net
+    driver: bridge

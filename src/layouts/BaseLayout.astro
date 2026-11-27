@@ -1,0 +1,65 @@
+---
+import "../styles/tokens.css";
+import "../styles/global.css";
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonicalUrl?: string;
+}
+
+const {
+  title = "NicheEdu Brasil — Descubra e Compare Universidades nos EUA",
+  description = "Dados reais do governo americano (IPEDS), custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
+  canonicalUrl,
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container site-header-inner">
+        <a href="/" class="brand-mark">
+          <span class="brand-badge">N</span>
+          <span>NicheEdu Brasil</span>
+        </a>
+        <nav class="site-nav" aria-label="Navegação principal">
+          <a href="/universidades">Universidades</a>
+          <a href="/rankings/melhores-universidades-eua">Rankings</a>
+          <a href="/comparar">Comparar</a>
+          <a href="/#calculadora" class="btn btn-primary">Calcular Minhas Chances</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer-inner">
+        <div>
+          <strong>NicheEdu Brasil</strong> · Dados federais US IPEDS (Urban Institute) traduzidos para estudantes brasileiros.
+        </div>
+        <div>
+          <a href="/universidades">Diretório</a> ·
+          <a href="/comparar">Comparador</a> ·
+          <a href="/admin">Curadoria</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

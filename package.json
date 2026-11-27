@@ -1,0 +1,29 @@
+{
+  "name": "niche-edu",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "check": "astro check",
+    "test": "bun test",
+    "migrate": "bun run scripts/migrate.ts",
+    "sync:ipeds": "bun run scripts/sync-ipeds.ts",
+    "compute:grades": "bun run scripts/compute-grades.ts",
+    "seed:guides": "bun run scripts/seed-sample-guides.ts",
+    "sync:search": "bun run scripts/sync-meilisearch.ts"
+  },
+  "dependencies": {
+    "@astrojs/node": "^9.0.0",
+    "astro": "^5.1.0",
+    "meilisearch": "^0.48.0",
+    "postgres": "^3.4.5",
+    "zod": "^3.24.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/bun": "^1.2.4",
+    "typescript": "^5.7.3"
+  }
+}
