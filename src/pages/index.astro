@@ -53,25 +53,25 @@ const rankingCards = [
     title: "Melhores Universidades dos EUA",
     desc: "Ranking geral baseado em desempenho acadêmico, custo-benefício, suporte internacional e retenção.",
     href: "/rankings/melhores-universidades-eua",
-    emoji: "🏆",
+    icon: "award",
   },
   {
     title: "Mais Acessíveis para Brasileiros",
     desc: "Instituições com menor anuidade out-of-state e maior disponibilidade de bolsas parciais.",
     href: "/rankings/mais-acessiveis-eua",
-    emoji: "💰",
+    icon: "wallet",
   },
   {
     title: "Melhores da Flórida",
     desc: "Universidades públicas e privadas na Flórida com dados reais de admissão e custo em BRL.",
     href: "/rankings/melhores-universidades-florida",
-    emoji: "🌴",
+    icon: "map",
   },
   {
     title: "Sem TOEFL ou com Duolingo",
     desc: "Universidades que aceitam Duolingo English Test ou oferecem waiver para estudantes internacionais.",
     href: "/rankings/sem-toefl-ou-com-duolingo",
-    emoji: "🦉",
+    icon: "globe",
   },
 ];
 
@@ -185,7 +185,20 @@ const stats = [
     <div class="rankings-grid">
       {rankingCards.map((item) => (
         <a href={item.href} class="card ranking-card">
-          <span class="ranking-emoji">{item.emoji}</span>
+          <span class="ranking-icon" aria-hidden="true">
+            {item.icon === "award" && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+            )}
+            {item.icon === "wallet" && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+            )}
+            {item.icon === "map" && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+            )}
+            {item.icon === "globe" && (
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            )}
+          </span>
           <h3>{item.title}</h3>
           <p>{item.desc}</p>
           <span class="ranking-cta">Explorar ranking →</span>
@@ -424,9 +437,15 @@ const stats = [
     transform: translateY(-2px);
   }
 
-  .ranking-emoji {
-    font-size: var(--text-2xl);
-    line-height: 1;
+  .ranking-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
     margin-bottom: var(--space-1);
   }
 

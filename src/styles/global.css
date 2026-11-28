@@ -43,18 +43,6 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
-
-@media (prefers-reduced-motion: reduce) {
-  .report-hero, .card, .btn, [role="button"] {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
-  .toast, .drawer, [role="alert"] {
-    transition-duration: 0ms !important;
-  }
-}
-
   border-radius: var(--radius-xs);
 }
 
@@ -100,17 +88,27 @@ img {
 }
 
 .btn:active {
-    transform: scale(0.97);
-    transition-duration: 50ms;
-    filter: blur(2px);
-  }
+  transform: scale(0.98);
+  transition-duration: 50ms;
+}
 
-  .tooltip[data-instant] {
-    transition-duration: 0ms !important;
+.tooltip[data-instant] {
+  transition-duration: 0ms !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .report-hero,
+  .card,
+  .btn,
+  [role="button"] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
   }
-  
-  @media (prefers-reduced-motion: reduce) {
-    .btn, [role="button"] { animation: none !important; transition: none !important; }
+  .toast,
+  .drawer,
+  [role="alert"] {
+    transition-duration: 0ms !important;
   }
 }
 
@@ -270,15 +268,17 @@ img {
   background-color: var(--color-surface-muted);
 }
 
-.site-nav a.btn {
+.site-nav a.btn,
+.site-nav a.btn-primary {
   color: #ffffff;
-  background: var(--color-brand);
-  padding: 0.4rem 0.9rem;
+  background-color: var(--color-brand);
+  padding: 0.45rem 0.95rem;
   margin-left: var(--space-2);
 }
 
-.site-nav a.btn:hover {
-  background: var(--color-brand-hover);
+.site-nav a.btn:hover,
+.site-nav a.btn-primary:hover {
+  background-color: var(--color-brand-hover);
   color: #ffffff;
 }
 

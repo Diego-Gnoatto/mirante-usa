@@ -51,8 +51,8 @@ const canonicalUrl = new URL("/calculadora", Astro.url.origin).toString();
   canonicalUrl={canonicalUrl}
 >
   <div class="container calc-page">
-    <header class="calc-hero">
-      <span class="pill">Match Inteligente · Dados IPEDS</span>
+    <header class="calc-hero card">
+      <span class="pill calc-eyebrow">Match Inteligente · Dados IPEDS</span>
       <h1>Calculadora de Custo Líquido &amp; Chances de Admissão</h1>
       <p>
         Converta sua média escolar (0 a 10) para o GPA americano (0.00 a 4.00), avalie compatibilidade
@@ -73,30 +73,50 @@ const canonicalUrl = new URL("/calculadora", Astro.url.origin).toString();
 
 <style>
   .calc-page {
-    padding-block: var(--space-8) var(--space-12);
+    padding-block: var(--space-8) var(--space-16);
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
   }
 
   .calc-hero {
+    padding: var(--space-6) var(--space-8);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-3);
   }
 
+  .calc-eyebrow {
+    background: var(--color-brand-soft);
+    color: var(--color-brand);
+    border-color: var(--color-brand-muted);
+  }
+
   .calc-hero h1 {
     margin: 0;
     font-size: var(--text-3xl);
-    line-height: 1.15;
+    line-height: 1.12;
     letter-spacing: -0.025em;
+    font-weight: 800;
   }
 
   .calc-hero p {
     margin: 0;
     color: var(--color-ink-muted);
     max-width: 68ch;
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 640px) {
+    .calc-hero {
+      padding: var(--space-5);
+    }
+
+    .calc-hero h1 {
+      font-size: var(--text-2xl);
+    }
   }
 
   @media print {
