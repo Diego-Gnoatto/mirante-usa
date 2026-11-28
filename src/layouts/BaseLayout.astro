@@ -13,6 +13,11 @@ const {
   description = "Dados reais do governo americano (IPEDS), custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
   canonicalUrl,
 } = Astro.props;
+
+const pathname = Astro.url.pathname;
+const isUniv = pathname.startsWith("/universidade");
+const isRankings = pathname.startsWith("/rankings");
+const isCompare = pathname.startsWith("/comparar");
 ---
 
 <!doctype html>
@@ -28,16 +33,18 @@ const {
     <meta property="og:locale" content="pt_BR" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
-    <!-- Inter from Bunny Fonts (privacy-friendly, no Google tracking) -->
+    <!-- Outfit (Display) + Plus Jakarta Sans (Body) + JetBrains Mono (Tabular data) -->
     <link rel="preconnect" href="https://fonts.bunny.net" />
     <link
-      href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap"
+      href="https://fonts.bunny.net/css?family=outfit:500,600,700,800|plus-jakarta-sans:400,500,600,700|jetbrains-mono:500,700&display=swap"
       rel="stylesheet"
     />
 
     <slot name="head" />
   </head>
   <body>
+    <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
+
     <header class="site-header">
       <div class="container site-header-inner">
         <a href="/" class="brand-mark">
@@ -45,15 +52,30 @@ const {
           <span>NicheEdu</span>
         </a>
         <nav class="site-nav" aria-label="Navegação principal">
-          <a href="/universidades">Universidades</a>
-          <a href="/rankings/melhores-universidades-eua">Rankings</a>
-          <a href="/comparar">Comparar</a>
+          <a
+            href="/universidades"
+            aria-current={isUniv ? "page" : undefined}
+          >
+            Universidades
+          </a>
+          <a
+            href="/rankings/melhores-universidades-eua"
+            aria-current={isRankings ? "page" : undefined}
+          >
+            Rankings
+          </a>
+          <a
+            href="/comparar"
+            aria-current={isCompare ? "page" : undefined}
+          >
+            Comparar
+          </a>
           <a href="/calculadora" class="btn btn-primary">Calcular Chances</a>
         </nav>
       </div>
     </header>
 
-    <main>
+    <main id="main-content" class="overflow-x-hidden w-full max-w-full">
       <slot />
     </main>
 
@@ -62,81 +84,14 @@ const {
         <div>
           <strong>NicheEdu Brasil</strong> · Dados federais US IPEDS (Urban Institute) traduzidos para estudantes brasileiros.
         </div>
-        <div>
+        <div class="flex flex-wrap items-center gap-3">
           <a href="/universidades">Diretório</a> ·
+          <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
           <a href="/comparar">Comparador</a> ·
+          <a href="/calculadora">Calculadora</a> ·
           <a href="/admin">Curadoria</a>
         </div>
       </div>
     </footer>
-  
-<style>
-  .site-header {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--color-border);
-  }
-  .site-header-inner {
-    height: var(--header-height);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-  }
-  .brand-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-weight: 700;
-    font-size: var(--text-base);
-    color: var(--color-brand);
-    transition-property: opacity;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
-  }
-  .brand-mark:active {
-    transform: scale(0.98);
-  }
-  .site-nav {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-  .site-nav a {
-    padding: 0.375rem 0.75rem;
-    border-radius: var(--radius-md);
-    font-size: var(--text-sm);
-    font-weight: 500;
-    color: var(--color-ink-muted);
-    transition-property: background-color, color;
-    transition-duration: var(--duration-fast);
-    transition-timing-function: var(--ease-out);
-  }
-  .site-nav a:hover {
-    background: var(--color-surface-muted);
-    color: var(--color-ink);
-  }
-  .site-nav a:focus-visible {
-    outline: 2px solid var(--color-border-focus);
-    outline-offset: 2px;
-  }
-  @media (max-width: 640px) {
-    .site-nav a:not(.btn-primary) {
-      display: none;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .site-header,
-    .brand-mark {
-      transition: none !important;
-      transform: none !important;
-    }
-  }
-</style>
-
-</body>
+  </body>
 </html>

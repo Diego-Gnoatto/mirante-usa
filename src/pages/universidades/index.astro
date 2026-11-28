@@ -790,6 +790,28 @@ const pageDescription =
   nextPageBtn?.addEventListener("click", () => {
     if (currentPage < totalPages) void runSearch(currentPage + 1);
   });
+
+  // GSAP stagger entrance for directory results (respects reduced motion)
+  import("gsap").then(({ default: gsap }) => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const animateCards = () => {
+      const cards = document.querySelectorAll("#results-grid .univ-card");
+      if (!cards.length) return;
+      gsap.fromTo(
+        cards,
+        { y: 12, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.35,
+          stagger: 0.035,
+          ease: "power3.out",
+          clearProps: "transform",
+        }
+      );
+    };
+    window.addEventListener("niche:results-updated", animateCards);
+  });
 </script>
 
 <style>
