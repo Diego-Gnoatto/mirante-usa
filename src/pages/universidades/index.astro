@@ -371,6 +371,22 @@ const pageDescription =
     article.className = "univ-card card";
     article.dataset.unitid = String(inst.unitid);
 
+    const coverLink = document.createElement("a");
+    coverLink.href = `/universidade/${inst.slug}`;
+    coverLink.className = "univ-card-cover";
+    coverLink.setAttribute("aria-label", `Ver fotos e perfil de ${inst.inst_name}`);
+    const coverImg = document.createElement("img");
+    coverImg.src = `/images/universities/${inst.slug}.jpg`;
+    coverImg.alt = `Campus da ${inst.inst_name}`;
+    coverImg.className = "univ-card-cover-img";
+    coverImg.loading = "lazy";
+    coverImg.decoding = "async";
+    coverImg.addEventListener("error", () => {
+      coverLink.hidden = true;
+    });
+    coverLink.append(coverImg);
+    article.append(coverLink);
+
     const header = document.createElement("div");
     header.className = "univ-card-header";
 

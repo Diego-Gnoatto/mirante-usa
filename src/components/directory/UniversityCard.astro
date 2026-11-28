@@ -32,6 +32,21 @@ const topMajors = Array.isArray(institution.top_majors_pt)
 ---
 
 <article class="univ-card card" data-unitid={institution.unitid}>
+  <a
+    href={`/universidade/${institution.slug}`}
+    class="univ-card-cover"
+    aria-label={`Ver fotos e perfil de ${institution.inst_name}`}
+  >
+    <img
+      src={`/images/universities/${institution.slug}.jpg`}
+      alt={`Campus da ${institution.inst_name}`}
+      class="univ-card-cover-img"
+      loading="lazy"
+      decoding="async"
+      onerror="this.parentElement.hidden = true"
+    />
+  </a>
+
   <div class="univ-card-header">
     <div
       class="grade-badge univ-grade"
@@ -136,6 +151,34 @@ const topMajors = Array.isArray(institution.top_majors_pt)
     transition-property: border-color, box-shadow, transform;
     transition-duration: var(--duration-normal);
     transition-timing-function: var(--ease-out);
+  }
+
+  .univ-card-cover {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+  }
+
+  .univ-card-cover[hidden] {
+    display: none;
+  }
+
+  .univ-card-cover-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition-property: transform;
+    transition-duration: var(--duration-slow);
+    transition-timing-function: var(--ease-out);
+  }
+
+  .univ-card:hover .univ-card-cover-img {
+    transform: scale(1.02);
   }
 
   .univ-card:hover {
