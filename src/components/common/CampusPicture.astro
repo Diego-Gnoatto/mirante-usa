@@ -1,0 +1,44 @@
+---
+interface Props {
+  slug: string;
+  alt: string;
+  class?: string;
+  pictureClass?: string;
+  loading?: "eager" | "lazy";
+  width?: number;
+  height?: number;
+}
+
+const {
+  slug,
+  alt,
+  class: imgClass = "",
+  pictureClass = "",
+  loading = "lazy",
+  width = 1200,
+  height = 670,
+} = Astro.props;
+---
+
+<picture class={pictureClass}>
+  <source srcset={`/images/universities/${slug}.avif`} type="image/avif" />
+  <source srcset={`/images/universities/${slug}.webp`} type="image/webp" />
+  <img
+    src={`/images/universities/${slug}.jpg`}
+    alt={alt}
+    class={imgClass}
+    width={width}
+    height={height}
+    loading={loading}
+    decoding="async"
+    onerror="this.closest('a, .report-hero-banner')?.setAttribute('hidden', '')"
+  />
+</picture>
+
+<style>
+  picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>

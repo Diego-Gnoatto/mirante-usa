@@ -375,16 +375,26 @@ const pageDescription =
     coverLink.href = `/universidade/${inst.slug}`;
     coverLink.className = "univ-card-cover";
     coverLink.setAttribute("aria-label", `Ver fotos e perfil de ${inst.inst_name}`);
+    const picture = document.createElement("picture");
+    const avifSource = document.createElement("source");
+    avifSource.srcset = `/images/universities/${inst.slug}.avif`;
+    avifSource.type = "image/avif";
+    const webpSource = document.createElement("source");
+    webpSource.srcset = `/images/universities/${inst.slug}.webp`;
+    webpSource.type = "image/webp";
     const coverImg = document.createElement("img");
     coverImg.src = `/images/universities/${inst.slug}.jpg`;
     coverImg.alt = `Campus da ${inst.inst_name}`;
     coverImg.className = "univ-card-cover-img";
+    coverImg.width = 1200;
+    coverImg.height = 670;
     coverImg.loading = "lazy";
     coverImg.decoding = "async";
     coverImg.addEventListener("error", () => {
       coverLink.hidden = true;
     });
-    coverLink.append(coverImg);
+    picture.append(avifSource, webpSource, coverImg);
+    coverLink.append(picture);
     article.append(coverLink);
 
     const header = document.createElement("div");

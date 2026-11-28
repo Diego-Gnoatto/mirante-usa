@@ -1,6 +1,7 @@
 ---
 import type { InstitutionProfileData } from "../../lib/institution-profile";
 import { controlLabelPt, gradeToTier } from "../../lib/directory-ui";
+import CampusPicture from "../common/CampusPicture.astro";
 
 interface Props {
   institution: InstitutionProfileData;
@@ -14,13 +15,11 @@ const controlText = controlLabelPt(institution.inst_control, false);
 
 <section class="report-hero card" aria-labelledby="inst-profile-title">
   <div class="report-hero-banner">
-    <img
-      src={`/images/universities/${institution.slug}.jpg`}
+    <CampusPicture
+      slug={institution.slug}
       alt={`Campus da ${institution.inst_name} em ${institution.city}, ${institution.state_abbr}`}
       class="report-hero-banner-img"
       loading="eager"
-      decoding="async"
-      onerror="this.parentElement.hidden = true"
     />
   </div>
 

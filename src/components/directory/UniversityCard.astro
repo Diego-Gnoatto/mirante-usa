@@ -1,6 +1,7 @@
 ---
 import type { InstitutionFull } from "../../lib/db";
 import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
+import CampusPicture from "../common/CampusPicture.astro";
 import {
   controlLabelPt,
   formatAcceptanceRate,
@@ -37,13 +38,11 @@ const topMajors = Array.isArray(institution.top_majors_pt)
     class="univ-card-cover"
     aria-label={`Ver fotos e perfil de ${institution.inst_name}`}
   >
-    <img
-      src={`/images/universities/${institution.slug}.jpg`}
+    <CampusPicture
+      slug={institution.slug}
       alt={`Campus da ${institution.inst_name}`}
       class="univ-card-cover-img"
       loading="lazy"
-      decoding="async"
-      onerror="this.parentElement.hidden = true"
     />
   </a>
 
