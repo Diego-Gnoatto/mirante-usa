@@ -178,6 +178,17 @@ const controlText = controlLabelPt(institution.inst_control, false);
     color: var(--color-brand);
   }
 
+  .compare-toggle-btn:active {
+    transform: scale(0.97);
+    transition: transform 160ms ease-out;
+  }
+
+  .compare-toggle-btn:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+  }
+
   @media (max-width: 640px) {
     .report-hero {
       padding: var(--space-5);

@@ -69,5 +69,74 @@ const {
         </div>
       </div>
     </footer>
-  </body>
+  
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .site-header-inner {
+    height: var(--header-height);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+  .brand-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 700;
+    font-size: var(--text-base);
+    color: var(--color-brand);
+    transition-property: opacity;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .brand-mark:active {
+    transform: scale(0.98);
+  }
+  .site-nav {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .site-nav a {
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius-md);
+    font-size: var(--text-sm);
+    font-weight: 500;
+    color: var(--color-ink-muted);
+    transition-property: background-color, color;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .site-nav a:hover {
+    background: var(--color-surface-muted);
+    color: var(--color-ink);
+  }
+  .site-nav a:focus-visible {
+    outline: 2px solid var(--color-border-focus);
+    outline-offset: 2px;
+  }
+  @media (max-width: 640px) {
+    .site-nav a:not(.btn-primary) {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .site-header,
+    .brand-mark {
+      transition: none !important;
+      transform: none !important;
+    }
+  }
+</style>
+
+</body>
 </html>

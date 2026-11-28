@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="1200" height="480" viewBox="0 0 1200 480" xmlns="http://www.w3.org/2000/svg">
+  <!-- Gradient background -->
+  <defs>
+    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#f7f9f8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#eef3f0;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="480" fill="url(#heroGrad)" />
+  
+  <!-- Decorative elements -->
+  <circle cx="100" cy="100" r="80" fill="#e3f3ec" opacity="0.5" />
+  <circle cx="1100" cy="380" r="120" fill="#eff4ff" opacity="0.5" />
+  
+  <g transform="translate(60, 60)">
+    <text x="540" y="120" font-family="Inter" font-size="48" fill="#101828" text-anchor="middle" font-weight="600" letter-spacing="-0.02em">
+      University of Miami
+    </text>
+    
+    <text x="540" y="170" font-family="Inter" font-size="20" fill="#475467" text-anchor="middle">
+      Coral Gables, FL — Private University
+    </text>
+    
+    <!-- Stats bar -->
+    <g transform="translate(180, 220)">
+      <rect width="720" height="80" fill="#ffffff" stroke="#d4ddd8" rx="12" />
+      
+      <!-- Stat 1 -->
+      <text x="120" y="45" font-family="Inter" font-size="28" fill="#0a6c44" text-anchor="middle" font-weight="600" font-variant-numeric="tabular-nums">
+        28,500
+      </text>
+      <text x="120" y="68" font-family="Inter" font-size="12" fill="#475467" text-anchor="middle" text-transform="uppercase" letter-spacing="0.05em">
+        Net Price
+      </text>
+      
+      <!-- Divider -->
+      <line x1="240" y1="20" x2="240" y2="60" stroke="#d4ddd8" stroke-width="1" />
+      
+      <!-- Stat 2 -->
+      <text x="360" y="45" font-family="Inter" font-size="28" fill="#0a6c44" text-anchor="middle" font-weight="600" font-variant-numeric="tabular-nums">
+        39%
+      </text>
+      <text x="360" y="68" font-family="Inter" font-size="12" fill="#475467" text-anchor="middle" text-transform="uppercase" letter-spacing="0.05em">
+        Acceptance
+      </text>
+      
+      <!-- Divider -->
+      <line x1="480" y1="20" x2="480" y2="60" stroke="#d4ddd8" stroke-width="1" />
+      
+      <!-- Stat 3 -->
+      <text x="600" y="45" font-family="Inter" font-size="28" fill="#0a6c44" text-anchor="middle" font-weight="600" font-variant-numeric="tabular-nums">
+        92%
+      </text>
+      <text x="600" y="68" font-family="Inter" font-size="12" fill="#475467" text-anchor="middle" text-transform="uppercase" letter-spacing="0.05em">
+        Retention
+      </text>
+    </g>
+    
+    <!-- Grade badge -->
+    <g transform="translate(480, 330)">
+      <rect width="120" height="40" fill="#0a6c44" rx="6" />
+      <text x="60" y="28" font-family="Inter" font-size="18" fill="#ffffff" text-anchor="middle" font-weight="600">
+        Overall A+
+      </text>
+    </g>
+  </g>
+</svg>

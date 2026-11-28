@@ -43,6 +43,18 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--color-border-focus);
   outline-offset: 2px;
+
+@media (prefers-reduced-motion: reduce) {
+  .report-hero, .card, .btn, [role="button"] {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+  .toast, .drawer, [role="alert"] {
+    transition-duration: 0ms !important;
+  }
+}
+
   border-radius: var(--radius-xs);
 }
 
@@ -88,8 +100,18 @@ img {
 }
 
 .btn:active {
-  transform: scale(0.98);
-  transition-duration: 50ms;
+    transform: scale(0.97);
+    transition-duration: 50ms;
+    filter: blur(2px);
+  }
+
+  .tooltip[data-instant] {
+    transition-duration: 0ms !important;
+  }
+  
+  @media (prefers-reduced-motion: reduce) {
+    .btn, [role="button"] { animation: none !important; transition: none !important; }
+  }
 }
 
 .btn-primary {
