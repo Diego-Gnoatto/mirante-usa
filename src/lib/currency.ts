@@ -3,7 +3,7 @@ import type postgres from "postgres";
 export const DEFAULT_USD_BRL_RATE = 5.80;
 
 const FX_PAIR = "USD_BRL";
-const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const CACHE_TTL_MS = 1 * 60 * 60 * 1000;
 const AWESOME_API_URL = "https://economia.awesomeapi.com.br/json/last/USD-BRL";
 const FETCH_TIMEOUT_MS = 3000;
 

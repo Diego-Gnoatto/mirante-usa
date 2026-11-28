@@ -126,10 +126,10 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
   <section class="container pt-16 md:pt-24">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 class="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[#111c24] md:text-3xl">
+        <h2 class="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[#1f2428] md:text-3xl">
           Universidades em Destaque
         </h2>
-        <p class="mt-1 text-sm text-[#475560]">
+        <p class="mt-1 text-sm text-[#4f5962]">
           {featuredResult.totalHits > 0
             ? `Mostrando ${featuredResult.hits.length} de ${featuredResult.totalHits} instituições indexadas com dados IPEDS.`
             : "Instituições ordenadas pela nota geral NicheEdu."}
@@ -140,14 +140,14 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
 
     {featuredError ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#111c24]">Catálogo em modo offline</strong>
-        <p class="mt-1 text-sm text-[#475560]">{featuredError}</p>
+        <strong class="text-sm text-[#1f2428]">Catálogo em modo offline</strong>
+        <p class="mt-1 text-sm text-[#4f5962]">{featuredError}</p>
         <a href="/universidades" class="btn btn-secondary mt-3">Abrir página do diretório</a>
       </div>
     ) : flipInstitutions.length === 0 ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#111c24]">Nenhuma instituição indexada ainda</strong>
-        <p class="mt-1 text-sm text-[#475560]">
+        <strong class="text-sm text-[#1f2428]">Nenhuma instituição indexada ainda</strong>
+        <p class="mt-1 text-sm text-[#4f5962]">
           Execute a sincronização IPEDS e de busca para popular o diretório.
         </p>
       </div>
@@ -165,10 +165,10 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
 
   <!-- Action: High-Contrast Calculator & Comparator CTA -->
   <section id="calculadora" class="container pb-10">
-    <div class="relative overflow-hidden rounded-[20px] border border-[#0f814d]/25 bg-[#111c24] p-8 text-white shadow-[0_24px_48px_-12px_rgba(17,28,36,0.28)] md:p-12">
+    <div class="relative overflow-hidden rounded-[20px] border border-[#177333]/25 bg-[#1f2428] p-8 text-white shadow-[0_24px_48px_-12px_rgba(31,36,40,0.28)] md:p-12">
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#0f814d]/30 blur-3xl"
+        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#177333]/30 blur-3xl"
       />
       <div class="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
         <div class="max-w-2xl">
@@ -198,5 +198,5 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
     </div>
   </section>
 
-  <CompareDrawer />
+  <CompareDrawer slot="floating" />
 </BaseLayout>

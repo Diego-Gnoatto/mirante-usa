@@ -78,12 +78,11 @@ export function InteractiveFlipDirectory({
     syncCompare();
     window.addEventListener("storage", syncCompare);
     window.addEventListener("niche:results-updated", syncCompare);
-    const onDocClick = () => setTimeout(syncCompare, 30);
-    document.addEventListener("click", onDocClick);
+    window.addEventListener("niche:compare-changed", syncCompare);
     return () => {
       window.removeEventListener("storage", syncCompare);
       window.removeEventListener("niche:results-updated", syncCompare);
-      document.removeEventListener("click", onDocClick);
+      window.removeEventListener("niche:compare-changed", syncCompare);
     };
   }, []);
 
@@ -150,8 +149,8 @@ export function InteractiveFlipDirectory({
               className={cn(
                 "cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                 isActive
-                  ? "bg-[#0f814d] text-white shadow-[0_2px_8px_rgba(15,129,77,0.28)]"
-                  : "border border-[#dbe2dd] bg-white text-[#475560] hover:border-[#0f814d]/50 hover:text-[#111c24]"
+                  ? "bg-[#177333] text-white shadow-[0_2px_8px_rgba(23,115,51,0.28)]"
+                  : "border border-[#e0ded8] bg-white text-[#4f5962] hover:border-[#177333]/50 hover:text-[#1f2428]"
               )}
             >
               {tab.label}
@@ -161,13 +160,13 @@ export function InteractiveFlipDirectory({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-[16px] border border-[#dbe2dd] bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-[#111c24]">
+        <div className="rounded-[16px] border border-[#e0ded8] bg-white p-8 text-center">
+          <p className="text-sm font-semibold text-[#1f2428]">
             Nenhuma universidade neste recorte entre os destaques.
           </p>
           <a
             href="/universidades"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0f814d] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#177333] hover:underline"
           >
             Ver todas no diretório completo →
           </a>
@@ -200,20 +199,20 @@ export function InteractiveFlipDirectory({
                   <div className="flex items-start gap-3.5">
                     <GradeBadge grade={inst.overall_grade} size="md" />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-[var(--font-display)] text-base font-bold leading-snug text-[#111c24]">
+                      <h3 className="font-[var(--font-display)] text-base font-bold leading-snug text-[#1f2428]">
                         <a
                           href={`/universidade/${inst.slug}`}
-                          className="hover:text-[#0f814d] transition-colors duration-150"
+                          className="hover:text-[#177333] transition-colors duration-150"
                         >
                           {inst.inst_name}
                         </a>
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#475560]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4f5962]">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={13} weight="bold" className="text-[#0f814d]" />
+                          <MapPin size={13} weight="bold" className="text-[#177333]" />
                           {inst.city}, {inst.state_abbr}
                         </span>
-                        <span className="rounded bg-[#eff3f0] px-1.5 py-0.5 text-[11px] font-semibold">
+                        <span className="rounded bg-[#f3f1eb] px-1.5 py-0.5 text-[11px] font-semibold">
                           {inst.inst_control === 1 ? "Pública" : "Privada"}
                         </span>
                       </div>
@@ -221,24 +220,24 @@ export function InteractiveFlipDirectory({
                   </div>
 
                   {/* Niche-style metric strip */}
-                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[10px] bg-[#f6f7f5] p-3">
+                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[10px] bg-[#f8f7f4] p-3">
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#66757f]">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6e7781]">
                         Anuidade (Out-of-State)
                       </span>
-                      <strong className="tabular-nums text-sm font-bold text-[#111c24]">
+                      <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
                         {tuitionUsd}
                       </strong>
-                      <span className="block text-xs text-[#475560]">{tuitionBrl}</span>
+                      <span className="block text-xs text-[#4f5962]">{tuitionBrl}</span>
                     </div>
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#66757f]">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6e7781]">
                         Taxa de Aceitação
                       </span>
-                      <strong className="tabular-nums text-sm font-bold text-[#111c24]">
+                      <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
                         {acceptText}
                       </strong>
-                      <span className="block text-xs text-[#475560]">
+                      <span className="block text-xs text-[#4f5962]">
                         {inst.sat_75th_total
                           ? `SAT 75º perc.: ${inst.sat_75th_total}`
                           : "Dados IPEDS"}
@@ -260,10 +259,10 @@ export function InteractiveFlipDirectory({
                 </div>
 
                 {/* Actions pinned to bottom */}
-                <div className="mt-4 flex gap-2 border-t border-[#dbe2dd] pt-3">
+                <div className="mt-4 flex gap-2 border-t border-[#e0ded8] pt-3">
                   <a
                     href={`/universidade/${inst.slug}`}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#bec9c2] bg-white px-3 py-2 text-xs font-semibold text-[#111c24] transition-colors duration-150 hover:bg-[#eff3f0]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#c8c4ba] bg-white px-3 py-2 text-xs font-semibold text-[#1f2428] transition-colors duration-150 hover:bg-[#f3f1eb]"
                   >
                     Ver boletim completo
                     <ArrowRight size={13} weight="bold" />
@@ -271,6 +270,7 @@ export function InteractiveFlipDirectory({
                   <button
                     type="button"
                     data-compare-toggle
+                    data-react-managed="true"
                     data-unitid={String(inst.unitid)}
                     data-name={inst.inst_name}
                     data-slug={inst.slug}
@@ -281,8 +281,8 @@ export function InteractiveFlipDirectory({
                     className={cn(
                       "inline-flex cursor-pointer items-center justify-center gap-1 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors duration-150 active:scale-[0.97]",
                       isCompared
-                        ? "border-[#0f814d] bg-[#e6f4ed] text-[#0f814d]"
-                        : "border-[#bec9c2] bg-white text-[#111c24] hover:bg-[#eff3f0]"
+                        ? "border-[#177333] bg-[#e8f5ec] text-[#177333]"
+                        : "border-[#c8c4ba] bg-white text-[#1f2428] hover:bg-[#f3f1eb]"
                     )}
                   >
                     {isCompared ? <Check size={13} weight="bold" /> : <Plus size={13} weight="bold" />}

@@ -7,9 +7,9 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[#eff3f0] text-[#475560] border border-[#dbe2dd] px-2.5 py-1 text-xs",
-        brand: "bg-[#e6f4ed] text-[#0f814d] border border-[#bce3cf] px-2.5 py-1 text-xs",
-        outline: "bg-white text-[#111c24] border border-[#bec9c2] px-2.5 py-1 text-xs",
+        default: "bg-[#f3f1eb] text-[#4f5962] border border-[#e0ded8] px-2.5 py-1 text-xs",
+        brand: "bg-[#e8f5ec] text-[#177333] border border-[#bfe3ca] px-2.5 py-1 text-xs",
+        outline: "bg-white text-[#1f2428] border border-[#c8c4ba] px-2.5 py-1 text-xs",
       },
     },
     defaultVariants: {
@@ -38,9 +38,9 @@ export function GradeBadge({
   const display = grade?.trim() || "N/D";
   const letter = display.charAt(0).toUpperCase();
   const tierColors: Record<string, string> = {
-    A: "bg-[#0f814d] text-white",
-    B: "bg-[#5a9616] text-white",
-    C: "bg-[#d98207] text-white",
+    A: "bg-[#177333] text-white",
+    B: "bg-[#65a30d] text-white",
+    C: "bg-[#d97706] text-white",
     D: "bg-[#dc2626] text-white",
   };
   const sizeClasses = {
@@ -52,7 +52,7 @@ export function GradeBadge({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-extrabold tracking-tight select-none font-[var(--font-display)] shadow-[0_2px_6px_rgba(17,28,36,0.12)]",
+        "inline-flex shrink-0 items-center justify-center font-extrabold tracking-tight select-none font-[var(--font-display)] shadow-[0_2px_6px_rgba(31,36,40,0.12)]",
         tierColors[letter] ?? "bg-[#64748b] text-white",
         sizeClasses[size],
         className

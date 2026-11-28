@@ -4,15 +4,15 @@
   --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --color-brand: #0f814d;
-  --color-brand-hover: #0a633a;
-  --color-brand-soft: #e6f4ed;
-  --color-brand-muted: #bce3cf;
-  --color-ink: #111c24;
-  --color-ink-muted: #475560;
-  --color-ink-subtle: #66757f;
-  --color-canvas: #f6f7f5;
-  --color-border-niche: #dbe2dd;
+  --color-brand: #177333;
+  --color-brand-hover: #115927;
+  --color-brand-soft: #e8f5ec;
+  --color-brand-muted: #bfe3ca;
+  --color-ink: #1f2428;
+  --color-ink-muted: #4f5962;
+  --color-ink-subtle: #6e7781;
+  --color-canvas: #f8f7f4;
+  --color-border-niche: #e0ded8;
 }
 
 /* ─────────────────────────────────────────────────────────────

@@ -45,6 +45,7 @@ const isCompare = pathname.startsWith("/comparar");
   <body>
     <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
 
+    <!-- Fixed/Sticky Header kept OUTSIDE #smooth-wrapper for ScrollSmoother -->
     <header class="site-header">
       <div class="container site-header-inner">
         <a href="/" class="brand-mark">
@@ -75,23 +76,52 @@ const isCompare = pathname.startsWith("/comparar");
       </div>
     </header>
 
-    <main id="main-content" class="overflow-x-hidden w-full max-w-full">
-      <slot />
-    </main>
+    <div id="smooth-wrapper">
+      <div id="smooth-content">
+        <main id="main-content" class="overflow-x-hidden w-full max-w-full">
+          <slot />
+        </main>
 
-    <footer class="site-footer">
-      <div class="container site-footer-inner">
-        <div>
-          <strong>NicheEdu Brasil</strong> · Dados federais US IPEDS (Urban Institute) traduzidos para estudantes brasileiros.
-        </div>
-        <div class="flex flex-wrap items-center gap-3">
-          <a href="/universidades">Diretório</a> ·
-          <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
-          <a href="/comparar">Comparador</a> ·
-          <a href="/calculadora">Calculadora</a> ·
-          <a href="/admin">Curadoria</a>
-        </div>
+        <footer class="site-footer">
+          <div class="container site-footer-inner">
+            <div>
+              <strong>NicheEdu Brasil</strong> · Dados federais US IPEDS (Urban Institute) traduzidos para estudantes brasileiros.
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <a href="/universidades">Diretório</a> ·
+              <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
+              <a href="/comparar">Comparador</a> ·
+              <a href="/calculadora">Calculadora</a> ·
+              <a href="/admin">Curadoria</a>
+            </div>
+          </div>
+        </footer>
       </div>
-    </footer>
+    </div>
+
+    <!-- Floating CompareDrawer slot outside #smooth-content so position:fixed never breaks -->
+    <slot name="floating" />
+
+    <script>
+      import gsap from "gsap";
+      import { ScrollTrigger } from "gsap/ScrollTrigger";
+      import { ScrollSmoother } from "gsap/ScrollSmoother";
+
+      gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        const wrapper = document.getElementById("smooth-wrapper");
+        const content = document.getElementById("smooth-content");
+        if (wrapper && content) {
+          ScrollSmoother.create({
+            wrapper: "#smooth-wrapper",
+            content: "#smooth-content",
+            smooth: 1.05,
+            effects: true,
+            smoothTouch: 0.1,
+          });
+        }
+      }
+    </script>
   </body>
 </html>

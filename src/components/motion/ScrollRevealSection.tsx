@@ -85,7 +85,7 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
       {/* Scrubbed Text Reveal (GSAP ScrollTrigger) */}
       <section className="container py-20 md:py-28">
         <div className="scrub-narrative max-w-4xl">
-          <p className="font-[var(--font-display)] text-2xl font-bold leading-snug tracking-tight text-[#111c24] md:text-4xl">
+          <p className="font-[var(--font-display)] text-2xl font-bold leading-snug tracking-tight text-[#1f2428] md:text-4xl">
             {SCRUB_WORDS.map((word, idx) => (
               <span key={idx} className="scrub-word inline-block mr-[0.28em]">
                 {word}
@@ -99,16 +99,16 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
       <section className="container pb-16 md:pb-24">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[#111c24] md:text-3xl">
+            <h2 className="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[#1f2428] md:text-3xl">
               Rankings por Objetivo
             </h2>
-            <p className="mt-1 text-sm text-[#475560]">
+            <p className="mt-1 text-sm text-[#4f5962]">
               Listas automáticas baseadas em métricas federais e requisitos para o Brasil.
             </p>
           </div>
           <a
             href="/universidades"
-            className="text-sm font-bold text-[#0f814d] hover:underline"
+            className="text-sm font-bold text-[#177333] hover:underline"
           >
             Explorar diretório completo →
           </a>
@@ -126,15 +126,15 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
               ctaLabel="Explorar ranking"
               header={
                 item.spanClass.includes("row-span-2") ? (
-                  <div className="flex items-center justify-between bg-gradient-to-br from-[#e6f4ed] to-[#f6f7f5] px-5 py-6">
+                  <div className="flex items-center justify-between bg-gradient-to-br from-[#e8f5ec] to-[#f8f7f4] px-5 py-6">
                     <div>
-                      <span className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#0f814d] shadow-xs">
+                      <span className="inline-block rounded-full bg-white px-2.5 py-1 text-[11px] font-bold text-[#177333] shadow-xs">
                         {item.tag}
                       </span>
-                      <p className="mt-3 font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-[#0f814d]">
+                      <p className="mt-3 font-[var(--font-display)] text-3xl font-extrabold tracking-tight text-[#177333]">
                         A+ a D-
                       </p>
-                      <p className="text-xs font-medium text-[#475560]">
+                      <p className="text-xs font-medium text-[#4f5962]">
                         Metodologia transparente de boletim escolar
                       </p>
                     </div>

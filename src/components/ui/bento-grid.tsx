@@ -45,21 +45,21 @@ export function BentoGridItem({
         className="flex h-full flex-col justify-between p-6 focus-visible:outline-none"
       >
         {header && (
-          <div className="mb-4 overflow-hidden rounded-[12px] border border-[#dbe2dd]/80 bg-[#f6f7f5]">
+          <div className="mb-4 overflow-hidden rounded-[12px] border border-[#e0ded8]/80 bg-[#f8f7f4]">
             {header}
           </div>
         )}
         <div className="mt-auto flex flex-col gap-2">
           {icon && (
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#e6f4ed] text-[#0f814d]">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#e8f5ec] text-[#177333]">
               {icon}
             </div>
           )}
-          <h3 className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[#111c24] group-hover:text-[#0f814d] transition-colors duration-150">
+          <h3 className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[#1f2428] group-hover:text-[#177333] transition-colors duration-150">
             {title}
           </h3>
-          <p className="text-sm leading-relaxed text-[#475560]">{description}</p>
-          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#0f814d]">
+          <p className="text-sm leading-relaxed text-[#4f5962]">{description}</p>
+          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#177333]">
             {ctaLabel}
             <span
               aria-hidden="true"

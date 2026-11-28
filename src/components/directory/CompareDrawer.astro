@@ -174,14 +174,16 @@
       }
     }
 
-    // Sync all toggle buttons across the page
+    // Sync all toggle buttons across the page (skip React-managed buttons so VDOM isn't corrupted)
     const idSet = new Set(ids);
     const buttons = document.querySelectorAll<HTMLButtonElement>("[data-compare-toggle]");
     buttons.forEach((btn) => {
       const id = Number(btn.dataset.unitid);
       const selected = idSet.has(id);
       btn.setAttribute("aria-pressed", selected ? "true" : "false");
-      btn.textContent = selected ? "✓ Na comparação" : "+ Comparar";
+      if (btn.dataset.reactManaged !== "true") {
+        btn.textContent = selected ? "✓ Na comparação" : "+ Comparar";
+      }
     });
   }
 
@@ -222,6 +224,7 @@
 
       writeState(ids, meta);
       renderCompareDrawer();
+      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids } }));
       return;
     }
 
@@ -233,6 +236,7 @@
       transientMessage = "";
       writeState(ids, meta);
       renderCompareDrawer();
+      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids } }));
       return;
     }
 
@@ -240,6 +244,7 @@
       transientMessage = "";
       writeState([], readMetaMap());
       renderCompareDrawer();
+      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids: [] } }));
     }
   });
 

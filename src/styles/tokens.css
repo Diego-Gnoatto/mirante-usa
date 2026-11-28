@@ -1,48 +1,49 @@
 /* ─────────────────────────────────────────────────────────────
-   NicheEdu Brasil — Niche.com-Inspired Clean-Room Design Tokens
-   Palette: Niche Kelly/Emerald Green + Deep Slate + Warm Canvas
+   NicheEdu Brasil — Niche.com Exact Color Palette & Tokens
+   Brand Green: #177333 (Niche Forest/Kelly Green)
+   Warm Canvas: #f8f7f4 | Deep Charcoal Ink: #1f2428
    Typography: Outfit (Display) + Plus Jakarta Sans (Body)
    ───────────────────────────────────────────────────────────── */
 :root {
-  /* ── Surface & Canvas ── */
-  --color-bg: #f6f7f5;
-  --color-bg-alt: #edf1ee;
+  /* ── Surface & Warm Paper Canvas (Niche.com) ── */
+  --color-bg: #f8f7f4;
+  --color-bg-alt: #f1efe9;
   --color-surface: #ffffff;
-  --color-surface-muted: #eff3f0;
+  --color-surface-muted: #f3f1eb;
   --color-surface-elevated: #ffffff;
-  --color-border: #dbe2dd;
-  --color-border-strong: #bec9c2;
-  --color-border-focus: #0f814d;
+  --color-border: #e0ded8;
+  --color-border-strong: #c8c4ba;
+  --color-border-focus: #177333;
 
   /* ── Ink / Typography ── */
-  --color-ink: #111c24;
-  --color-ink-muted: #475560;
-  --color-ink-subtle: #66757f;
+  --color-ink: #1f2428;
+  --color-ink-muted: #4f5962;
+  --color-ink-subtle: #6e7781;
 
-  /* ── Brand — Niche.com Emerald Authority ── */
-  --color-brand: #0f814d;
-  --color-brand-hover: #0a633a;
-  --color-brand-soft: #e6f4ed;
-  --color-brand-muted: #bce3cf;
+  /* ── Brand — Niche.com Signature Green ── */
+  --color-brand: #177333;
+  --color-brand-hover: #115927;
+  --color-brand-soft: #e8f5ec;
+  --color-brand-muted: #bfe3ca;
 
-  /* ── Secondary Accent (Info / Academic Links) ── */
-  --color-accent: #1d4ed8;
-  --color-accent-soft: #eff6ff;
+  /* ── Secondary Accent (Niche Academic Blue) ── */
+  --color-accent: #2b6cb0;
+  --color-accent-soft: #ebf4ff;
 
   /* ── Semantic ── */
   --color-warning: #b45309;
   --color-warning-soft: #fef3c7;
   --color-danger: #b91c1c;
   --color-danger-soft: #fee2e2;
-  --color-success: #0f814d;
-  --color-success-soft: #d1fae5;
+  --color-success: #177333;
+  --color-success-soft: #e8f5ec;
 
   /* ── Niche Report Card Grade Scale (A+ .. D-) ── */
-  --grade-a-bg: #0f814d;
+  --grade-a-bg: #177333;
   --grade-a-fg: #ffffff;
-  --grade-b-bg: #5a9616;
+  --grade-b-bg: #65a30d;
   --grade-b-fg: #ffffff;
-  --grade-c-bg: #d98207;
+  --grade-c-bg: #d97706;
   --grade-c-fg: #ffffff;
   --grade-d-bg: #dc2626;
   --grade-d-fg: #ffffff;
@@ -86,12 +87,12 @@
   --radius-xl: 18px;
   --radius-full: 9999px;
 
-  /* ── Shadows (warm slate-tinted, consistent top-light) ── */
-  --shadow-xs: 0 1px 2px rgba(17, 28, 36, 0.04);
-  --shadow-sm: 0 2px 6px -1px rgba(17, 28, 36, 0.06), 0 1px 2px rgba(17, 28, 36, 0.04);
-  --shadow-md: 0 8px 18px -4px rgba(17, 28, 36, 0.08), 0 2px 6px -1px rgba(17, 28, 36, 0.04);
-  --shadow-lg: 0 16px 32px -6px rgba(17, 28, 36, 0.11), 0 4px 10px -2px rgba(17, 28, 36, 0.05);
-  --shadow-xl: 0 24px 48px -10px rgba(17, 28, 36, 0.16), 0 8px 18px -4px rgba(17, 28, 36, 0.06);
+  /* ── Shadows (warm charcoal-tinted) ── */
+  --shadow-xs: 0 1px 2px rgba(31, 36, 40, 0.04);
+  --shadow-sm: 0 2px 6px -1px rgba(31, 36, 40, 0.06), 0 1px 2px rgba(31, 36, 40, 0.04);
+  --shadow-md: 0 8px 18px -4px rgba(31, 36, 40, 0.08), 0 2px 6px -1px rgba(31, 36, 40, 0.04);
+  --shadow-lg: 0 16px 32px -6px rgba(31, 36, 40, 0.11), 0 4px 10px -2px rgba(31, 36, 40, 0.05);
+  --shadow-xl: 0 24px 48px -10px rgba(31, 36, 40, 0.16), 0 8px 18px -4px rgba(31, 36, 40, 0.06);
 
   /* ── Motion Curves ── */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
