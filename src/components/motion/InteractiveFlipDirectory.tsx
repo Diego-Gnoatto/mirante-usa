@@ -222,7 +222,7 @@ export function InteractiveFlipDirectory({
                   {/* Niche-style metric strip */}
                   <div className="mt-4 grid grid-cols-2 gap-3 rounded-[10px] bg-[#f8f7f4] p-3">
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6e7781]">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#4f5962]">
                         Anuidade (Out-of-State)
                       </span>
                       <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
@@ -231,7 +231,7 @@ export function InteractiveFlipDirectory({
                       <span className="block text-xs text-[#4f5962]">{tuitionBrl}</span>
                     </div>
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#6e7781]">
+                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#4f5962]">
                         Taxa de Aceitação
                       </span>
                       <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
