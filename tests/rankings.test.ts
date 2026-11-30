@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+﻿import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import {
   buildRankingItemListJsonLd,
@@ -151,8 +151,8 @@ describe("programmatic SEO rankings registry", () => {
     const jsonLd = buildRankingItemListJsonLd(
       def,
       [inst],
-      "https://nicheedu.com.br/rankings/melhores-universidades-eua",
-      "https://nicheedu.com.br"
+      "https://MiranteUSA.com.br/rankings/melhores-universidades-eua",
+      "https://MiranteUSA.com.br"
     );
 
     expect(jsonLd["@context"]).toBe("https://schema.org");

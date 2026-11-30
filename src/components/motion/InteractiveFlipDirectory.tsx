@@ -36,7 +36,7 @@ type FilterKey = "all" | "gradeA" | "affordable" | "duolingo" | "florida";
 
 const FILTER_TABS: { key: FilterKey; label: string }[] = [
   { key: "all", label: "Todos os destaques" },
-  { key: "gradeA", label: "Nota A" },
+  { key: "gradeA", label: "Nota A+" },
   { key: "affordable", label: "Até US$ 35 mil" },
   { key: "duolingo", label: "Aceita Duolingo" },
   { key: "florida", label: "Flórida (FL)" },
@@ -56,10 +56,11 @@ const brlFmt = new Intl.NumberFormat("pt-BR", {
 
 export function InteractiveFlipDirectory({
   institutions,
-  fxRate,
+  fxRate: initialFxRate,
 }: InteractiveFlipDirectoryProps) {
   const [activeFilter, setActiveFilter] = React.useState<FilterKey>("all");
   const [comparedIds, setComparedIds] = React.useState<number[]>([]);
+  const [liveFxRate, setLiveFxRate] = React.useState(initialFxRate);
   const gridRef = React.useRef<HTMLDivElement>(null);
   const flipStateRef = React.useRef<Flip.FlipState | null>(null);
 
@@ -75,14 +76,23 @@ export function InteractiveFlipDirectory({
         setComparedIds([]);
       }
     };
+    const onFx = (event: Event) => {
+      const detail = (event as CustomEvent<{ rate?: number }>).detail;
+      if (typeof detail?.rate === "number" && Number.isFinite(detail.rate) && detail.rate > 0) {
+        setLiveFxRate(detail.rate);
+      }
+    };
+
     syncCompare();
     window.addEventListener("storage", syncCompare);
     window.addEventListener("niche:results-updated", syncCompare);
     window.addEventListener("niche:compare-changed", syncCompare);
+    window.addEventListener("niche:fx-updated", onFx);
     return () => {
       window.removeEventListener("storage", syncCompare);
       window.removeEventListener("niche:results-updated", syncCompare);
       window.removeEventListener("niche:compare-changed", syncCompare);
+      window.removeEventListener("niche:fx-updated", onFx);
     };
   }, []);
 
@@ -116,26 +126,26 @@ export function InteractiveFlipDirectory({
     const state = flipStateRef.current;
     flipStateRef.current = null;
     Flip.from(state, {
-      duration: 0.45,
+      duration: 0.42,
       ease: "power3.out",
-      stagger: 0.035,
+      stagger: 0.03,
       scale: true,
       onEnter: (elements) =>
         gsap.fromTo(
           elements,
-          { opacity: 0, scale: 0.94 },
-          { opacity: 1, scale: 1, duration: 0.3, ease: "power2.out" }
+          { opacity: 0, scale: 0.95 },
+          { opacity: 1, scale: 1, duration: 0.28, ease: "power2.out" }
         ),
     });
   }, [filtered]);
 
   return (
     <div>
-      {/* HeroUI / shadcn-style segmented filter tabs */}
+      {/* Apple / HeroUI segmented control filter tabs */}
       <div
         role="tablist"
-        aria-label="Filtrar destaques com transição"
-        className="mb-6 flex flex-wrap items-center gap-2"
+        aria-label="Filtrar destaques com transição Flip"
+        className="mb-7 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#0B1F3A]/[0.08] bg-white p-1.5 shadow-[0_2px_8px_rgba(11,31,58,0.04)]"
       >
         {FILTER_TABS.map((tab) => {
           const isActive = activeFilter === tab.key;
@@ -147,10 +157,10 @@ export function InteractiveFlipDirectory({
               aria-selected={isActive}
               onClick={() => handleTabChange(tab.key)}
               className={cn(
-                "cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                "cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                 isActive
-                  ? "bg-[#177333] text-white shadow-[0_2px_8px_rgba(23,115,51,0.28)]"
-                  : "border border-[#e0ded8] bg-white text-[#4f5962] hover:border-[#177333]/50 hover:text-[#1f2428]"
+                  ? "bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.3)]"
+                  : "text-[#475569] hover:bg-[#F5F5F7] hover:text-[#0B1F3A]"
               )}
             >
               {tab.label}
@@ -160,19 +170,19 @@ export function InteractiveFlipDirectory({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-[16px] border border-[#e0ded8] bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-[#1f2428]">
+        <div className="rounded-[20px] border border-[#0B1F3A]/[0.08] bg-white p-8 text-center">
+          <p className="text-sm font-semibold text-[#0B1F3A]">
             Nenhuma universidade neste recorte entre os destaques.
           </p>
           <a
             href="/universidades"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#177333] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] hover:underline"
           >
             Ver todas no diretório completo →
           </a>
         </div>
       ) : (
-        <div ref={gridRef} className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div ref={gridRef} className="grid grid-cols-1 gap-5 md:grid-cols-2">
           {filtered.map((inst) => {
             const tuitionUsd =
               inst.out_of_state_tuition_usd !== null
@@ -180,7 +190,7 @@ export function InteractiveFlipDirectory({
                 : "Não informado";
             const tuitionBrl =
               inst.out_of_state_tuition_usd !== null
-                ? `≈ ${brlFmt.format(Math.round(inst.out_of_state_tuition_usd * fxRate))}/ano`
+                ? `≈ ${brlFmt.format(Math.round(inst.out_of_state_tuition_usd * liveFxRate))}/ano`
                 : "BRL indisponível";
             const acceptText =
               inst.acceptance_rate !== null
@@ -199,70 +209,72 @@ export function InteractiveFlipDirectory({
                   <div className="flex items-start gap-3.5">
                     <GradeBadge grade={inst.overall_grade} size="md" />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-[var(--font-display)] text-base font-bold leading-snug text-[#1f2428]">
+                      <h3 className="font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-[#0B1F3A]">
                         <a
                           href={`/universidade/${inst.slug}`}
-                          className="hover:text-[#177333] transition-colors duration-150"
+                          className="transition-colors duration-150 hover:text-[#0071E3]"
                         >
                           {inst.inst_name}
                         </a>
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#4f5962]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#475569]">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={13} weight="bold" className="text-[#177333]" />
+                          <MapPin size={13} weight="bold" className="text-[#0071E3]" />
                           {inst.city}, {inst.state_abbr}
                         </span>
-                        <span className="rounded bg-[#f3f1eb] px-1.5 py-0.5 text-[11px] font-semibold">
+                        <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#334155]">
                           {inst.inst_control === 1 ? "Pública" : "Privada"}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Niche-style metric strip */}
-                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[10px] bg-[#f8f7f4] p-3">
+                  {/* Clean Apple tabular metric strip */}
+                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#4f5962]">
+                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
                         Anuidade (Out-of-State)
                       </span>
-                      <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
+                      <strong className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]">
                         {tuitionUsd}
                       </strong>
-                      <span className="block text-xs text-[#4f5962]">{tuitionBrl}</span>
+                      <span className="block font-mono text-xs tabular-nums text-[#475569]">
+                        {tuitionBrl}
+                      </span>
                     </div>
                     <div>
-                      <span className="block text-[11px] font-semibold uppercase tracking-wide text-[#4f5962]">
+                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
                         Taxa de Aceitação
                       </span>
-                      <strong className="tabular-nums text-sm font-bold text-[#1f2428]">
+                      <strong className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]">
                         {acceptText}
                       </strong>
-                      <span className="block text-xs text-[#4f5962]">
+                      <span className="block text-xs text-[#64748B]">
                         {inst.sat_75th_total
                           ? `SAT 75º perc.: ${inst.sat_75th_total}`
-                          : "Dados IPEDS"}
+                          : "Dados oficiais EUA"}
                       </span>
                     </div>
                   </div>
 
                   {/* Tags */}
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {inst.duolingo_accepted && <Badge variant="brand">Aceita Duolingo</Badge>}
+                  <div className="mt-3.5 flex flex-wrap gap-1.5">
+                    {inst.duolingo_accepted && <Badge variant="emerald">Aceita Duolingo</Badge>}
                     {inst.english_waiver_available && (
                       <Badge variant="brand">Isenção de inglês</Badge>
                     )}
                     {inst.intl_scholarships_available && (
-                      <Badge variant="brand">Bolsas internacionais</Badge>
+                      <Badge variant="emerald">Bolsas internacionais</Badge>
                     )}
-                    {inst.accepts_enem && <Badge variant="brand">Aceita ENEM</Badge>}
+                    {inst.accepts_enem && <Badge variant="crimson">Aceita ENEM</Badge>}
                   </div>
                 </div>
 
                 {/* Actions pinned to bottom */}
-                <div className="mt-4 flex gap-2 border-t border-[#e0ded8] pt-3">
+                <div className="mt-4 flex gap-2 border-t border-[#E2E8F0] pt-3.5">
                   <a
                     href={`/universidade/${inst.slug}`}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-[#c8c4ba] bg-white px-3 py-2 text-xs font-semibold text-[#1f2428] transition-colors duration-150 hover:bg-[#f3f1eb]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F3A] transition-colors duration-150 hover:bg-[#F1F5F9] active:scale-[0.97]"
                   >
                     Ver boletim completo
                     <ArrowRight size={13} weight="bold" />
@@ -277,16 +289,21 @@ export function InteractiveFlipDirectory({
                     data-city={inst.city}
                     data-state={inst.state_abbr}
                     data-grade={inst.overall_grade ?? ""}
+                    data-tuition-usd={
+                      inst.out_of_state_tuition_usd !== null
+                        ? String(inst.out_of_state_tuition_usd)
+                        : ""
+                    }
                     aria-pressed={isCompared ? "true" : "false"}
                     className={cn(
-                      "inline-flex cursor-pointer items-center justify-center gap-1 rounded-[8px] border px-3 py-2 text-xs font-semibold transition-colors duration-150 active:scale-[0.97]",
+                      "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97]",
                       isCompared
-                        ? "border-[#177333] bg-[#e8f5ec] text-[#177333]"
-                        : "border-[#c8c4ba] bg-white text-[#1f2428] hover:bg-[#f3f1eb]"
+                        ? "border-[#00875A] bg-[#ECFDF5] text-[#00875A]"
+                        : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0071E3] hover:text-[#0071E3]"
                     )}
                   >
                     {isCompared ? <Check size={13} weight="bold" /> : <Plus size={13} weight="bold" />}
-                    {isCompared ? "Na comparação" : "Comparar"}
+                    {isCompared ? "Na bandeja" : "Comparar"}
                   </button>
                 </div>
               </SpotlightCard>

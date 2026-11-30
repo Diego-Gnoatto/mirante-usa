@@ -1,4 +1,4 @@
----
+﻿---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import UniversityCard from "../../components/directory/UniversityCard.astro";
 import CompareDrawer from "../../components/directory/CompareDrawer.astro";
@@ -79,13 +79,13 @@ const serializedJsonLd =
 
 const pageTitle = definition
   ? serviceError
-    ? `${definition.h1} — Temporariamente Indisponível | NicheEdu Brasil`
+    ? `${definition.h1} — Temporariamente Indisponível | MiranteUSA`
     : definition.title
-  : "Ranking não encontrado | NicheEdu Brasil";
+  : "Ranking não encontrado | MiranteUSA";
 
 const pageDescription = definition
   ? definition.metaDescription
-  : "Explore rankings de universidades americanas com dados do IPEDS, custos em dólar e real e requisitos para brasileiros no NicheEdu Brasil.";
+  : "Explore rankings de universidades americanas com dados oficiais do governo americano, custos em dólar e real e requisitos para brasileiros no MiranteUSA.";
 
 const formattedRate = fxResult
   ? fxResult.rate.toFixed(2).replace(".", ",")
@@ -93,7 +93,7 @@ const formattedRate = fxResult
 const allCategories = Object.values(RANKING_CATEGORIES);
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
+<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl} fxRate={fxResult?.rate}>
   {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
   {canonicalUrl && (
     <meta slot="head" property="og:url" content={canonicalUrl} />
@@ -135,7 +135,7 @@ const allCategories = Object.values(RANKING_CATEGORIES);
         <h1>Ranking não encontrado</h1>
         <p>
           A categoria <code>{rawCategory}</code> não corresponde a nenhum ranking
-          cadastrado no NicheEdu Brasil.
+          cadastrado no MiranteUSA.
         </p>
         <div class="status-actions">
           <a href="/rankings/melhores-universidades-eua" class="btn btn-primary">
@@ -219,7 +219,7 @@ const allCategories = Object.values(RANKING_CATEGORIES);
         <p class="f1-disclaimer" role="note">
           <strong>Nota sobre Custo Líquido Estimado (Visto F-1):</strong> Os
           valores de custo líquido exibidos nos rankings representam estimativas
-          aproximadas para estudantes internacionais com base em dados do IPEDS e
+          aproximadas para estudantes internacionais com base em dados oficiais dos EUA e
           auxílios institucionais. Eles <strong>não</strong> consideram subsídios
           federais americanos (Pell Grant), restritos a cidadãos e residentes
           permanentes dos EUA.
@@ -302,9 +302,9 @@ const allCategories = Object.values(RANKING_CATEGORIES);
   .ranking-title {
     margin: 0;
     font-size: var(--text-3xl);
-    line-height: 1.12;
-    letter-spacing: -0.025em;
-    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.018em;
+    font-weight: 700;
   }
 
   .ranking-intro {

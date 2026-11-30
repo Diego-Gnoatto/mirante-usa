@@ -1,7 +1,8 @@
----
+﻿---
 import BaseLayout from "../layouts/BaseLayout.astro";
 import CompareDrawer from "../components/directory/CompareDrawer.astro";
-import { HeroShowcase } from "../components/motion/HeroShowcase";
+import { HeroShowcase, type FeaturedReportCard } from "../components/motion/HeroShowcase";
+import { HomeLiveSimulator } from "../components/motion/HomeLiveSimulator";
 import {
   InteractiveFlipDirectory,
   type FlipInstitutionItem,
@@ -13,6 +14,8 @@ import {
 import heroCampusImg from "../assets/hero-campus.webp";
 import { getDb } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
+import type { MatchCandidate } from "../lib/matching";
+import { loadMatchCandidates } from "../lib/matching-server";
 import { searchInstitutions, type DirectorySearchResult } from "../lib/search";
 
 let sql: ReturnType<typeof getDb> | undefined;
@@ -35,6 +38,8 @@ let featuredResult: DirectorySearchResult = {
   engine: "postgres-fallback",
 };
 
+let simulatorCandidates: MatchCandidate[] = [];
+
 try {
   featuredResult = await searchInstitutions(
     { limit: 8, sort: "numeric_score:desc", page: 1 },
@@ -47,12 +52,20 @@ try {
     "Conecte o banco de dados PostgreSQL ou o Meilisearch para visualizar as universidades em destaque.";
 }
 
-const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
+if (sql) {
+  try {
+    simulatorCandidates = await loadMatchCandidates(sql);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[home] Simulator candidates lookup failed: ${message}`);
+  }
+}
+
 const quickFilters = [
+  { label: "Com Bolsas", href: "/universidades?scholarships=true" },
   { label: "Flórida (FL)", href: "/universidades?state=FL" },
   { label: "Califórnia (CA)", href: "/universidades?state=CA" },
   { label: "Aceita Duolingo", href: "/universidades?duolingo=true" },
-  { label: "Com Bolsas", href: "/universidades?scholarships=true" },
   { label: "Até US$ 30 mil/ano", href: "/universidades?maxTuition=30000" },
   { label: "Isenção de Inglês", href: "/universidades?waiver=true" },
 ];
@@ -63,7 +76,7 @@ const rankingItems: RankingBentoItem[] = [
     desc: "Ranking geral baseado em desempenho acadêmico, custo-benefício em real, retenção e suporte internacional.",
     href: "/rankings/melhores-universidades-eua",
     spanClass: "md:col-span-2 md:row-span-2",
-    tag: "Ranking Geral IPEDS",
+    tag: "Ranking Geral EUA",
     iconKey: "trophy",
   },
   {
@@ -110,29 +123,63 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
   accepts_enem: Boolean(h.accepts_enem),
   top_majors_pt: Array.isArray(h.top_majors_pt) ? h.top_majors_pt : [],
 }));
+
+const topHit = flipInstitutions[0];
+const featuredCard: FeaturedReportCard = topHit
+  ? {
+      name: topHit.inst_name,
+      slug: topHit.slug,
+      city: topHit.city,
+      state: topHit.state_abbr,
+      grade: topHit.overall_grade ?? "A+",
+      tuitionUsd: topHit.out_of_state_tuition_usd ?? 28658,
+      tag: topHit.intl_scholarships_available ? "Com Bolsas" : "Top EUA",
+    }
+  : {
+      name: "University of Florida",
+      slug: "university-of-florida",
+      city: "Gainesville",
+      state: "FL",
+      grade: "A+",
+      tuitionUsd: 28658,
+      tag: "Top Pública",
+    };
+
+const heroCampusPhoto =
+  topHit && topHit.slug
+    ? `/images/universities/${topHit.slug}.jpg`
+    : heroCampusImg.src;
 ---
 
-<BaseLayout>
-  <!-- Attention: GSAP Timeline Hero with Niche.com search & campus photography -->
+<BaseLayout fxRate={fxResult.rate}>
+  <!-- Attention: Deep Collegiate Navy Hero with Live Search & Frosted Report Card -->
   <HeroShowcase
     client:load
-    heroImageSrc={heroCampusImg.src}
-    formattedRate={formattedRate}
+    heroImageSrc={heroCampusPhoto}
+    fxRate={fxResult.rate}
     totalHits={featuredResult.totalHits}
     quickFilters={quickFilters}
+    featuredCard={featuredCard}
+  />
+
+  <!-- Instant Utility: Live GPA BR->US & Budget Simulator directly below the fold -->
+  <HomeLiveSimulator
+    client:load
+    candidates={simulatorCandidates}
+    fxRate={fxResult.rate}
   />
 
   <!-- Interest: Interactive GSAP Flip Showcase of Top Universities -->
-  <section class="container pt-16 md:pt-24">
+  <section id="diretorio" class="container pt-16 md:pt-24">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 class="font-[var(--font-display)] text-2xl font-bold tracking-tight text-[#1f2428] md:text-3xl">
+        <h2 class="font-display text-2xl font-bold tracking-[-0.018em] text-[#0B1F3A] md:text-[32px]">
           Universidades em Destaque
         </h2>
-        <p class="mt-1 text-sm text-[#4f5962]">
+        <p class="mt-1 text-sm text-[#475569]">
           {featuredResult.totalHits > 0
-            ? `Mostrando ${featuredResult.hits.length} de ${featuredResult.totalHits} instituições indexadas com dados IPEDS.`
-            : "Instituições ordenadas pela nota geral NicheEdu."}
+            ? `Mostrando ${featuredResult.hits.length} de ${featuredResult.totalHits} instituições indexadas com dados oficiais dos EUA. Clique em Comparar para adicionar à bandeja.`
+            : "Instituições ordenadas pela nota geral MiranteUSA."}
         </p>
       </div>
       <a href="/universidades" class="btn btn-secondary">Ver diretório completo →</a>
@@ -140,14 +187,14 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
 
     {featuredError ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#1f2428]">Catálogo em modo offline</strong>
-        <p class="mt-1 text-sm text-[#4f5962]">{featuredError}</p>
+        <strong class="text-sm text-[#0B1F3A]">Catálogo em modo offline</strong>
+        <p class="mt-1 text-sm text-[#475569]">{featuredError}</p>
         <a href="/universidades" class="btn btn-secondary mt-3">Abrir página do diretório</a>
       </div>
     ) : flipInstitutions.length === 0 ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#1f2428]">Nenhuma instituição indexada ainda</strong>
-        <p class="mt-1 text-sm text-[#4f5962]">
+        <strong class="text-sm text-[#0B1F3A]">Nenhuma instituição indexada ainda</strong>
+        <p class="mt-1 text-sm text-[#475569]">
           Execute a sincronização IPEDS e de busca para popular o diretório.
         </p>
       </div>
@@ -160,38 +207,38 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
     )}
   </section>
 
-  <!-- Desire: GSAP ScrollTrigger Scrubbed Text Reveal + Gapless Bento Grid -->
+  <!-- Desire: GSAP ScrollTrigger Scrubbed Reveal + Gapless Bento Grid + Brazil->US Journey -->
   <ScrollRevealSection client:visible rankingItems={rankingItems} />
 
-  <!-- Action: High-Contrast Calculator & Comparator CTA -->
-  <section id="calculadora" class="container pb-10">
-    <div class="relative overflow-hidden rounded-[20px] border border-[#177333]/25 bg-[#1f2428] p-8 text-white shadow-[0_24px_48px_-12px_rgba(31,36,40,0.28)] md:p-12">
+  <!-- Action: Collegiate Navy High-Contrast Calculator & Comparator CTA -->
+  <section id="calculadora" class="container pt-14 pb-12">
+    <div class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B1F3A] to-[#071529] p-8 text-white shadow-[0_24px_48px_-12px_rgba(7,21,41,0.34)] md:p-12">
       <div
         aria-hidden="true"
-        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#177333]/30 blur-3xl"
+        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#0071E3]/25 blur-3xl"
       />
       <div class="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
         <div class="max-w-2xl">
-          <h2 class="font-[var(--font-display)] text-2xl font-bold tracking-tight text-white md:text-3xl">
-            Calculadora de Custo Líquido &amp; Chances de Admissão
+          <h2 class="font-display text-2xl font-bold tracking-[-0.018em] text-white md:text-[32px]">
+            Relatório Completo de Admissão &amp; Comparador Lado a Lado
           </h2>
-          <p class="mt-3 text-sm leading-relaxed text-[#cbd5e1] md:text-base">
-            Converta sua média escolar brasileira (0 a 10) para a escala americana (4.0),
-            informe seu nível de inglês e orçamento anual em reais para descobrir universidades
-            nos perfis <strong class="text-white">Safety</strong>,{" "}
+          <p class="mt-3 text-sm leading-relaxed text-[#CBD5E1] md:text-base">
+            Desbloqueie a lista completa das universidades nos perfis{" "}
+            <strong class="text-white">Safety</strong>,{" "}
             <strong class="text-white">Target</strong> e{" "}
-            <strong class="text-white">Reach</strong>.
+            <strong class="text-white">Reach</strong> para o seu histórico e orçamento em Reais,
+            ou compare até 4 universidades lado a lado.
           </p>
         </div>
         <div class="flex flex-wrap gap-3">
           <a href="/calculadora" class="btn btn-primary h-12 px-6">
-            Calcular Minhas Chances
+            Abrir Calculadora Completa
           </a>
           <a
             href="/comparar"
-            class="inline-flex h-12 items-center justify-center rounded-[10px] border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20"
+            class="inline-flex h-12 items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20 active:scale-[0.97]"
           >
-            Abrir comparador
+            Abrir Comparador
           </a>
         </div>
       </div>

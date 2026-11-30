@@ -388,8 +388,8 @@ export function computeUniversityMatches(
 
     const advisorReason =
       input.target_degree === "grad"
-        ? "Os dados federais do IPEDS cobrem exclusivamente cursos de graduação (undergraduate). Para Mestrado, Doutorado ou MBA, nossos orientadores avaliam seu histórico acadêmico, pesquisa e oportunidades de assistantship."
-        : "Os dados federais do IPEDS cobrem exclusivamente cursos de graduação (undergraduate). Para programas de Inglês Intensivo (ESL), nossos orientadores indicam escolas credenciadas com elegibilidade para visto F-1.";
+        ? "Nossa base quantitativa cobre exclusivamente cursos de graduação (undergraduate). Para Mestrado, Doutorado ou MBA, nossos orientadores avaliam seu histórico acadêmico, pesquisa e oportunidades de assistantship."
+        : "Nossa base quantitativa cobre exclusivamente cursos de graduação (undergraduate). Para programas de Inglês Intensivo (ESL), nossos orientadores indicam escolas credenciadas com elegibilidade para visto F-1.";
 
     return {
       mode: "advisor_routing",

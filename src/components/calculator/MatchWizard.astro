@@ -1,4 +1,4 @@
----
+﻿---
 import type { MatchCandidate } from "../../lib/matching";
 
 interface Props {
@@ -90,7 +90,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
         <input type="radio" name="target_degree" value="undergrad" checked />
         <span class="choice-title">Graduação (Bachelor's / Associate)</span>
         <span class="choice-desc">
-          Calcula chances (Safety, Target, Reach) e custo líquido estimado com base nos dados oficiais do IPEDS.
+          Calcula chances (Safety, Target, Reach) e custo líquido estimado com base nos dados oficiais do governo americano.
         </span>
       </label>
 
@@ -98,7 +98,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
         <input type="radio" name="target_degree" value="grad" />
         <span class="choice-title">Pós-Graduação (Mestrado / MBA / PhD)</span>
         <span class="choice-desc">
-          Encaminhamento direto para orientador especializado (IPEDS cobre apenas graduação).
+          Encaminhamento direto para orientador especializado (cobre apenas graduação).
         </span>
       </label>
 
@@ -112,9 +112,9 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     </div>
 
     <div id="advisor-early-note" class="wizard-alert wizard-alert-info" hidden>
-      <strong>Nota sobre dados do IPEDS:</strong>
+      <strong>Nota sobre a base de graduação:</strong>
       <p>
-        Os dados federais do IPEDS cobrem apenas cursos de graduação (undergraduate). Por isso, para Pós-Graduação ou Inglês Intensivo, não aplicamos o cálculo de probabilidade de graduação — direcionamos seu perfil diretamente para um orientador especializado.
+        Nossa base quantitativa cobre apenas cursos de graduação (undergraduate). Por isso, para Pós-Graduação ou Inglês Intensivo, não aplicamos o cálculo de probabilidade de graduação — direcionamos seu perfil diretamente para um orientador especializado.
       </p>
     </div>
 
@@ -185,6 +185,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
             max="500000"
             step="5000"
             value="180000"
+            class="niche-range"
             aria-label="Ajustar orçamento anual em reais"
           />
           <input
@@ -220,7 +221,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     <div id="undergrad-preview-block">
       <div class="panel-header">
         <span class="pill pill-brand">Prévia do seu perfil (Graduação)</span>
-        <h2>Encontramos opções reais no catálogo IPEDS para o seu perfil</h2>
+        <h2>Encontramos opções reais no catálogo oficial para o seu perfil</h2>
         <p id="preview-subtitle">
           Confira o resumo da sua compatibilidade antes de desbloquear a lista completa e o relatório para impressão.
         </p>
@@ -261,7 +262,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
         <span class="pill pill-brand">Atendimento Especializado</span>
         <h2 id="advisor-heading">Roteamento para Orientador Acadêmico</h2>
         <p id="advisor-explanation">
-          Os dados federais do IPEDS cobrem apenas cursos de graduação (undergraduate). Para Pós-Graduação ou Inglês Intensivo (ESL), não aplicamos a pontuação automática de graduação — envie seu contato para receber uma curadoria personalizada.
+          Nossa base quantitativa cobre apenas cursos de graduação (undergraduate). Para Pós-Graduação ou Inglês Intensivo (ESL), não aplicamos a pontuação automática de graduação — envie seu contato para receber uma curadoria personalizada.
         </p>
       </div>
     </div>
@@ -352,12 +353,15 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     <div id="unlocked-matches-list" class="matches-list"></div>
 
     <p class="f1-disclaimer">
-      <strong>Nota de metodologia (Visto F-1):</strong> As classificações <em>Safety</em>, <em>Target</em> e <em>Reach</em> são estimativas orientativas baseadas na sua média convertida para a escala 4.0, taxa de aceitação IPEDS e GPA recomendado. Custos líquidos são aproximações para estudantes internacionais F-1 (sem Pell Grant).
+      <strong>Nota de metodologia (Visto F-1):</strong> As classificações <em>Safety</em>, <em>Target</em> e <em>Reach</em> são estimativas orientativas baseadas na sua média convertida para a escala 4.0, taxa de aceitação oficial e GPA recomendado. Custos líquidos são aproximações para estudantes internacionais F-1 (sem Pell Grant).
     </p>
   </div>
 </section>
 
 <script>
+  import "number-flow";
+  import type NumberFlowElement from "number-flow";
+  import { continuous } from "number-flow/plugins";
   import {
     computeUniversityMatches,
     convertBrazilGpaToUs,
@@ -528,7 +532,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     const recGpaText =
       match.recommended_gpa_us !== null
         ? `GPA rec.: ${match.recommended_gpa_us.toFixed(2)}`
-        : "GPA ref. IPEDS";
+        : "GPA de referência";
     metrics.appendChild(makeMetric("Taxa de aceitação", accText, recGpaText));
 
     const englishHeader = match.duolingo_accepted
@@ -662,9 +666,38 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       } else {
         budgetRange.value = String(Math.min(500000, Math.max(40000, safeBrl)));
       }
-      const equivUsd = safeBrl / bootstrap.fxRate;
-      budgetUsdEl.textContent = `${formatUsd(equivUsd)}/ano`;
-      budgetMonthlyEl.textContent = `${formatBrl(safeBrl / 12)}/mês`;
+      const rangeVal = Number(budgetRange.value);
+      const pct = Math.max(0, Math.min(100, ((rangeVal - 40000) / (500000 - 40000)) * 100));
+      budgetRange.style.background = `linear-gradient(to right, #0071E3 ${pct}%, #E2E8F0 ${pct}%)`;
+
+      const equivUsd = Math.round(safeBrl / bootstrap.fxRate);
+      const monthlyBrl = Math.round(safeBrl / 12);
+
+      let usdFlow = budgetUsdEl.querySelector<NumberFlowElement>("number-flow");
+      if (!usdFlow) {
+        usdFlow = document.createElement("number-flow") as NumberFlowElement;
+        usdFlow.locales = "en-US";
+        usdFlow.format = { style: "currency", currency: "USD", maximumFractionDigits: 0 };
+        usdFlow.numberSuffix = "/ano";
+        usdFlow.plugins = [continuous];
+        usdFlow.transformTiming = { duration: 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+        usdFlow.spinTiming = { duration: 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+        budgetUsdEl.replaceChildren(usdFlow);
+      }
+      usdFlow.update(equivUsd);
+
+      let monthFlow = budgetMonthlyEl.querySelector<NumberFlowElement>("number-flow");
+      if (!monthFlow) {
+        monthFlow = document.createElement("number-flow") as NumberFlowElement;
+        monthFlow.locales = "pt-BR";
+        monthFlow.format = { style: "currency", currency: "BRL", maximumFractionDigits: 0 };
+        monthFlow.numberSuffix = "/mês";
+        monthFlow.plugins = [continuous];
+        monthFlow.transformTiming = { duration: 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+        monthFlow.spinTiming = { duration: 400, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+        budgetMonthlyEl.replaceChildren(monthFlow);
+      }
+      monthFlow.update(monthlyBrl);
     };
 
     const syncDegreeUi = () => {
@@ -925,6 +958,33 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     root.querySelector("#restart-wizard-btn")?.addEventListener("click", () => {
       showStep(1);
     });
+
+    // Pre-fill values if linked from the Home Live Simulator (?gpa=8.8&budget=160000&english=intermediate)
+    const searchParams = new URLSearchParams(window.location.search);
+    const paramGpa = Number(searchParams.get("gpa"));
+    if (gpaInput && Number.isFinite(paramGpa) && paramGpa >= 0 && paramGpa <= 10) {
+      gpaInput.value = paramGpa.toFixed(1);
+    }
+    const paramBudget = Number(searchParams.get("budget"));
+    if (
+      budgetNumber &&
+      budgetRange &&
+      Number.isFinite(paramBudget) &&
+      paramBudget >= 0 &&
+      paramBudget <= 5_000_000
+    ) {
+      const clampedRange = Math.max(40000, Math.min(500000, Math.round(paramBudget)));
+      budgetNumber.value = String(Math.round(paramBudget));
+      budgetRange.value = String(clampedRange);
+    }
+    const paramEnglish = searchParams.get("english");
+    if (
+      englishSelect &&
+      paramEnglish &&
+      ["beginner", "intermediate", "advanced", "fluent"].includes(paramEnglish)
+    ) {
+      englishSelect.value = paramEnglish;
+    }
 
     syncDegreeUi();
     syncGpaPreview();

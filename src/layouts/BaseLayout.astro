@@ -1,23 +1,50 @@
 ---
 import "../styles/tokens.css";
 import "../styles/global.css";
+import { getDb } from "../lib/db";
+import { getUsdBrlRate } from "../lib/currency";
 
 interface Props {
   title?: string;
   description?: string;
   canonicalUrl?: string;
+  fxRate?: number;
 }
 
 const {
-  title = "NicheEdu Brasil — Descubra e Compare Universidades nos EUA",
-  description = "Dados reais do governo americano (IPEDS), custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
+  title = "MiranteUSA — Descubra e Compare Universidades nos EUA",
+  description = "Dados oficiais do governo americano, custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
   canonicalUrl,
+  fxRate: providedFxRate,
 } = Astro.props;
 
+let resolvedFxRate = providedFxRate;
+let fxSourceLabel = "ao vivo";
+
+if (resolvedFxRate === undefined || !Number.isFinite(resolvedFxRate)) {
+  let sql: ReturnType<typeof getDb> | undefined;
+  try {
+    sql = getDb();
+  } catch {
+    sql = undefined;
+  }
+  const fx = await getUsdBrlRate(sql);
+  resolvedFxRate = fx.rate;
+  fxSourceLabel =
+    fx.source === "fallback"
+      ? "referência"
+      : fx.provider === "frankfurter"
+        ? "ECB"
+        : "BCB/PTAX";
+}
+
+const formattedHeaderRate = resolvedFxRate.toFixed(2).replace(".", ",");
 const pathname = Astro.url.pathname;
+const isHome = pathname === "/";
 const isUniv = pathname.startsWith("/universidade");
 const isRankings = pathname.startsWith("/rankings");
 const isCompare = pathname.startsWith("/comparar");
+const isCalc = pathname.startsWith("/calculadora");
 ---
 
 <!doctype html>
@@ -31,97 +58,207 @@ const isCompare = pathname.startsWith("/comparar");
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
+    <meta property="og:image" content="/logo-mirante-usa.svg" />
+    <link rel="icon" type="image/svg+xml" href="/logo-mirante-usa.svg" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
-    <!-- Outfit (Display) + Plus Jakarta Sans (Body) + JetBrains Mono (Tabular data) -->
-    <link rel="preconnect" href="https://fonts.bunny.net" />
+    <!-- Fraunces (Soft Optical Variable Serif Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono (Tabular) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.bunny.net/css?family=outfit:500,600,700,800|plus-jakarta-sans:400,500,600,700|jetbrains-mono:500,700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,50..100,400..700;1,9..144,50..100,500..600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
       rel="stylesheet"
     />
 
     <slot name="head" />
   </head>
-  <body>
+  <body data-fx-rate={String(resolvedFxRate)}>
+      <script is:inline>
+        document.documentElement.classList.add('js');
+        // Safety net: if GSAP/bundle never initializes, reveal content instead of leaving it hidden.
+        window.setTimeout(function () {
+          if (!window.__nicheAnimReady) {
+            document.documentElement.classList.remove('js');
+          }
+        }, 3000);
+      </script>
     <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
 
-    <!-- Fixed/Sticky Header kept OUTSIDE #smooth-wrapper for ScrollSmoother -->
+    <!-- Apple-grade translucent frosted navbar -->
     <header class="site-header">
       <div class="container site-header-inner">
-        <a href="/" class="brand-mark">
-          <span class="brand-badge">N</span>
-          <span>NicheEdu</span>
+        <a href="/" class="brand-mark" aria-label="MiranteUSA — Início">
+          <img
+            src="/logo-mirante-usa.svg"
+            alt=""
+            width="36"
+            height="36"
+            class="h-9 w-9 shrink-0 rounded-full"
+            aria-hidden="true"
+          />
+          <span>MiranteUSA</span>
+          <span class="hidden text-xs font-semibold tracking-normal text-[#64748b] sm:inline">
+            Brasil → EUA
+          </span>
         </a>
+
         <nav class="site-nav" aria-label="Navegação principal">
           <a
+            href={isHome ? "#simulador" : "/calculadora"}
+            data-scroll-to={isHome ? "#simulador" : undefined}
+            class="nav-link"
+            aria-current={isCalc ? "page" : undefined}
+          >
+            Simulador
+          </a>
+          <a
             href="/universidades"
+            class="nav-link"
             aria-current={isUniv ? "page" : undefined}
           >
             Universidades
           </a>
           <a
             href="/rankings/melhores-universidades-eua"
+            class="nav-link"
             aria-current={isRankings ? "page" : undefined}
           >
             Rankings
           </a>
           <a
             href="/comparar"
+            class="nav-link"
             aria-current={isCompare ? "page" : undefined}
           >
             Comparar
           </a>
-          <a href="/calculadora" class="btn btn-primary">Calcular Chances</a>
+
+          <span
+            class="fx-live-pill hidden lg:inline-flex"
+            data-fx-live-pill
+            title={`Cotação comercial USD/BRL (${fxSourceLabel}) atualizada automaticamente`}
+          >
+            <span class="fx-pulse-dot" aria-hidden="true"></span>
+            <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
+          </span>
+
+          <a href="/calculadora" class="btn btn-primary ml-2">
+            Calcular Chances
+          </a>
         </nav>
       </div>
     </header>
 
-    <div id="smooth-wrapper">
-      <div id="smooth-content">
-        <main id="main-content" class="overflow-x-hidden w-full max-w-full">
-          <slot />
-        </main>
+    <main id="main-content" class="overflow-x-hidden w-full max-w-full">
+      <slot />
+    </main>
 
-        <footer class="site-footer">
-          <div class="container site-footer-inner">
-            <div>
-              <strong>NicheEdu Brasil</strong> · Dados federais US IPEDS (Urban Institute) traduzidos para estudantes brasileiros.
-            </div>
-            <div class="flex flex-wrap items-center gap-3">
-              <a href="/universidades">Diretório</a> ·
-              <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
-              <a href="/comparar">Comparador</a> ·
-              <a href="/calculadora">Calculadora</a> ·
-              <a href="/admin">Curadoria</a>
-            </div>
-          </div>
-        </footer>
+    <footer class="site-footer">
+      <div class="container site-footer-inner">
+        <div>
+          <strong class="text-[#0B1F3A]">MiranteUSA</strong> · Dados oficiais do governo americano traduzidos para estudantes brasileiros que buscam graduação nos EUA.
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="/universidades">Diretório</a> ·
+          <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
+          <a href="/comparar">Comparador</a> ·
+          <a href="/calculadora">Calculadora</a> ·
+          <a href="/admin">Curadoria</a>
+        </div>
       </div>
-    </div>
+    </footer>
 
-    <!-- Floating CompareDrawer slot outside #smooth-content so position:fixed never breaks -->
+    <!-- Floating bottom dock slot outside <main> so fixed GSAP drawer stays anchored cleanly -->
     <slot name="floating" />
 
     <script>
+      import Lenis from "lenis";
       import gsap from "gsap";
       import { ScrollTrigger } from "gsap/ScrollTrigger";
-      import { ScrollSmoother } from "gsap/ScrollSmoother";
+      import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 
-      gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+      gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
+      (window as unknown as { __nicheAnimReady?: boolean }).__nicheAnimReady = true;
 
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        const wrapper = document.getElementById("smooth-wrapper");
-        const content = document.getElementById("smooth-content");
-        if (wrapper && content) {
-          ScrollSmoother.create({
-            wrapper: "#smooth-wrapper",
-            content: "#smooth-content",
-            smooth: 1.05,
-            effects: true,
-            smoothTouch: 0.1,
-          });
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let lenisInstance: Lenis | null = null;
+
+      if (!reduceMotion) {
+        lenisInstance = new Lenis({
+          lerp: 0.1,
+          smoothWheel: true,
+          wheelMultiplier: 0.95,
+        });
+
+        lenisInstance.on("scroll", ScrollTrigger.update);
+
+        gsap.ticker.add((time) => {
+          lenisInstance?.raf(time * 1000);
+        });
+        gsap.ticker.lagSmoothing(0);
+      }
+
+      function scrollToTarget(target: string | number) {
+        if (typeof target === "string" && target.startsWith("#")) {
+          const el = document.querySelector<HTMLElement>(target);
+          if (!el) return;
+          if (lenisInstance) {
+            lenisInstance.scrollTo(el, { offset: -76, duration: 1.05 });
+          } else if (reduceMotion) {
+            el.scrollIntoView();
+          } else {
+            gsap.to(window, {
+              duration: 0.85,
+              ease: "power3.out",
+              scrollTo: { y: el, offsetY: 76 },
+            });
+          }
         }
       }
+
+      (window as unknown as { __nicheScrollTo?: (t: string | number) => void }).__nicheScrollTo =
+        scrollToTarget;
+
+      document.addEventListener("click", (event) => {
+        const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>(
+          "[data-scroll-to]"
+        );
+        if (!anchor) return;
+        const target = anchor.dataset.scrollTo || anchor.getAttribute("href");
+        if (target && target.startsWith("#") && document.querySelector(target)) {
+          event.preventDefault();
+          scrollToTarget(target);
+        }
+      });
+
+      // Hydrate live USD/BRL commercial exchange rate silently on load
+      async function refreshLiveFx() {
+        try {
+          const res = await fetch("/api/fx.json", { headers: { Accept: "application/json" } });
+          if (!res.ok) return;
+          const payload = (await res.json()) as {
+            rate?: number;
+            source?: string;
+            provider?: string;
+            fetchedAt?: string;
+          };
+          if (typeof payload.rate === "number" && Number.isFinite(payload.rate) && payload.rate > 0) {
+            document.body.dataset.fxRate = String(payload.rate);
+            const formatted = payload.rate.toFixed(2).replace(".", ",");
+            document.querySelectorAll<HTMLElement>("[data-fx-live-text]").forEach((node) => {
+              node.textContent = `US$ 1 = R$ ${formatted}`;
+            });
+            document.querySelectorAll<HTMLElement>("[data-fx-live-pill]").forEach((pill) => {
+              pill.title = `Cotação ao vivo USD/BRL (${payload.provider || payload.source || "API"})`;
+            });
+            window.dispatchEvent(new CustomEvent("niche:fx-updated", { detail: payload }));
+          }
+        } catch {
+          // Non-blocking: SSR FX rate stays intact if client request is interrupted.
+        }
+      }
+
+      refreshLiveFx();
     </script>
   </body>
 </html>

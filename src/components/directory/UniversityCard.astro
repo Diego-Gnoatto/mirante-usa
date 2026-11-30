@@ -1,4 +1,4 @@
----
+﻿---
 import type { InstitutionFull } from "../../lib/db";
 import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
 import CampusPicture from "../common/CampusPicture.astro";
@@ -51,7 +51,7 @@ const topMajors = Array.isArray(institution.top_majors_pt)
       class="grade-badge univ-grade"
       data-tier={tier}
       aria-label={`Nota geral ${gradeDisplay}`}
-      title="Nota Geral NicheEdu (A+ a D-)"
+      title="Nota Geral MiranteUSA (A+ a D-)"
     >
       {gradeDisplay}
     </div>
@@ -82,7 +82,7 @@ const topMajors = Array.isArray(institution.top_majors_pt)
       <span class="metric-sub">
         {institution.sat_75th_total
           ? `SAT 75º perc.: ${institution.sat_75th_total}`
-          : "Dados de seleção IPEDS"}
+          : "Dados oficiais de seleção"}
       </span>
     </div>
 
@@ -133,6 +133,7 @@ const topMajors = Array.isArray(institution.top_majors_pt)
       data-city={institution.city}
       data-state={institution.state_abbr}
       data-grade={institution.overall_grade ?? ""}
+      data-tuition-usd={institution.out_of_state_tuition_usd !== null ? String(institution.out_of_state_tuition_usd) : ""}
       aria-pressed="false"
     >
       + Comparar
@@ -230,9 +231,9 @@ const topMajors = Array.isArray(institution.top_majors_pt)
 
   .univ-card .univ-name {
     margin: 0 0 var(--space-1) 0;
-    font-size: var(--text-base);
-    line-height: 1.35;
-    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.32;
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
 

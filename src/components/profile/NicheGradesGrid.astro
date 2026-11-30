@@ -1,4 +1,4 @@
----
+﻿---
 import type { InstitutionProfileData } from "../../lib/institution-profile";
 import { gradeToTier } from "../../lib/directory-ui";
 
@@ -13,7 +13,7 @@ const gradeCards = [
     key: "academics",
     label: "Acadêmico",
     grade: institution.academics_grade ?? "N/D",
-    tooltip: "Baseado na seletividade e nos percentis de SAT/ACT reportados ao IPEDS.",
+    tooltip: "Baseado na seletividade e nos percentis de SAT/ACT de fontes oficiais dos EUA.",
   },
   {
     key: "value",
@@ -39,9 +39,9 @@ const gradeCards = [
 <section class="profile-section card" aria-labelledby="grades-heading">
   <div class="section-heading-row">
     <div>
-      <h2 id="grades-heading" class="section-title">Boletim NicheEdu (A+ a D-)</h2>
+      <h2 id="grades-heading" class="section-title">Boletim MiranteUSA (A+ a D-)</h2>
       <p class="section-subtitle">
-        Avaliação objetiva por pilar combinando dados federais IPEDS e critérios para estudantes brasileiros.
+        Avaliação objetiva por pilar combinando dados oficiais dos EUA e critérios para estudantes brasileiros.
       </p>
     </div>
     {institution.numeric_score !== null && (

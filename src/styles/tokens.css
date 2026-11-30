@@ -1,47 +1,57 @@
-/* ─────────────────────────────────────────────────────────────
-   NicheEdu Brasil — Niche.com Exact Color Palette & Tokens
-   Brand Green: #177333 (Niche Forest/Kelly Green)
-   Warm Canvas: #f8f7f4 | Deep Charcoal Ink: #1f2428
-   Typography: Outfit (Display) + Plus Jakarta Sans (Body)
+﻿/* ─────────────────────────────────────────────────────────────
+   MiranteUSA — Apple Craft + USA Collegiate Color Tokens
+   Primary Navy: #0B1F3A | Precision Liberty Blue: #0071E3
+   Collegiate Crimson: #DC2626 | Verified Niche Emerald: #00875A
+   Canvas: #F5F5F7 | Elevated Surface: #FFFFFF | Ink: #1D1D1F
+   Typography: Fraunces (Soft Variable Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono
    ───────────────────────────────────────────────────────────── */
 :root {
-  /* ── Surface & Warm Paper Canvas (Niche.com) ── */
-  --color-bg: #f8f7f4;
-  --color-bg-alt: #f1efe9;
+  /* ── Surface & Apple Neutral Studio Canvas (Zero Beige/Cream) ── */
+  --color-bg: #f5f5f7;
+  --color-bg-alt: #eef2f6;
   --color-surface: #ffffff;
-  --color-surface-muted: #f3f1eb;
+  --color-surface-muted: #f1f5f9;
   --color-surface-elevated: #ffffff;
-  --color-border: #e0ded8;
-  --color-border-strong: #c8c4ba;
-  --color-border-focus: #177333;
+  --color-border: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-focus: #0071e3;
 
   /* ── Ink / Typography ── */
-  --color-ink: #1f2428;
-  --color-ink-muted: #4f5962;
-  --color-ink-subtle: #4f5962;
+  --color-ink: #1d1d1f;
+  --color-ink-muted: #475569;
+  --color-ink-subtle: #64748b;
 
-  /* ── Brand — Niche.com Signature Green ── */
-  --color-brand: #177333;
-  --color-brand-hover: #115927;
-  --color-brand-soft: #e8f5ec;
-  --color-brand-muted: #bfe3ca;
+  /* ── Brand — USA Collegiate Navy & Apple Precision Liberty Blue ── */
+  --color-navy: #0b1f3a;
+  --color-navy-deep: #071529;
+  --color-brand: #0071e3;
+  --color-brand-hover: #005bbf;
+  --color-brand-soft: #eff6ff;
+  --color-brand-muted: #bfdbfe;
 
-  /* ── Secondary Accent (Niche Academic Blue) ── */
-  --color-accent: #2b6cb0;
-  --color-accent-soft: #ebf4ff;
+  /* ── Collegiate Crimson & Verified Niche Emerald ── */
+  --color-crimson: #dc2626;
+  --color-crimson-soft: #fef2f2;
+  --color-emerald: #00875a;
+  --color-emerald-soft: #ecfdf5;
+  --color-emerald-border: #a7f3d0;
+
+  /* ── Secondary Accent (Deep Royal Blue) ── */
+  --color-accent: #1d4ed8;
+  --color-accent-soft: #eff6ff;
 
   /* ── Semantic ── */
   --color-warning: #b45309;
   --color-warning-soft: #fef3c7;
-  --color-danger: #b91c1c;
-  --color-danger-soft: #fee2e2;
-  --color-success: #177333;
-  --color-success-soft: #e8f5ec;
+  --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-success: #00875a;
+  --color-success-soft: #ecfdf5;
 
   /* ── Niche Report Card Grade Scale (A+ .. D-) ── */
-  --grade-a-bg: #177333;
+  --grade-a-bg: #00875a;
   --grade-a-fg: #ffffff;
-  --grade-b-bg: #65a30d;
+  --grade-b-bg: #1d4ed8;
   --grade-b-fg: #ffffff;
   --grade-c-bg: #d97706;
   --grade-c-fg: #ffffff;
@@ -51,7 +61,7 @@
   --grade-na-fg: #ffffff;
 
   /* ── Typography ── */
-  --font-display: "Outfit", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -64,7 +74,7 @@
   --text-2xl: 1.5rem;
   --text-3xl: 1.875rem;
   --text-4xl: 2.5rem;
-  --text-5xl: 3.25rem;
+  --text-5xl: 3.35rem;
 
   /* ── Spacing (4px base) ── */
   --space-1: 4px;
@@ -80,29 +90,29 @@
   --space-20: 80px;
 
   /* ── Radii ── */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 18px;
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
   --radius-full: 9999px;
 
-  /* ── Shadows (warm charcoal-tinted) ── */
-  --shadow-xs: 0 1px 2px rgba(31, 36, 40, 0.04);
-  --shadow-sm: 0 2px 6px -1px rgba(31, 36, 40, 0.06), 0 1px 2px rgba(31, 36, 40, 0.04);
-  --shadow-md: 0 8px 18px -4px rgba(31, 36, 40, 0.08), 0 2px 6px -1px rgba(31, 36, 40, 0.04);
-  --shadow-lg: 0 16px 32px -6px rgba(31, 36, 40, 0.11), 0 4px 10px -2px rgba(31, 36, 40, 0.05);
-  --shadow-xl: 0 24px 48px -10px rgba(31, 36, 40, 0.16), 0 8px 18px -4px rgba(31, 36, 40, 0.06);
+  /* ── Shadows (Apple subtle calibrated elevation) ── */
+  --shadow-xs: 0 1px 2px rgba(11, 31, 58, 0.04);
+  --shadow-sm: 0 2px 8px -2px rgba(11, 31, 58, 0.06), 0 1px 2px rgba(11, 31, 58, 0.04);
+  --shadow-md: 0 10px 24px -6px rgba(11, 31, 58, 0.08), 0 2px 6px -1px rgba(11, 31, 58, 0.04);
+  --shadow-lg: 0 20px 40px -10px rgba(11, 31, 58, 0.12), 0 4px 12px -2px rgba(11, 31, 58, 0.05);
+  --shadow-xl: 0 28px 56px -12px rgba(7, 21, 41, 0.2), 0 8px 20px -4px rgba(11, 31, 58, 0.08);
 
-  /* ── Motion Curves ── */
+  /* ── Emil Kowalski Motion Curves ── */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-fast: 140ms;
+  --duration-fast: 150ms;
   --duration-normal: 220ms;
   --duration-slow: 360ms;
 
   /* ── Layout ── */
-  --container-max: 1240px;
+  --container-max: 1260px;
   --header-height: 64px;
 }

@@ -1,7 +1,12 @@
-import * as React from "react";
+﻿import * as React from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import { MagnifyingGlass, ArrowRight, ShieldCheck } from "@phosphor-icons/react";
+import {
+  MagnifyingGlass,
+  ArrowRight,
+  ShieldCheck,
+  SlidersHorizontal,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { GradeBadge } from "@/components/ui/badge";
 
@@ -12,119 +17,171 @@ interface QuickFilter {
   href: string;
 }
 
+export interface FeaturedReportCard {
+  name: string;
+  slug: string;
+  city: string;
+  state: string;
+  grade: string;
+  tuitionUsd: number;
+  tag: string;
+}
+
 interface HeroShowcaseProps {
   heroImageSrc: string;
-  formattedRate: string;
+  fxRate: number;
   totalHits: number;
   quickFilters: QuickFilter[];
+  featuredCard: FeaturedReportCard;
 }
+
+const usdFmt = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+const brlFmt = new Intl.NumberFormat("pt-BR", {
+  style: "currency",
+  currency: "BRL",
+  maximumFractionDigits: 0,
+});
 
 export function HeroShowcase({
   heroImageSrc,
-  formattedRate,
+  fxRate: initialFxRate,
   totalHits,
   quickFilters,
+  featuredCard,
 }: HeroShowcaseProps) {
   const containerRef = React.useRef<HTMLElement>(null);
+  const [liveFxRate, setLiveFxRate] = React.useState(initialFxRate);
+
+  React.useEffect(() => {
+    const onFx = (event: Event) => {
+      const detail = (event as CustomEvent<{ rate?: number }>).detail;
+      if (typeof detail?.rate === "number" && Number.isFinite(detail.rate) && detail.rate > 0) {
+        setLiveFxRate(detail.rate);
+      }
+    };
+    window.addEventListener("niche:fx-updated", onFx);
+    return () => window.removeEventListener("niche:fx-updated", onFx);
+  }, []);
 
   useGSAP(
     () => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.from(".hero-stagger", {
-        y: 18,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.08,
-        clearProps: "transform",
-      })
-        .from(
-          ".hero-media-frame",
-          {
-            scale: 0.95,
-            opacity: 0,
-            duration: 0.8,
-            clearProps: "transform",
-          },
-          "-=0.45"
-        )
-        .from(
-          ".hero-floating-card",
-          {
-            y: 22,
-            opacity: 0,
-            duration: 0.6,
-            clearProps: "transform",
-          },
-          "-=0.4"
-        );
+      tl.to(".hero-stagger", {
+        y: 0,
+        opacity: 1,
+        duration: 0.58,
+        stagger: 0.07,
+      }).to(
+        ".hero-media-frame",
+        {
+          scale: 1,
+          opacity: 1,
+          duration: 0.65,
+        },
+        "-=0.42"
+      );
     },
     { scope: containerRef }
   );
 
+  const estBrl = Math.round(featuredCard.tuitionUsd * liveFxRate);
+
   return (
     <section
       ref={containerRef}
-      className="relative overflow-hidden border-b border-[#e0ded8] bg-white"
+      className="relative overflow-hidden bg-gradient-to-br from-[#0B1F3A] via-[#0B1F3A] to-[#071529] text-white"
     >
-      {/* Subtle Niche emerald ambient wash — zero purple/blue AI gradients */}
+      {/* Calibrated deep collegiate navy radial light — zero AI purple */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[520px] rounded-full bg-[#e8f5ec]/70 blur-3xl"
+        className="pointer-events-none absolute -top-36 right-[-6%] h-[480px] w-[480px] rounded-full bg-[#1D4ED8]/20 blur-3xl"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-32 left-[-8%] h-[360px] w-[360px] rounded-full bg-[#DC2626]/12 blur-3xl"
       />
 
       <div className="container relative z-10 py-14 md:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
-          {/* Left editorial column */}
+          {/* Left editorial column: wide 2-3 line H1 rule */}
           <div className="lg:col-span-7">
-            <h1 className="hero-stagger max-w-5xl font-[var(--font-display)] text-[clamp(2.35rem,4.5vw,3.75rem)] font-extrabold leading-[1.06] tracking-[-0.03em] text-[#1f2428]">
-              Encontre sua universidade nos EUA com{" "}
-              <span className="text-[#177333]">custos reais em real.</span>
+            <h1 className="hero-stagger max-w-5xl font-display text-[clamp(2.45rem,4.3vw,3.9rem)] font-bold leading-[1.08] tracking-[-0.02em] text-white">
+              Encontre sua universidade nos EUA{" "}
+              <span className="italic font-semibold text-[#93C5FD] underline decoration-[#DC2626] decoration-[4px] underline-offset-[7px]">
+                com clareza financeira.
+              </span>
             </h1>
 
-            <p className="hero-stagger mt-5 max-w-[60ch] text-base leading-relaxed text-[#4f5962] md:text-lg">
-              Compare anuidade out-of-state, taxa de aceitação, boletins de A+ a D- e
-              requisitos para brasileiros com dados oficiais do governo americano (IPEDS).
+            <p className="hero-stagger mt-5 max-w-[58ch] text-base leading-relaxed text-[#CBD5E1] md:text-lg">
+              Compare bolsas reais, converta seu histórico escolar brasileiro para GPA americano
+              e simule o custo anual em Reais com câmbio comercial ao vivo.
             </p>
 
+            {/* Immediate Spotlight Search Bar */}
             <form
               action="/universidades"
               method="get"
-              className="hero-stagger mt-7 flex max-w-xl flex-col gap-2.5 sm:flex-row"
+              className="hero-stagger mt-7 flex max-w-xl flex-col gap-2 rounded-[16px] bg-white p-1.5 shadow-[0_18px_38px_-10px_rgba(0,0,0,0.45)] sm:flex-row sm:items-center"
             >
               <label htmlFor="home-search-input" className="sr-only">
-                Buscar universidade, cidade, estado ou curso
+                Buscar universidade, cidade, estado ou curso nos EUA
               </label>
               <div className="relative flex flex-1 items-center">
                 <MagnifyingGlass
                   size={18}
                   weight="bold"
-                  className="pointer-events-none absolute left-3.5 text-[#6e7781]"
+                  className="pointer-events-none absolute left-3.5 text-[#64748B]"
                 />
                 <input
                   id="home-search-input"
                   type="search"
                   name="q"
-                  placeholder="Busque por universidade, cidade ou estado (ex: FL)..."
-                  className="h-12 w-full rounded-[10px] border border-[#c8c4ba] bg-white pl-10 pr-4 text-sm text-[#1f2428] placeholder:text-[#6e7781] transition-[border-color,box-shadow] duration-150 focus:border-[#177333] focus:shadow-[0_0_0_3px_#e8f5ec] focus:outline-none"
+                  placeholder="Buscar universidade, curso ou estado (ex: FL, MIT)..."
+                  className="h-11 w-full rounded-[12px] bg-transparent pl-10 pr-3 text-sm font-medium text-[#1D1D1F] placeholder:text-[#64748B] focus:outline-none"
                 />
               </div>
-              <Button type="submit" size="lg" className="h-12 px-6">
-                Buscar
-                <ArrowRight size={16} weight="bold" />
-              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="md"
+                  className="h-11 flex-1 rounded-[12px] px-5 sm:flex-none"
+                >
+                  Buscar
+                  <ArrowRight size={15} weight="bold" />
+                </Button>
+                <a
+                  href="#simulador"
+                  data-scroll-to="#simulador"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 text-xs font-bold text-[#0B1F3A] transition-colors duration-150 hover:bg-[#DBEAFE] active:scale-[0.97]"
+                >
+                  <SlidersHorizontal size={14} weight="bold" className="text-[#0071E3]" />
+                  <span>Simular</span>
+                </a>
+              </div>
             </form>
 
+            {/* Clickable Brazil->US discovery chips */}
             <div
               className="hero-stagger mt-4 flex flex-wrap items-center gap-2"
-              aria-label="Atalhos de busca"
+              aria-label="Filtros rápidos de descoberta"
             >
-              {quickFilters.map((chip) => (
+              {quickFilters.map((chip, idx) => (
                 <a
                   key={chip.href}
                   href={chip.href}
-                  className="inline-flex items-center rounded-full border border-[#e0ded8] bg-[#f8f7f4] px-3 py-1 text-xs font-semibold text-[#4f5962] transition-[border-color,color,background-color] duration-150 hover:border-[#177333] hover:bg-[#e8f5ec] hover:text-[#177333]"
+                  className={
+                    idx === 0
+                      ? "inline-flex items-center rounded-full border border-[#F87171]/50 bg-[#DC2626]/20 px-3.5 py-1.5 text-xs font-semibold text-white transition-[background-color,border-color,transform] duration-150 hover:bg-[#DC2626]/35 active:scale-[0.97]"
+                      : "inline-flex items-center rounded-full border border-white/18 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-[#E2E8F0] transition-[background-color,border-color,transform] duration-150 hover:border-white/35 hover:bg-white/[0.15] hover:text-white active:scale-[0.97]"
+                  }
                 >
                   {chip.label}
                 </a>
@@ -132,44 +189,74 @@ export function HeroShowcase({
             </div>
           </div>
 
-          {/* Right editorial campus photography + Niche Report Card preview */}
+          {/* Right campus photography + frosted Apple Niche Report Card */}
           <div className="relative lg:col-span-5">
-            <div className="hero-media-frame group relative overflow-hidden rounded-[18px] border border-[#e0ded8] bg-[#edf1ee] shadow-[0_20px_44px_-12px_rgba(31,36,40,0.16)]">
+            <div className="hero-media-frame group relative overflow-hidden rounded-[22px] border border-white/15 bg-[#071529] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)]">
               <img
                 src={heroImageSrc}
-                alt="Campus universitário americano arborizado ao entardecer"
+                alt="Campus universitário americano arborizado"
                 className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#1f2428]/55 via-transparent to-transparent"
+                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071529]/65 via-transparent to-transparent"
               />
-              <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between text-xs font-medium text-white/90">
-                <span className="inline-flex items-center gap-1.5">
-                  <ShieldCheck size={15} weight="fill" className="text-[#bfe3ca]" />
+              <div className="absolute bottom-3.5 right-4 flex items-center gap-1.5 text-xs font-semibold text-white/90">
+                <ShieldCheck size={15} weight="fill" className="text-[#93C5FD]" />
+                <span>
                   {totalHits > 0
-                    ? `${totalHits} universidades indexadas`
-                    : "Base federal US IPEDS"}
-                </span>
-                <span className="tabular-nums font-semibold">
-                  US$ 1 = R$ {formattedRate}
+                    ? `${totalHits} universidades oficiais`
+                    : "Base oficial dos EUA"}
                 </span>
               </div>
             </div>
 
-            {/* Overlapping Niche-style mini Report Card */}
-            <div className="hero-floating-card mt-4 rounded-[14px] border border-[#e0ded8] bg-white/95 p-4 shadow-[0_12px_28px_-6px_rgba(31,36,40,0.14)] backdrop-blur-md sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-[270px]">
-              <div className="flex items-center gap-3">
-                <GradeBadge grade="A+" size="md" />
-                <div className="min-w-0">
-                  <p className="truncate font-[var(--font-display)] text-sm font-bold text-[#1f2428]">
-                    Boletim NicheEdu
-                  </p>
-                  <p className="text-xs text-[#4f5962]">
-                    Acadêmico · Custo · Suporte BR
-                  </p>
+            {/* Overlapping Apple Frosted Niche Report Card (separated mount wrap + interactive card) */}
+            <div className="hero-floating-wrap mt-4 sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-[310px]">
+              <a
+                href={`/universidade/${featuredCard.slug}`}
+                className="hero-floating-card block rounded-[20px] border border-white/75 bg-white/94 p-4 text-[#1D1D1F] shadow-[0_20px_42px_-10px_rgba(7,21,41,0.42)] backdrop-blur-md"
+              >
+                <div className="mb-2.5 flex items-center justify-between">
+                  <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
+                    Niche Report Card
+                  </span>
+                  <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[10.5px] font-bold text-[#DC2626]">
+                    {featuredCard.tag}
+                  </span>
                 </div>
-              </div>
+
+                <div className="flex items-center gap-3">
+                  <GradeBadge grade={featuredCard.grade} size="md" />
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-[17px] font-semibold tracking-[-0.01em] text-[#0B1F3A]">
+                      {featuredCard.name}
+                    </p>
+                    <p className="truncate text-xs text-[#475569]">
+                      {featuredCard.city}, {featuredCard.state}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-[#E2E8F0] pt-2.5">
+                  <div>
+                    <span className="block text-[10.5px] text-[#64748B]">
+                      Anuidade (Out-of-State)
+                    </span>
+                    <strong className="font-mono text-xs font-bold tabular-nums text-[#1D1D1F]">
+                      {usdFmt.format(featuredCard.tuitionUsd)}/ano
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="block text-[10.5px] text-[#64748B]">
+                      Em Reais (ao vivo)
+                    </span>
+                    <strong className="font-mono text-xs font-bold tabular-nums text-[#0071E3]">
+                      {brlFmt.format(estBrl)}/ano
+                    </strong>
+                  </div>
+                </div>
+              </a>
             </div>
           </div>
         </div>

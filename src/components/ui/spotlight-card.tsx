@@ -6,13 +6,13 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Aceternity-inspired Spotlight Card with Niche emerald tint.
- * Uses GPU-friendly radial gradient overlay on fine-pointer hover devices.
+ * Aceternity / Apple-style frosted surface card with subtle Liberty Blue spotlight.
+ * Respects Emil Kowalski's calibrated shadows and hairline border contrast.
  */
 export function SpotlightCard({
   children,
   className,
-  spotlightColor = "rgba(23, 115, 51, 0.11)",
+  spotlightColor = "rgba(0, 113, 227, 0.08)",
   ...props
 }: SpotlightCardProps) {
   const cardRef = React.useRef<HTMLDivElement>(null);
@@ -32,17 +32,17 @@ export function SpotlightCard({
       onMouseEnter={() => setOpacity(1)}
       onMouseLeave={() => setOpacity(0)}
       className={cn(
-        "group relative overflow-hidden rounded-[16px] border border-[#e0ded8] bg-white shadow-[0_2px_8px_-2px_rgba(31,36,40,0.06)] transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#177333]/45 hover:shadow-[0_12px_28px_-6px_rgba(31,36,40,0.1)]",
+        "group relative overflow-hidden rounded-[20px] border border-[#0B1F3A]/[0.08] bg-white shadow-[0_2px_10px_-2px_rgba(11,31,58,0.05)] transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#0071E3]/35 hover:shadow-[0_14px_32px_-8px_rgba(11,31,58,0.1)]",
         className
       )}
       {...props}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-px rounded-[16px] transition-opacity duration-300"
+        className="pointer-events-none absolute -inset-px rounded-[20px] transition-opacity duration-300"
         style={{
           opacity,
-          background: `radial-gradient(520px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 42%)`,
+          background: `radial-gradient(480px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 42%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>

@@ -1,4 +1,4 @@
----
+﻿---
 import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
 import {
   CONTROL_OPTIONS,
@@ -145,7 +145,7 @@ const maxAcceptanceSliderValue =
       max="80000"
       step="1000"
       value={maxTuitionSliderValue}
-      class="filter-range"
+      class="filter-range niche-range"
       aria-label="Controle deslizante de anuidade máxima em dólares"
       data-tuition-slider
     />
@@ -200,7 +200,7 @@ const maxAcceptanceSliderValue =
       max="100"
       step="5"
       value={maxAcceptanceSliderValue}
-      class="filter-range"
+      class="filter-range niche-range"
       aria-label="Controle deslizante de taxa de aceitação máxima"
       data-acceptance-slider
     />
@@ -278,7 +278,7 @@ const maxAcceptanceSliderValue =
   </fieldset>
 
   <div class="filter-group">
-    <label for="filter-grade" class="filter-label">Nota Geral NicheEdu</label>
+    <label for="filter-grade" class="filter-label">Nota Geral MiranteUSA</label>
     <select id="filter-grade" name="grade" class="filter-control" data-filter-input>
       <option value="">Todas as notas</option>
       {GRADE_OPTIONS.map((g) => {
@@ -309,6 +309,17 @@ const maxAcceptanceSliderValue =
     top: calc(var(--header-height) + var(--space-4));
     max-height: calc(100vh - var(--header-height) - var(--space-8));
     overflow-y: auto;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    z-index: 100;
+    will-change: transform;
+  }
+
+  .filter-sidebar.is-stuck {
+    box-shadow: var(--shadow-lg);
+    border-color: var(--color-border-strong);
   }
 
   .sidebar-header {
@@ -405,9 +416,7 @@ const maxAcceptanceSliderValue =
 
   .filter-range {
     width: 100%;
-    accent-color: var(--color-brand);
     cursor: pointer;
-    height: 4px;
   }
 
   .filter-hint {

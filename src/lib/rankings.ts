@@ -1,4 +1,4 @@
-import type postgres from "postgres";
+﻿import type postgres from "postgres";
 import { getDb, type InstitutionFull, type IntlAidEstimatesUsd } from "./db";
 
 export type RankingCategorySlug =
@@ -47,15 +47,15 @@ export const RANKING_CATEGORIES: Record<
   "melhores-universidades-eua": {
     slug: "melhores-universidades-eua",
     viewName: "v_ranking_best_overall",
-    badge: "Ranking Geral · IPEDS + Guia Brasil",
+    badge: "Ranking Geral · Dados EUA + Guia Brasil",
     shortLabel: "Melhores dos EUA",
     title:
-      "Melhores Universidades dos EUA para Brasileiros (Custos em BRL) | NicheEdu Brasil",
+      "Melhores Universidades dos EUA para Brasileiros (Custos em BRL) | MiranteUSA",
     metaDescription:
-      "Ranking das melhores universidades americanas para brasileiros com base em qualidade acadêmica, custo-benefício, retenção e suporte internacional (dados IPEDS).",
+      "Ranking das melhores universidades americanas para brasileiros com base em qualidade acadêmica, custo-benefício, retenção e suporte internacional (dados oficiais dos EUA).",
     h1: "Melhores Universidades dos EUA para Brasileiros",
     intro:
-      "Instituições ordenadas pela pontuação composta NicheEdu, combinando desempenho acadêmico, custo-benefício para estudantes internacionais, taxa de retenção e estrutura de acolhimento.",
+      "Instituições ordenadas pela pontuação composta MiranteUSA, combinando desempenho acadêmico, custo-benefício para estudantes internacionais, taxa de retenção e estrutura de acolhimento.",
     methodologyNote:
       "Ordenação por nota geral (numeric_score), desempate por seletividade e ordem alfabética a partir da view oficial v_ranking_best_overall.",
     canonicalPath: "/rankings/melhores-universidades-eua",
@@ -66,7 +66,7 @@ export const RANKING_CATEGORIES: Record<
     badge: "Menor Custo Estimado · USD e BRL",
     shortLabel: "Mais Acessíveis",
     title:
-      "Universidades Mais Acessíveis dos EUA em Reais (BRL) | NicheEdu Brasil",
+      "Universidades Mais Acessíveis dos EUA em Reais (BRL) | MiranteUSA",
     metaDescription:
       "Descubra as faculdades americanas com menor anuidade out-of-state e menor custo líquido estimado em dólar e real para estudantes brasileiros.",
     h1: "Universidades Mais Acessíveis nos EUA para Brasileiros",
@@ -82,14 +82,14 @@ export const RANKING_CATEGORIES: Record<
     badge: "Destaque Regional · Flórida (FL)",
     shortLabel: "Flórida (FL)",
     title:
-      "Melhores Universidades da Flórida para Brasileiros | NicheEdu Brasil",
+      "Melhores Universidades da Flórida para Brasileiros | MiranteUSA",
     metaDescription:
       "Compare as melhores universidades públicas e privadas da Flórida: custos em USD e BRL, taxa de aceitação, SAT/ACT, TOEFL/Duolingo e bolsas.",
     h1: "Melhores Universidades da Flórida para Brasileiros",
     intro:
-      "Seleção completa das instituições da Flórida com dados federais do IPEDS, conversão direta para BRL e requisitos práticos para quem vem do Brasil.",
+      "Seleção completa das instituições da Flórida com dados oficiais do governo americano, conversão direta para BRL e requisitos práticos para quem vem do Brasil.",
     methodologyNote:
-      "Instituições localizadas no estado da Flórida (FL) ordenadas por nota geral NicheEdu e menor anuidade out-of-state (v_ranking_florida).",
+      "Instituições localizadas no estado da Flórida (FL) ordenadas por nota geral MiranteUSA e menor anuidade out-of-state (v_ranking_florida).",
     canonicalPath: "/rankings/melhores-universidades-florida",
   },
   "sem-toefl-ou-com-duolingo": {
@@ -98,7 +98,7 @@ export const RANKING_CATEGORIES: Record<
     badge: "Flexibilidade de Inglês · Duolingo & Waiver",
     shortLabel: "Duolingo / Sem TOEFL",
     title:
-      "Universidades nos EUA Sem TOEFL ou com Duolingo English Test | NicheEdu Brasil",
+      "Universidades nos EUA Sem TOEFL ou com Duolingo English Test | MiranteUSA",
     metaDescription:
       "Lista de universidades americanas que oferecem isenção de exame de inglês (waiver) ou aceitam o Duolingo English Test na admissão de brasileiros.",
     h1: "Universidades nos EUA Sem TOEFL ou que Aceitam Duolingo",

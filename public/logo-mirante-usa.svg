@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="500" height="500" role="img" aria-labelledby="mirante-logo-title">
+  <title id="mirante-logo-title">MiranteUSA</title>
+  <defs>
+    <polygon id="star" points="0,-13 3.1,-4.3 12.4,-4 5,1.6 7.6,10.5 0,5.3 -7.6,10.5 -5,1.6 -12.4,-4 -3.1,-4.3" fill="#FFFFFF" />
+    <polygon id="sm-star" points="0,-5 1.2,-1.6 4.8,-1.5 1.9,0.6 2.9,4 0,2 -2.9,4 -1.9,0.6 -4.8,-1.5 -1.2,-1.6" fill="#FFFFFF" />
+    <path id="text-arc" d="M 60,250 A 190,190 0 1,1 440,250" fill="none" />
+    <clipPath id="inner-circle">
+      <circle cx="250" cy="250" r="158" />
+    </clipPath>
+    <clipPath id="crown-clip">
+      <path d="
+        M 108,358
+        L 116,336 L 154,350
+        L 132,262 L 194,326
+        C 214,320 232,318 250,318
+        C 268,318 286,320 306,326
+        L 368,262 L 346,350
+        L 384,336 L 392,358
+        C 356,396 306,412 250,412
+        C 194,412 144,396 108,358 Z" />
+    </clipPath>
+  </defs>
+
+  <!-- Collegiate Navy Seal (#0B1F3A) + Calibrated Gold Ring (#C9A962) -->
+  <circle cx="250" cy="250" r="242" fill="#0B1F3A" />
+  <circle cx="250" cy="250" r="233" fill="none" stroke="#FFFFFF" stroke-width="4" />
+  <circle cx="250" cy="250" r="173" fill="none" stroke="#C9A962" stroke-width="8" />
+  <circle cx="250" cy="250" r="162" fill="none" stroke="#FFFFFF" stroke-width="5" />
+
+  <text fill="#FFFFFF" font-family="'Plus Jakarta Sans', 'Montserrat', 'Helvetica Neue', Arial, sans-serif" font-size="45" font-weight="800" letter-spacing="4">
+    <textPath href="#text-arc" startOffset="50%" text-anchor="middle">MIRANTE USA</textPath>
+  </text>
+
+  <g id="outer-stars">
+    <use href="#star" x="50.1" y="209.3" />
+    <use href="#star" x="46.3" y="260.7" />
+    <use href="#star" x="55.4" y="311.3" />
+    <use href="#star" x="77.0" y="358.1" />
+    <use href="#star" x="109.6" y="398.0" />
+    <use href="#star" x="151.1" y="428.4" />
+    <use href="#star" x="198.9" y="447.5" />
+    <use href="#star" x="250.0" y="454.0" />
+    <use href="#star" x="301.1" y="447.5" />
+    <use href="#star" x="348.9" y="428.4" />
+    <use href="#star" x="390.4" y="398.0" />
+    <use href="#star" x="423.0" y="358.1" />
+    <use href="#star" x="444.6" y="311.3" />
+    <use href="#star" x="453.7" y="260.7" />
+    <use href="#star" x="449.9" y="209.3" />
+  </g>
+
+  <g clip-path="url(#inner-circle)">
+    <!-- Verified Niche Emerald (#00875A) -->
+    <rect x="90" y="90" width="320" height="320" fill="#00875A" />
+
+    <!-- Calibrated Warm Gold (#ECC94B) -->
+    <polygon points="250,42 435,165 250,278 65,165" fill="#ECC94B" />
+
+    <!-- Deep Liberty Blue (#005BBF) -->
+    <circle cx="244" cy="148" r="76" fill="#005BBF" />
+
+    <g id="brazil-stars">
+      <use href="#sm-star" x="180" y="146" transform="translate(180,146) scale(0.75) translate(-180,-146)" />
+      <use href="#sm-star" x="193" y="176" transform="translate(193,176) scale(0.65) translate(-193,-176)" />
+      <use href="#sm-star" x="185" y="182" transform="translate(185,182) scale(0.6) translate(-185,-182)" />
+      <use href="#sm-star" x="268" y="128" transform="translate(268,128) scale(0.85) translate(-268,-128)" />
+      <use href="#sm-star" x="263" y="150" transform="translate(263,150) scale(0.55) translate(-263,-150)" />
+      <use href="#sm-star" x="296" y="186" transform="translate(296,186) scale(0.65) translate(-296,-186)" />
+      <use href="#sm-star" x="288" y="192" transform="translate(288,192) scale(0.55) translate(-288,-192)" />
+    </g>
+
+    <g id="student-silhouette">
+      <path d="
+        M 214,338
+        L 223,286 L 219,268
+        C 202,270 194,258 197,238
+        C 199,220 206,208 220,206
+        L 225,202
+        C 220,196 218,189 218,184
+        L 215,184 L 214,199
+        C 214,203 211,204 209,202
+        L 211,182 L 204,180
+        L 229,158 L 262,160 L 250,173
+        L 253,182 L 312,158 L 318,176 L 274,187
+        C 280,204 278,220 272,226
+        L 261,231 L 257,242 L 255,256
+        L 279,276 C 283,281 282,288 278,298
+        L 264,338 L 245,338 L 261,290
+        L 243,278 L 235,338 Z" fill="#0B1F3A" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round" />
+
+      <path d="M 250,192 C 254,190 258,192 260,198 C 261,204 257,208 252,208 L 248,204 Z" fill="#FFFFFF" />
+    </g>
+
+    <path d="
+      M 108,358
+      L 116,336 L 154,350
+      L 132,262 L 194,326
+      C 214,320 232,318 250,318
+      C 268,318 286,320 306,326
+      L 368,262 L 346,350
+      L 384,336 L 392,358
+      C 356,396 306,412 250,412
+      C 194,412 144,396 108,358 Z" fill="#0B1F3A" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round" />
+
+    <g clip-path="url(#crown-clip)">
+      <rect x="100" y="255" width="300" height="165" fill="#FFFFFF" />
+      <!-- Collegiate Crimson (#DC2626) -->
+      <g fill="#DC2626">
+        <rect x="100" y="264" width="300" height="10" />
+        <rect x="100" y="284" width="300" height="10" />
+        <rect x="100" y="304" width="300" height="10" />
+        <rect x="100" y="324" width="300" height="10" />
+        <rect x="100" y="344" width="300" height="10" />
+        <rect x="100" y="364" width="300" height="10" />
+        <rect x="100" y="384" width="300" height="10" />
+        <rect x="100" y="402" width="300" height="10" />
+      </g>
+
+      <!-- Deep Liberty Blue Canton (#005BBF) -->
+      <rect x="100" y="255" width="144" height="124" fill="#005BBF" />
+
+      <g id="us-stars">
+        <use href="#sm-star" x="150" y="294" />
+        <use href="#sm-star" x="163" y="312" />
+        <use href="#sm-star" x="176" y="326" />
+        <use href="#sm-star" x="196" y="336" />
+        <use href="#sm-star" x="218" y="332" />
+        <use href="#sm-star" x="234" y="330" />
+        <use href="#sm-star" x="180" y="348" />
+        <use href="#sm-star" x="204" y="350" />
+        <use href="#sm-star" x="228" y="346" />
+        <use href="#sm-star" x="148" y="358" />
+        <use href="#sm-star" x="172" y="368" />
+        <use href="#sm-star" x="196" y="368" />
+        <use href="#sm-star" x="222" y="364" />
+        <use href="#sm-star" x="132" y="348" />
+      </g>
+
+      <g fill="#0B1F3A">
+        <path d="M 150,368 C 154,354 166,356 164,370 L 160,382 L 146,378 Z" />
+        <path d="M 176,358 C 180,344 192,346 190,360 L 186,374 L 172,370 Z" />
+        <path d="M 206,352 C 209,338 221,339 220,353 L 217,368 L 203,366 Z" />
+        <path d="M 237,350 C 239,336 251,336 252,350 L 251,366 L 236,366 Z" />
+        <path d="M 268,352 C 270,338 282,339 283,353 L 281,368 L 267,367 Z" />
+        <path d="M 298,358 C 301,344 313,346 312,360 L 308,374 L 294,371 Z" />
+        <path d="M 326,368 C 330,354 342,357 340,371 L 335,383 L 321,379 Z" />
+      </g>
+
+      <path d="
+        M 108,358 L 116,336 L 154,350 L 132,262 L 194,326
+        C 214,320 232,318 250,318 C 268,318 286,320 306,326
+        L 368,262 L 346,350 L 384,336 L 392,358" fill="none" stroke="#0B1F3A" stroke-width="5" stroke-linejoin="round" />
+    </g>
+  </g>
+</svg>

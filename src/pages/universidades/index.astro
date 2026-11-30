@@ -1,4 +1,4 @@
----
+﻿---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import FilterSidebar from "../../components/directory/FilterSidebar.astro";
 import UniversityCard from "../../components/directory/UniversityCard.astro";
@@ -44,16 +44,16 @@ try {
 }
 
 const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
-const pageTitle = "Diretório de Universidades nos EUA | NicheEdu Brasil";
+const pageTitle = "Diretório de Universidades nos EUA | MiranteUSA";
 const pageDescription =
   "Filtre universidades americanas por estado, anuidade em USD e BRL, taxa de aceitação, Duolingo, isenção de inglês e bolsas para brasileiros.";
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription}>
+<BaseLayout title={pageTitle} description={pageDescription} fxRate={fxResult.rate}>
   <section class="directory-hero">
     <div class="container directory-hero-inner">
       <div>
-        <span class="pill">Dados oficiais US IPEDS + Guia Brasil</span>
+        <span class="pill">Dados oficiais dos EUA + Guia Brasil</span>
         <h1 class="directory-title">Universidades nos Estados Unidos</h1>
         <p class="directory-subtitle">
           Compare custos reais em dólar e real (câmbio de referência: US$ 1 = R$ {formattedRate}),
@@ -193,6 +193,10 @@ const pageDescription =
 </BaseLayout>
 
 <script>
+  import "number-flow";
+  import type NumberFlowElement from "number-flow";
+  import type { Format as NumberFlowFormat } from "number-flow";
+  import { continuous } from "number-flow/plugins";
   import {
     clearDirectoryFilterControls,
     formatNetPriceEstimateSubtext,
@@ -304,22 +308,84 @@ const pageDescription =
     return "Não informado";
   }
 
+  function updateRangeFill(slider: HTMLInputElement | null, min: number, max: number) {
+    if (!slider) return;
+    const val = Number(slider.value);
+    const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    slider.style.background = `linear-gradient(to right, #0071E3 ${pct}%, #E2E8F0 ${pct}%)`;
+  }
+
+  function ensureFlowNode(
+    parent: HTMLElement,
+    selector: string,
+    opts: {
+      locales: string;
+      format: NumberFlowFormat;
+      prefix?: string;
+      suffix?: string;
+    }
+  ): NumberFlowElement {
+    let el = parent.querySelector<NumberFlowElement>(selector);
+    if (!el) {
+      el = document.createElement("number-flow") as NumberFlowElement;
+      el.dataset.flowKey = selector;
+      el.locales = opts.locales;
+      el.format = opts.format;
+      if (opts.prefix) el.numberPrefix = opts.prefix;
+      if (opts.suffix) el.numberSuffix = opts.suffix;
+      el.plugins = [continuous];
+      el.transformTiming = { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+      el.spinTiming = { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
+      el.className = "font-mono font-bold tabular-nums text-[#0B1F3A]";
+    }
+    return el;
+  }
+
   function updateTuitionHint() {
+    updateRangeFill(tuitionSlider, 5000, 80000);
     if (!tuitionHint || !tuitionUsdInput) return;
     const usdVal = Number(tuitionUsdInput.value);
     if (tuitionUsdInput.value.trim() !== "" && Number.isFinite(usdVal) && usdVal >= 0) {
-      const brlVal = Math.round(usdVal * fxRate * 100) / 100;
-      tuitionHint.textContent = `Até ${formatUsd(usdVal)} (≈ ${formatBrl(brlVal)}/ano)`;
+      const brlVal = Math.round(usdVal * fxRate);
+      let usdFlow = tuitionHint.querySelector<NumberFlowElement>('[data-flow-key="tuition-usd"]');
+      let brlFlow = tuitionHint.querySelector<NumberFlowElement>('[data-flow-key="tuition-brl"]');
+      if (!usdFlow || !brlFlow) {
+        usdFlow = ensureFlowNode(tuitionHint, "tuition-usd", {
+          locales: "en-US",
+          format: { style: "currency", currency: "USD", maximumFractionDigits: 0 },
+        });
+        usdFlow.dataset.flowKey = "tuition-usd";
+        brlFlow = ensureFlowNode(tuitionHint, "tuition-brl", {
+          locales: "pt-BR",
+          format: { style: "currency", currency: "BRL", maximumFractionDigits: 0 },
+          suffix: "/ano",
+        });
+        brlFlow.dataset.flowKey = "tuition-brl";
+        tuitionHint.replaceChildren("Até ", usdFlow, " (≈ ", brlFlow, ")");
+      }
+      usdFlow.update(Math.round(usdVal));
+      brlFlow.update(brlVal);
     } else {
       tuitionHint.textContent = "Qualquer valor de anuidade";
     }
   }
 
   function updateAcceptanceHint() {
+    updateRangeFill(acceptanceSlider, 5, 100);
     if (!acceptanceHint || !acceptanceInput) return;
     const val = Number(acceptanceInput.value);
     if (acceptanceInput.value.trim() !== "" && Number.isFinite(val) && val >= 1 && val <= 100) {
-      acceptanceHint.textContent = `Até ${val}% de aceitação`;
+      let accFlow = acceptanceHint.querySelector<NumberFlowElement>('[data-flow-key="acc-rate"]');
+      if (!accFlow) {
+        accFlow = ensureFlowNode(acceptanceHint, "acc-rate", {
+          locales: "pt-BR",
+          format: { maximumFractionDigits: 0 },
+          suffix: "%",
+        });
+        accFlow.dataset.flowKey = "acc-rate";
+        acceptanceHint.replaceChildren("Até ", accFlow, " de aceitação");
+      }
+      accFlow.update(Math.round(val));
     } else {
       acceptanceHint.textContent = "Qualquer seletividade";
     }
@@ -405,7 +471,7 @@ const pageDescription =
     gradeBadge.className = "grade-badge univ-grade";
     gradeBadge.dataset.tier = gradeToTier(inst.overall_grade);
     gradeBadge.setAttribute("aria-label", `Nota geral ${gradeDisplay}`);
-    gradeBadge.title = "Nota Geral NicheEdu (A+ a D-)";
+    gradeBadge.title = "Nota Geral MiranteUSA (A+ a D-)";
     gradeBadge.textContent = gradeDisplay;
 
     const titleBlock = document.createElement("div");
@@ -459,7 +525,7 @@ const pageDescription =
         : "Não informado";
     const acceptSub = inst.sat_75th_total
       ? `SAT 75º perc.: ${inst.sat_75th_total}`
-      : "Dados de seleção IPEDS";
+      : "Dados oficiais de seleção";
     const netBrl =
       inst.avg_net_price_usd !== null
         ? formatNetPriceEstimateSubtext(
@@ -518,6 +584,8 @@ const pageDescription =
     compareBtn.dataset.city = inst.city;
     compareBtn.dataset.state = inst.state_abbr;
     compareBtn.dataset.grade = inst.overall_grade ?? "";
+    compareBtn.dataset.tuitionUsd =
+      inst.out_of_state_tuition_usd !== null ? String(inst.out_of_state_tuition_usd) : "";
     compareBtn.setAttribute("aria-pressed", "false");
     compareBtn.textContent = "+ Comparar";
 
@@ -812,6 +880,9 @@ const pageDescription =
     };
     window.addEventListener("niche:results-updated", animateCards);
   });
+
+  updateRangeFill(tuitionSlider, 5000, 80000);
+  updateRangeFill(acceptanceSlider, 5, 100);
 </script>
 
 <style>
@@ -836,9 +907,9 @@ const pageDescription =
   .directory-title {
     margin: var(--space-3) 0 var(--space-2) 0;
     font-size: var(--text-3xl);
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    font-weight: 800;
+    line-height: 1.12;
+    letter-spacing: -0.018em;
+    font-weight: 700;
   }
 
   .directory-subtitle {

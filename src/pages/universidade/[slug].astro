@@ -1,4 +1,4 @@
----
+﻿---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ReportCardHeader from "../../components/profile/ReportCardHeader.astro";
 import NicheGradesGrid from "../../components/profile/NicheGradesGrid.astro";
@@ -59,17 +59,17 @@ const jsonLd =
 const serializedJsonLd = jsonLd ? serializeJsonLd(jsonLd) : null;
 
 const pageTitle = institution
-  ? `${institution.inst_name} (${institution.city}, ${institution.state_abbr}) — Custos em BRL e Admissão | NicheEdu Brasil`
+  ? `${institution.inst_name} (${institution.city}, ${institution.state_abbr}) — Custos em BRL e Admissão | MiranteUSA`
   : serviceError
-    ? "Catálogo Indisponível | NicheEdu Brasil"
-    : "Universidade não encontrada | NicheEdu Brasil";
+    ? "Catálogo Indisponível | MiranteUSA"
+    : "Universidade não encontrada | MiranteUSA";
 
 const pageDescription = institution
   ? `Veja nota geral (${institution.overall_grade ?? "N/D"}), anuidade em USD e BRL, taxa de aceitação e requisitos para brasileiros na ${institution.inst_name}.`
-  : "Explore universidades americanas com dados reais do IPEDS e conversão em BRL no NicheEdu Brasil.";
+  : "Explore universidades americanas com dados oficiais dos EUA e conversão em BRL no MiranteUSA.";
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl}>
+<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl} fxRate={fxResult?.rate}>
   {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
   {serializedJsonLd && (
     <script
@@ -126,7 +126,7 @@ const pageDescription = institution
             <div class="section-heading-row">
               <div>
                 <h2 id="majors-heading" class="section-title">
-                  Principais Cursos Oferecidos (IPEDS)
+                  Principais Cursos Oferecidos
                 </h2>
                 <p class="section-subtitle">
                   Áreas com maior volume de diplomas concluídos na instituição.

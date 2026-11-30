@@ -12,7 +12,7 @@ export function BentoGrid({
   return (
     <div
       className={cn(
-        "grid grid-cols-1 md:grid-cols-4 auto-rows-[minmax(190px,auto)] grid-flow-dense gap-4",
+        "grid grid-cols-1 md:grid-cols-4 auto-rows-[minmax(196px,auto)] grid-flow-dense gap-4",
         className
       )}
     >
@@ -45,21 +45,21 @@ export function BentoGridItem({
         className="flex h-full flex-col justify-between p-6 focus-visible:outline-none"
       >
         {header && (
-          <div className="mb-4 overflow-hidden rounded-[12px] border border-[#e0ded8]/80 bg-[#f8f7f4]">
+          <div className="mb-4 overflow-hidden rounded-[14px] border border-[#0B1F3A]/[0.07] bg-[#F5F5F7]">
             {header}
           </div>
         )}
         <div className="mt-auto flex flex-col gap-2">
           {icon && (
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#e8f5ec] text-[#177333]">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#EFF6FF] text-[#1D4ED8]">
               {icon}
             </div>
           )}
-          <h3 className="font-[var(--font-display)] text-lg font-bold tracking-tight text-[#1f2428] group-hover:text-[#177333] transition-colors duration-150">
+          <h3 className="font-display text-[19px] font-semibold tracking-[-0.012em] leading-snug text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors duration-150">
             {title}
           </h3>
-          <p className="text-sm leading-relaxed text-[#4f5962]">{description}</p>
-          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#177333]">
+          <p className="text-sm leading-relaxed text-[#475569]">{description}</p>
+          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#0071E3]">
             {ctaLabel}
             <span
               aria-hidden="true"

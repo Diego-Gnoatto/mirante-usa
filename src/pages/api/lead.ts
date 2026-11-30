@@ -185,7 +185,7 @@ export async function handleLeadPost(
 
     const advisorMessage =
       matchResult.mode === "advisor_routing"
-        ? "Recebemos seus dados com sucesso! Como os dados federais do IPEDS cobrem apenas cursos de graduação, um orientador especializado entrará em contato pelo WhatsApp com opções de pós-graduação ou inglês intensivo adequadas ao seu perfil."
+        ? "Recebemos seus dados com sucesso! Como nossa base quantitativa cobre apenas cursos de graduação, um orientador especializado entrará em contato pelo WhatsApp com opções de pós-graduação ou inglês intensivo adequadas ao seu perfil."
         : "Relatório completo desbloqueado com sucesso!";
 
     return jsonResponse(
