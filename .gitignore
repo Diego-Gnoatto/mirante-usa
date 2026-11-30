@@ -6,3 +6,4 @@ dist/
 .astro/
 .worktrees/
 .superpowers/
+.vercel
