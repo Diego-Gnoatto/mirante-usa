@@ -1,13 +1,26 @@
 import * as React from "react";
 import gsap from "gsap";
-import gsapFlip from "gsap/Flip";
-const { Flip } = gsapFlip;
+import * as gsapFlipModule from "gsap/Flip";
 import { MapPin, ArrowRight, Plus, Check } from "@phosphor-icons/react";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { GradeBadge, Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-gsap.registerPlugin(Flip);
+type FlipPlugin = typeof import("gsap/Flip").Flip;
+const FlipMod = gsapFlipModule as unknown as {
+  Flip?: FlipPlugin;
+  default?: FlipPlugin | { Flip?: FlipPlugin };
+};
+const Flip: FlipPlugin | undefined =
+  typeof FlipMod.Flip === "function"
+    ? FlipMod.Flip
+    : typeof FlipMod.default === "function"
+      ? FlipMod.default
+      : FlipMod.default?.Flip;
+
+if (Flip) {
+  gsap.registerPlugin(Flip);
+}
 
 export interface FlipInstitutionItem {
   unitid: number;
@@ -63,7 +76,7 @@ export function InteractiveFlipDirectory({
   const [comparedIds, setComparedIds] = React.useState<number[]>([]);
   const [liveFxRate, setLiveFxRate] = React.useState(initialFxRate);
   const gridRef = React.useRef<HTMLDivElement>(null);
-  const flipStateRef = React.useRef<Flip.FlipState | null>(null);
+  const flipStateRef = React.useRef<ReturnType<FlipPlugin["getState"]> | null>(null);
 
   React.useEffect(() => {
     const syncCompare = () => {
@@ -116,14 +129,14 @@ export function InteractiveFlipDirectory({
 
   const handleTabChange = (next: FilterKey) => {
     if (next === activeFilter) return;
-    if (gridRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (Flip && gridRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       flipStateRef.current = Flip.getState(gridRef.current.querySelectorAll("[data-flip-card]"));
     }
     setActiveFilter(next);
   };
 
   React.useLayoutEffect(() => {
-    if (!flipStateRef.current || !gridRef.current) return;
+    if (!Flip || !flipStateRef.current || !gridRef.current) return;
     const state = flipStateRef.current;
     flipStateRef.current = null;
     Flip.from(state, {

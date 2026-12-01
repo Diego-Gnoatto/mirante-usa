@@ -61,8 +61,8 @@ const activeMeta = Object.fromEntries(
 
 const pageTitle =
   institutions.length >= 2
-    ? `Comparação: ${institutions.map((i) => i.instName).join(" vs ")} | NicheEdu Brasil`
-    : "Comparar Universidades nos EUA | NicheEdu Brasil";
+    ? `Comparação: ${institutions.map((i) => i.instName).join(" vs ")} | MiranteUSA`
+    : "Comparar Universidades nos EUA | MiranteUSA";
 
 const pageDescription =
   "Compare de 2 a 4 universidades americanas lado a lado: notas, anuidade em USD e BRL, custo líquido estimado para visto F-1, SAT/ACT, TOEFL/Duolingo, WES e ENEM.";
@@ -751,9 +751,10 @@ const pageDescription =
 
   .compare-matrix {
     width: 100%;
+    table-layout: fixed;
     border-collapse: separate;
     border-spacing: 0;
-    min-width: 680px;
+    min-width: 880px;
     font-size: var(--text-sm);
   }
 
@@ -771,26 +772,26 @@ const pageDescription =
     border-right: 0;
   }
 
+  .compare-matrix thead tr {
+    height: 1px;
+  }
+
   .compare-matrix thead th {
     position: sticky;
     top: 0;
     z-index: 15;
     background: var(--color-surface);
     border-bottom: 2px solid var(--color-border-strong);
+    height: 100%;
   }
 
   .compare-matrix thead th.sticky-col {
-    z-index: 20;
     background: var(--color-surface-muted);
   }
 
   .sticky-col {
-    position: sticky;
-    left: 0;
-    z-index: 10;
     background: var(--color-surface);
-    width: 220px;
-    min-width: 185px;
+    width: 210px;
     font-weight: 600;
     color: var(--color-ink);
   }
@@ -810,7 +811,10 @@ const pageDescription =
   .inst-col-head {
     display: flex;
     flex-direction: column;
+    justify-content: space-between;
     gap: var(--space-3);
+    height: 100%;
+    min-height: 104px;
   }
 
   .inst-col-title-row {

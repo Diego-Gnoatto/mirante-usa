@@ -146,7 +146,114 @@ const isCalc = pathname.startsWith("/calculadora");
             Calcular Chances
           </a>
         </nav>
+
+        <div class="mobile-header-actions">
+          <span
+            class="fx-live-pill mobile-fx-pill"
+            data-fx-live-pill
+            title={`Cotação comercial USD/BRL (${fxSourceLabel}) atualizada automaticamente`}
+          >
+            <span class="fx-pulse-dot" aria-hidden="true"></span>
+            <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
+          </span>
+
+          <button
+            type="button"
+            id="mobile-menu-toggle"
+            class="mobile-menu-btn"
+            aria-expanded="false"
+            aria-controls="mobile-nav-drawer"
+            aria-label="Abrir menu de navegação"
+          >
+            <svg
+              class="mobile-menu-icon-open"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+            <svg
+              class="mobile-menu-icon-close"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <line x1="6" y1="6" x2="18" y2="18" />
+              <line x1="18" y1="6" x2="6" y2="18" />
+            </svg>
+          </button>
+        </div>
       </div>
+
+      <div id="mobile-nav-backdrop" class="mobile-nav-backdrop" hidden></div>
+      <nav
+        id="mobile-nav-drawer"
+        class="mobile-nav-drawer"
+        aria-label="Menu móvel"
+        hidden
+      >
+        <div class="container mobile-nav-inner">
+          <div class="mobile-nav-links">
+            <a
+              href={isHome ? "#simulador" : "/calculadora"}
+              data-scroll-to={isHome ? "#simulador" : undefined}
+              class="mobile-nav-link"
+              aria-current={isCalc ? "page" : undefined}
+            >
+              Simulador
+            </a>
+            <a
+              href="/universidades"
+              class="mobile-nav-link"
+              aria-current={isUniv ? "page" : undefined}
+            >
+              Universidades
+            </a>
+            <a
+              href="/rankings/melhores-universidades-eua"
+              class="mobile-nav-link"
+              aria-current={isRankings ? "page" : undefined}
+            >
+              Rankings
+            </a>
+            <a
+              href="/comparar"
+              class="mobile-nav-link"
+              aria-current={isCompare ? "page" : undefined}
+            >
+              Comparar
+            </a>
+          </div>
+
+          <div class="mobile-nav-footer">
+            <span
+              class="fx-live-pill mobile-drawer-fx"
+              data-fx-live-pill
+              title={`Cotação comercial USD/BRL (${fxSourceLabel}) atualizada automaticamente`}
+            >
+              <span class="fx-pulse-dot" aria-hidden="true"></span>
+              <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
+            </span>
+
+            <a href="/calculadora" class="btn btn-primary mobile-drawer-cta">
+              Calcular Chances
+            </a>
+          </div>
+        </div>
+      </nav>
     </header>
 
     <main id="main-content" class="overflow-x-hidden w-full max-w-full">
@@ -259,6 +366,64 @@ const isCalc = pathname.startsWith("/calculadora");
       }
 
       refreshLiveFx();
+
+      // Accessible Apple-style frosted mobile sheet controller
+      const mobileToggle = document.getElementById("mobile-menu-toggle") as HTMLButtonElement | null;
+      const mobileDrawer = document.getElementById("mobile-nav-drawer") as HTMLElement | null;
+      const mobileBackdrop = document.getElementById("mobile-nav-backdrop") as HTMLElement | null;
+
+      if (mobileToggle && mobileDrawer && mobileBackdrop) {
+        let isMenuOpen = false;
+        let closeTimer: number | undefined;
+
+        const setMenuOpen = (open: boolean) => {
+          if (open === isMenuOpen) return;
+          isMenuOpen = open;
+          window.clearTimeout(closeTimer);
+          mobileToggle.setAttribute("aria-expanded", open ? "true" : "false");
+          mobileToggle.setAttribute(
+            "aria-label",
+            open ? "Fechar menu de navegação" : "Abrir menu de navegação"
+          );
+
+          if (open) {
+            mobileDrawer.hidden = false;
+            mobileBackdrop.hidden = false;
+            requestAnimationFrame(() => {
+              mobileDrawer.classList.add("is-open");
+              mobileBackdrop.classList.add("is-open");
+            });
+            document.body.style.overflow = "hidden";
+          } else {
+            mobileDrawer.classList.remove("is-open");
+            mobileBackdrop.classList.remove("is-open");
+            document.body.style.overflow = "";
+            closeTimer = window.setTimeout(() => {
+              if (!isMenuOpen) {
+                mobileDrawer.hidden = true;
+                mobileBackdrop.hidden = true;
+              }
+            }, reduceMotion ? 0 : 240);
+          }
+        };
+
+        mobileToggle.addEventListener("click", () => setMenuOpen(!isMenuOpen));
+        mobileBackdrop.addEventListener("click", () => setMenuOpen(false));
+        mobileDrawer.querySelectorAll("a").forEach((link) => {
+          link.addEventListener("click", () => setMenuOpen(false));
+        });
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && isMenuOpen) {
+            setMenuOpen(false);
+            mobileToggle.focus();
+          }
+        });
+        window.addEventListener("resize", () => {
+          if (window.innerWidth >= 1400 && isMenuOpen) {
+            setMenuOpen(false);
+          }
+        });
+      }
     </script>
   </body>
 </html>

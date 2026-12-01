@@ -29,7 +29,7 @@ const controlText = controlLabelPt(institution.inst_control, false);
       class="grade-badge report-hero-grade"
       data-tier={tier}
       aria-label={`Nota geral ${gradeDisplay}`}
-      title="Nota Geral NicheEdu (A+ a D-)"
+      title="Nota Geral MiranteUSA (A+ a D-)"
     >
       <span class="grade-letter">{gradeDisplay}</span>
       <span class="grade-caption">Nota Geral</span>
@@ -40,7 +40,7 @@ const controlText = controlLabelPt(institution.inst_control, false);
         <span class="pill">{institution.city}, {institution.state_abbr}</span>
         <span class="pill">{controlText}</span>
         {institution.academic_year && (
-          <span class="pill">Dados IPEDS {institution.academic_year}</span>
+          <span class="pill">Dados Oficiais {institution.academic_year}</span>
         )}
         {institution.is_curated_mvp && (
           <span class="pill pill-brand">Guia Brasil Verificado</span>

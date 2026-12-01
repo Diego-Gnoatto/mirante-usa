@@ -158,7 +158,7 @@ export function AdmissionRadarChart({
   ], [gpaUs, budgetBrl, englishLevel, matchResult, fxRate]);
 
   return (
-    <ChartContainer config={chartConfig} className="mx-auto h-[200px] w-full max-w-[280px]">
+    <ChartContainer config={chartConfig} className="mx-auto h-[210px] w-full max-w-[280px]">
       <RadarChart data={data} margin={{ top: 10, right: 20, bottom: 10, left: 20 }}>
         <ChartTooltip
           cursor={false}

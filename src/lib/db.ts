@@ -69,6 +69,8 @@ export interface InstitutionFull extends InstitutionRow {
   scholarship_notes_pt: string | null;
   application_deadline_fall: string | Date | null;
   curator_notes_pt: string | null;
+  graduation_rate_6yr?: number | null;
+  median_earnings_10yr_usd?: number | null;
 }
 
 export interface StudentLeadRow {

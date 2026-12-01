@@ -163,38 +163,6 @@ const pageDescription = institution
   <CompareDrawer slot="floating" />
 </BaseLayout>
 
-<script>
-  import gsap from "gsap";
-  import { ScrollTrigger } from "gsap/ScrollTrigger";
-
-  gsap.registerPlugin(ScrollTrigger);
-
-  if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    gsap.from(".report-hero", {
-      y: 16,
-      opacity: 0,
-      duration: 0.55,
-      ease: "power3.out",
-      clearProps: "transform",
-    });
-
-    document.querySelectorAll<HTMLElement>(".profile-section").forEach((section) => {
-      gsap.from(section, {
-        y: 18,
-        opacity: 0,
-        duration: 0.5,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: {
-          trigger: section,
-          start: "top 88%",
-          once: true,
-        },
-      });
-    });
-  }
-</script>
-
 <style>
   .profile-page {
     padding-block: var(--space-6) var(--space-12);

@@ -395,7 +395,7 @@ export function HomeLiveSimulator({
 
               {topThree.length === 0 ? (
                 <div className="rounded-[14px] bg-[#F5F5F7] p-5 text-xs text-[#475569]">
-                  Conecte o catálogo PostgreSQL para visualizar os matches calculados ao vivo.
+                  Carregando o catálogo oficial de universidades para calcular seus matches.
                 </div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">

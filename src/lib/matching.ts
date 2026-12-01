@@ -55,6 +55,7 @@ export interface UniversityMatchResult {
   estNetUsd: number | null;
   estNetBrl: number | null;
   budgetFit: BudgetFit;
+  financialStretch: boolean;
   englishFit: EnglishFit;
   englishNote: string;
   duolingo_accepted: boolean;
@@ -181,7 +182,8 @@ function parseIntlAidEstimates(value: unknown): IntlAidEstimatesUsd | null {
 }
 
 /**
- * Converts a 0–10 Brazilian GPA scale into the 0.00–4.00 US GPA scale,
+ * Converts a 0–10 Brazilian GPA scale into the 0.00–4.00 US GPA scale using
+ * a calibrated 50/50 blend of linear scaling and a WES-aligned piecewise curve,
  * rounded to 2 decimal places. Rejects NaN and out-of-range values.
  */
 export function convertBrazilGpaToUs(gpaBrazil: number): number {
@@ -195,7 +197,20 @@ export function convertBrazilGpaToUs(gpaBrazil: number): number {
       "A média escolar brasileira deve ser um número válido entre 0 e 10."
     );
   }
-  return Math.round(((gpaBrazil / 10) * 4) * 100) / 100;
+  const linear = (gpaBrazil / 10) * 4;
+  let wes: number;
+  if (gpaBrazil >= 9.0) {
+    wes = 4.0;
+  } else if (gpaBrazil >= 8.0) {
+    wes = 3.5 + (gpaBrazil - 8.0) * 0.5;
+  } else if (gpaBrazil >= 7.0) {
+    wes = 3.0 + (gpaBrazil - 7.0) * 0.5;
+  } else if (gpaBrazil >= 6.0) {
+    wes = 2.3 + (gpaBrazil - 6.0) * 0.7;
+  } else {
+    wes = (gpaBrazil / 6.0) * 2.3;
+  }
+  return Math.round(((linear + wes) / 2 + Number.EPSILON) * 100) / 100;
 }
 
 /**
@@ -332,6 +347,23 @@ function classifyBudgetFit(
   return "above_budget";
 }
 
+/**
+ * Demotes academic tiers when estimated F-1 net cost stretches or exceeds
+ * the student's annual budget so unaffordable schools never appear as Safety.
+ */
+function applyFinancialTierGate(
+  academicTier: AdmissionTier,
+  budgetFit: BudgetFit
+): AdmissionTier {
+  if (budgetFit === "above_budget") {
+    return "Reach";
+  }
+  if (budgetFit === "stretch_budget") {
+    return academicTier === "Safety" ? "Target" : "Reach";
+  }
+  return academicTier;
+}
+
 function budgetRank(fit: BudgetFit): number {
   switch (fit) {
     case "within_budget":
@@ -420,11 +452,15 @@ export function computeUniversityMatches(
 
   const evaluated: Array<{ item: UniversityMatchResult; numericScore: number }> =
     candidates.map((candidate) => {
-      const { tier, admissionScore } = classifyAdmissionTier(gpaUs, candidate);
+      const { tier: academicTier, admissionScore } = classifyAdmissionTier(
+        gpaUs,
+        candidate
+      );
       const estNetUsd = resolveEstimatedNetUsd(candidate);
       const estNetBrl =
         estNetUsd !== null ? Math.round(usdToBrl(estNetUsd, safeRate)) : null;
       const budgetFit = classifyBudgetFit(estNetBrl, safeBudgetBrl);
+      const tier = applyFinancialTierGate(academicTier, budgetFit);
       const english = evaluateEnglishFit(input.english_level, candidate);
 
       return {
@@ -442,6 +478,7 @@ export function computeUniversityMatches(
           estNetUsd,
           estNetBrl,
           budgetFit,
+          financialStretch: budgetFit === "stretch_budget",
           englishFit: english.fit,
           englishNote: english.note,
           duolingo_accepted: Boolean(candidate.duolingo_accepted),

@@ -61,9 +61,12 @@ const SAMPLE_CANDIDATES: MatchCandidate[] = [
 ];
 
 describe("GPA conversion, Safety/Target/Reach matching, and lead validation (Review Focus #3)", () => {
-  test("converts valid 0-10 Brazil GPA to 4.0 US scale and rejects out-of-range", () => {
+  test("converts valid 0-10 Brazil GPA to blended WES+Linear 4.0 US scale and rejects out-of-range", () => {
     expect(convertBrazilGpaToUs(10)).toBe(4);
-    expect(convertBrazilGpaToUs(8.5)).toBe(3.4);
+    expect(convertBrazilGpaToUs(9)).toBe(3.8);
+    expect(convertBrazilGpaToUs(8.8)).toBe(3.71);
+    expect(convertBrazilGpaToUs(8.5)).toBe(3.58);
+    expect(convertBrazilGpaToUs(7)).toBe(2.9);
     expect(convertBrazilGpaToUs(0)).toBe(0);
     expect(() => convertBrazilGpaToUs(10.5)).toThrow();
     expect(() => convertBrazilGpaToUs(-1)).toThrow();
@@ -82,7 +85,7 @@ describe("GPA conversion, Safety/Target/Reach matching, and lead validation (Rev
       5.5
     );
     expect(undergrad.mode).toBe("undergrad_matches");
-    expect(undergrad.gpaUs).toBe(3.4);
+    expect(undergrad.gpaUs).toBe(3.58);
     expect(undergrad.matches).toHaveLength(2);
     expect(undergrad.matches[0]?.tier).toBe("Safety");
     expect(undergrad.matches[1]?.tier).toBe("Reach");
@@ -135,6 +138,55 @@ describe("GPA conversion, Safety/Target/Reach matching, and lead validation (Rev
     expect(result.summary.safetyCount).toBe(1);
     expect(result.summary.targetCount).toBe(1);
     expect(result.summary.reachCount).toBe(1);
+  });
+
+  test("financial-gates Safety universities when estNet exceeds F-1 budget", () => {
+    const gated = computeUniversityMatches(
+      {
+        target_degree: "undergrad",
+        gpa_brazil: 9.0,
+        english_level: "advanced",
+        annual_budget_brl: 160000, // ~29,091 USD at 5.5
+      },
+      [
+        {
+          unitid: 101,
+          slug: "stretch-safe-u",
+          inst_name: "Stretch Safe U",
+          state_abbr: "FL",
+          acceptance_rate: 85,
+          recommended_gpa_us: 2.5,
+          est_net_usd: 32000, // stretch_budget (~176k BRL)
+          duolingo_accepted: true,
+          english_waiver_available: false,
+          overall_grade: "B",
+        },
+        {
+          unitid: 102,
+          slug: "overbudget-safe-u",
+          inst_name: "Overbudget Safe U",
+          state_abbr: "CA",
+          acceptance_rate: 85,
+          recommended_gpa_us: 2.5,
+          est_net_usd: 65000, // above_budget (~357.5k BRL)
+          duolingo_accepted: true,
+          english_waiver_available: false,
+          overall_grade: "B",
+        },
+      ],
+      5.5
+    );
+
+    const stretchMatch = gated.matches.find((m) => m.unitid === 101);
+    const overMatch = gated.matches.find((m) => m.unitid === 102);
+
+    expect(stretchMatch?.budgetFit).toBe("stretch_budget");
+    expect(stretchMatch?.financialStretch).toBe(true);
+    expect(stretchMatch?.tier).toBe("Target"); // Demoted from Safety -> Target due to stretch budget
+
+    expect(overMatch?.budgetFit).toBe("above_budget");
+    expect(overMatch?.tier).toBe("Reach"); // Demoted from Safety -> Reach due to over budget
+    expect(gated.summary.safetyCount).toBe(0);
   });
 
   test("Zod schema rejects invalid email or empty WhatsApp", () => {
@@ -200,7 +252,7 @@ describe("POST /api/lead handler (Phase 1 isolated student_leads capture)", () =
     expect(insertedRecord).toBeDefined();
     expect(insertedRecord?.espocrm_lead_id).toBeNull();
     expect(insertedRecord?.gpa_brazil).toBe(8.5);
-    expect(insertedRecord?.gpa_us_converted).toBe(3.4);
+    expect(insertedRecord?.gpa_us_converted).toBe(3.58);
     expect(insertedRecord?.utm_params).toEqual({ utm_source: "google", utm_campaign: "calc" });
     expect(insertedRecord?.matched_unitids.length).toBe(3);
   });
