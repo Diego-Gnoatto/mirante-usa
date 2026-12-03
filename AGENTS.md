@@ -1,6 +1,6 @@
 # AGENTS.md — Niche-Style US Higher-Ed Discovery Platform (Brazil MVP)
 
-This repository (`niche-edu`) is a strictly isolated workspace inside `H:\niche agency`.
+This repository (`niche-edu`) is a strictly isolated workspace inside `H:\miranteusa`.
 
 ## Project Overview
 
