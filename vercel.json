@@ -1,0 +1,15 @@
+{
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.miranteusa.com.br"
+        }
+      ],
+      "destination": "https://miranteusa.com.br/:path*",
+      "permanent": true
+    }
+  ]
+}
