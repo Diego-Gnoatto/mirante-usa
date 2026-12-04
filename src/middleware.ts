@@ -3,7 +3,7 @@ import { getCanonicalRedirectUrl } from "./lib/canonical-host";
 
 const PREVIEW_PIN = "mirantepreview2026";
 const PREVIEW_COOKIE = "mirante_preview_pin";
-const UNLOCK_PATH = "/__preview-unlock";
+const UNLOCK_PATH = "/";
 
 function hasValidPreviewCookie(cookieHeader: string | null): boolean {
   if (!cookieHeader) return false;
