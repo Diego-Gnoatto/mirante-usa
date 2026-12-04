@@ -7,6 +7,9 @@ export default defineConfig({
   site: "https://miranteusa.com.br",
   output: "server",
   adapter: vercel(),
+  security: {
+    checkOrigin: false,
+  },
   integrations: [react()],
   vite: {
     plugins: [tailwindcss()],
