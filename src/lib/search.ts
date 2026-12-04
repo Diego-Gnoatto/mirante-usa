@@ -462,7 +462,8 @@ export async function searchInstitutionsInPostgres(
   sql: postgres.Sql = getDb()
 ): Promise<DirectorySearchFallbackResult> {
   const normalized = normalizeDirectoryParams(params);
-  const qPattern = normalized.q ? escapeSqlLikePattern(normalized.q) : null;
+  const qTerm = normalized.q ?? null;
+  const qPattern = qTerm ? escapeSqlLikePattern(qTerm) : null;
   const state = normalized.state ?? null;
   const control = normalized.control ?? null;
   const maxTuition =
@@ -494,6 +495,9 @@ export async function searchInstitutionsInPostgres(
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR inst_name % ${qTerm}
+          OR city % ${qTerm}
+          OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
@@ -521,6 +525,9 @@ export async function searchInstitutionsInPostgres(
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR inst_name % ${qTerm}
+          OR city % ${qTerm}
+          OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
@@ -546,6 +553,9 @@ export async function searchInstitutionsInPostgres(
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR inst_name % ${qTerm}
+          OR city % ${qTerm}
+          OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
         ))
         AND (${state}::text IS NULL OR state_abbr = ${state})
         AND (${control}::smallint IS NULL OR inst_control = ${control})
@@ -598,6 +608,27 @@ export async function searchInstitutions(
 ): Promise<DirectorySearchResult> {
   const normalized = normalizeDirectoryParams(params);
   const filters = buildMeiliFilterArray(normalized);
+
+  const hasExplicitMeili =
+    Boolean(options?.meiliClient) ||
+    Boolean(options?.meiliHost?.trim()) ||
+    Boolean(process.env.MEILISEARCH_HOST?.trim());
+
+  if (!hasExplicitMeili) {
+    const fallback = options?.sqlFallback
+      ? await options.sqlFallback(normalized)
+      : await searchInstitutionsInPostgres(normalized, options?.sql ?? getDb());
+
+    return {
+      hits: fallback.hits,
+      totalHits: fallback.totalHits,
+      facetDistribution: fallback.facetDistribution,
+      engine: "postgres-fallback",
+      page: normalized.page,
+      limit: normalized.limit,
+      totalPages: Math.max(1, Math.ceil(fallback.totalHits / normalized.limit)),
+    };
+  }
 
   try {
     const client = createMeiliClient(options);
