@@ -8,7 +8,6 @@ import {
   SlidersHorizontal,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
-import { GradeBadge } from "@/components/ui/badge";
 
 gsap.registerPlugin(useGSAP);
 
@@ -211,7 +210,7 @@ export function HeroShowcase({
               </div>
             </div>
 
-            {/* Overlapping Frosted MiranteUSA Rating card (separated mount wrap + interactive card) */}
+            {/* Overlapping Frosted Featured University card (no rating shown until v2 brainstorm) */}
             <div className="hero-floating-wrap mt-4 sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-[310px]">
               <a
                 href={`/universidade/${featuredCard.slug}`}
@@ -219,7 +218,7 @@ export function HeroShowcase({
               >
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-                    MiranteUSA Rating
+                    Universidade em Destaque
                   </span>
                   <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[10.5px] font-bold text-[#DC2626]">
                     {featuredCard.tag}
@@ -227,7 +226,6 @@ export function HeroShowcase({
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <GradeBadge grade={featuredCard.grade} size="md" />
                   <div className="min-w-0">
                     <p className="truncate font-display text-[17px] font-semibold tracking-[-0.01em] text-[#0B1F3A]">
                       {featuredCard.name}

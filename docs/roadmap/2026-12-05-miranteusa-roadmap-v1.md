@@ -78,3 +78,19 @@
 
 ## 3. Demanda Paralela Fora do Escopo MiranteUSA (Alinhada na Call)
 - **Jesus Academy:** página de vendas simples para venda de livro/diário (alinhado que **80%+ do foco** permanece no MiranteUSA como projeto principal).
+
+---
+
+## 4. Checkpoint Atual — Onde Paramos (`05/12/2026`)
+
+### Estado da v1 (`main` · Produção `https://miranteusa.com.br`)
+- **Acesso & Domínio:** Trava de PIN removida; redirect `308` ativo para `http://` e `https://www.miranteusa.com.br` → `https://miranteusa.com.br`.
+- **SEO:** `robots.txt` liberado (`Allow: /`), `/sitemap.xml` dinâmico (59 URLs), tags `<link rel="canonical">`, OpenGraph/Twitter raster e Schema.org (`Organization`, `WebSite`, `CollegeOrUniversity`, `ItemList`, `CollectionPage`, `WebApplication`, `BreadcrumbList`). `/admin` e `/api/*` seguem com `X-Robots-Tag: noindex, nofollow`.
+- **Hero & Marca:** Removidas 100% das referências visíveis a `"Niche"` na UI pública (`HeroShowcase`, SVG e `miranteusa-leads.csv`, com trava anti-regressão em `tests/ui-consistency.test.ts`). No card em destaque da **University of Akron Main Campus** na Hero, **não é exibida nota/rating** por enquanto (`Universidade em Destaque`), aguardando o brainstorm do novo **Mirante Rating**.
+- **Próximo passo imediato na v1:** Acompanhar a reunião de segunda-feira com a Akron, submeter o `sitemap.xml` no Google Search Console e avaliar instalação do PostHog.
+
+### Estado da v2 (`Parking Lot` · Branches de Protótipo)
+- **`feat/v2-features` (`h:\Miranteusa\.worktrees\v2-features`, commit `c710472`):** Schema aditivo `004_v2_enrichment_and_rating_v2.sql` aplicado no banco, sincronização de Scorecard (`51/51`), OpenAlex (`48/51`), Carnegie, STEM OPT por CIP, busca por siglas (`UAkron`), matriz Direct vs. Pathway/ESL, exportação `.ics`, além do deck/vídeo executivo em `docs/presentations/nate-miranteusa-v2/`.
+- **`feat/v2-design-alt` (`h:\Miranteusa\.worktrees\v2-design-alt`, commit `631069c`):** Mesmas features da `feat/v2-features` com sistema visual alternativo **Mirante Editorial Observatory** (`DESIGN_ALT.md`), dark mode, sliders Base UI e sticky `.profile-jump-nav` validados.
+- **Onde paramos no Brainstorm da v2:** Definido com o Nate que o **Rating Público** gratuito usará dados oficiais dos EUA, enquanto um futuro **Mirante Rating** (camada paga) focará em critérios críticos para brasileiros (melhores bolsas, facilidade de entrada/acolhimento), além de integrar **Open Doors Data** e **reviews reais de brasileiros**. Falta retomar o brainstorm para decidir o peso de parcerias/bolsas no índice, estratégia de reviews e ordem de *flip* para produção.
+
