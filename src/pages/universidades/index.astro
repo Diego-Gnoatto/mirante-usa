@@ -5,7 +5,11 @@ import UniversityCard from "../../components/directory/UniversityCard.astro";
 import CompareDrawer from "../../components/directory/CompareDrawer.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
-import { SORT_OPTIONS, US_STATE_NAMES } from "../../lib/directory-ui";
+import {
+  POPULAR_MAJOR_CHIPS,
+  SORT_OPTIONS,
+  US_STATE_NAMES,
+} from "../../lib/directory-ui";
 import {
   parseDirectoryQuery,
   searchInstitutions,
@@ -86,7 +90,7 @@ const pageDescription =
           type="search"
           name="q"
           value={params.q ?? ""}
-          placeholder="Buscar por universidade, cidade, estado (ex: FL) ou curso..."
+          placeholder="Buscar por nome, sigla (MIT, BU, UAkron), cidade, estado (FL) ou curso..."
           class="toolbar-input"
           autocomplete="off"
         />
@@ -104,6 +108,21 @@ const pageDescription =
         </select>
       </div>
     </form>
+
+    <div class="popular-majors-bar" aria-label="Áreas de estudo populares">
+      <span class="popular-majors-label">Cursos em alta:</span>
+      <div class="popular-majors-chips">
+        {POPULAR_MAJOR_CHIPS.map((chip) => (
+          <button
+            type="button"
+            class={`popular-chip ${params.q?.toLowerCase() === chip.query.toLowerCase() ? "is-active" : ""}`}
+            data-quick-major={chip.query}
+          >
+            {chip.label}
+          </button>
+        ))}
+      </div>
+    </div>
 
     <div class="directory-layout">
       <form id="directory-filters-form" method="get" action="/universidades">
@@ -216,6 +235,14 @@ const pageDescription =
     acceptance_rate: number | null;
     sat_75th_total: number | null;
     overall_grade: string | null;
+    overall_grade_v2?: string | null;
+    carnegie_tier?: string | null;
+    intl_student_share?: number | null;
+    median_earnings_10yr_usd?: number | null;
+    has_stem_opt_majors?: boolean;
+    stem_majors_count?: number | null;
+    no_application_fee?: boolean;
+    offers_pathway_program?: boolean;
     duolingo_accepted: boolean;
     english_waiver_available: boolean;
     intl_scholarships_available: boolean;
@@ -418,6 +445,14 @@ const pageDescription =
       if (data.get("duolingo") === "true") params.set("duolingo", "true");
       if (data.get("waiver") === "true") params.set("waiver", "true");
       if (data.get("scholarships") === "true") params.set("scholarships", "true");
+      if (data.get("stemOpt") === "true") params.set("stemOpt", "true");
+      if (data.get("noFee") === "true") params.set("noFee", "true");
+      if (data.get("testOptional") === "true") params.set("testOptional", "true");
+      if (data.get("pathway") === "true") params.set("pathway", "true");
+      const campusSetting = String(data.get("campusSetting") || "").trim();
+      const carnegie = String(data.get("carnegie") || "").trim();
+      if (campusSetting) params.set("campusSetting", campusSetting);
+      if (carnegie) params.set("carnegie", carnegie);
       if (grade) params.set("grade", grade);
     }
 
@@ -466,10 +501,10 @@ const pageDescription =
     const header = document.createElement("div");
     header.className = "univ-card-header";
 
-    const gradeDisplay = inst.overall_grade || "N/D";
+    const gradeDisplay = inst.overall_grade_v2 || inst.overall_grade || "N/D";
     const gradeBadge = document.createElement("div");
     gradeBadge.className = "grade-badge univ-grade";
-    gradeBadge.dataset.tier = gradeToTier(inst.overall_grade);
+    gradeBadge.dataset.tier = gradeToTier(inst.overall_grade_v2 || inst.overall_grade);
     gradeBadge.setAttribute("aria-label", `Nota geral ${gradeDisplay}`);
     gradeBadge.title = "Nota Geral MiranteUSA (A+ a D-)";
     gradeBadge.textContent = gradeDisplay;
@@ -487,11 +522,24 @@ const pageDescription =
     const meta = document.createElement("div");
     meta.className = "univ-meta";
     const loc = document.createElement("span");
+    loc.className = "univ-location";
     loc.textContent = `${inst.city}, ${inst.state_abbr}`;
     const pill = document.createElement("span");
-    pill.className = "pill";
+    pill.className = "univ-type";
     pill.textContent = controlLabel(inst.inst_control);
     meta.append(loc, pill);
+    if (inst.carnegie_tier) {
+      const carnegieSpan = document.createElement("span");
+      carnegieSpan.className = "univ-type";
+      carnegieSpan.textContent = inst.carnegie_tier;
+      meta.append(carnegieSpan);
+    }
+    if (inst.intl_student_share !== null && inst.intl_student_share !== undefined) {
+      const shareSpan = document.createElement("span");
+      shareSpan.className = "univ-type";
+      shareSpan.textContent = `${inst.intl_student_share.toFixed(1).replace(".", ",")}% int.`;
+      meta.append(shareSpan);
+    }
 
     titleBlock.append(h2, meta);
     header.append(gradeBadge, titleBlock);
@@ -533,16 +581,32 @@ const pageDescription =
           )
         : formatNetPriceEstimateSubtext(null);
 
+    const earningsVal =
+      inst.median_earnings_10yr_usd && Number.isFinite(inst.median_earnings_10yr_usd)
+        ? `${formatUsd(inst.median_earnings_10yr_usd)}/ano`
+        : formatUsd(inst.avg_net_price_usd);
+    const earningsLabel =
+      inst.median_earnings_10yr_usd && Number.isFinite(inst.median_earnings_10yr_usd)
+        ? "Salário 10a / Net Est."
+        : "Custo Líquido Estimado";
+    const earningsSub =
+      inst.median_earnings_10yr_usd && inst.avg_net_price_usd !== null
+        ? `Líquido est.: ${formatUsd(inst.avg_net_price_usd)}`
+        : netBrl;
+
     metrics.append(
       createMetric("Anuidade (Out-of-State)", formatUsd(inst.out_of_state_tuition_usd), tuitionBrl),
       createMetric("Taxa de Aceitação", acceptText, acceptSub),
-      createMetric("Custo Líquido Estimado", formatUsd(inst.avg_net_price_usd), netBrl)
+      createMetric(earningsLabel, earningsVal, earningsSub)
     );
 
     article.append(header, metrics);
 
     const majors = Array.isArray(inst.top_majors_pt) ? inst.top_majors_pt.slice(0, 3) : [];
     const hasBadges =
+      inst.has_stem_opt_majors ||
+      inst.no_application_fee ||
+      inst.offers_pathway_program ||
       inst.duolingo_accepted ||
       inst.english_waiver_available ||
       inst.intl_scholarships_available ||
@@ -558,6 +622,11 @@ const pageDescription =
         span.textContent = text;
         tags.append(span);
       };
+      if (inst.has_stem_opt_majors) {
+        addTag(`STEM OPT (${inst.stem_majors_count ?? 1}+ cursos)`, "tag-stem");
+      }
+      if (inst.no_application_fee) addTag("Sem taxa ($0)", "tag-highlight");
+      if (inst.offers_pathway_program) addTag("Pathway / ESL", "tag-highlight");
       if (inst.duolingo_accepted) addTag("Aceita Duolingo", "tag-highlight");
       if (inst.english_waiver_available) addTag("Isenção de inglês", "tag-highlight");
       if (inst.intl_scholarships_available) addTag("Bolsas internacionais", "tag-highlight");
@@ -830,10 +899,26 @@ const pageDescription =
     void runSearch(1);
   });
 
+  document.querySelectorAll<HTMLButtonElement>("[data-quick-major]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const qVal = btn.dataset.quickMajor || "";
+      if (!qInput) return;
+      const isAlreadyActive = qInput.value.trim().toLowerCase() === qVal.toLowerCase();
+      qInput.value = isAlreadyActive ? "" : qVal;
+      document
+        .querySelectorAll<HTMLButtonElement>("[data-quick-major]")
+        .forEach((other) => other.classList.toggle("is-active", !isAlreadyActive && other === btn));
+      void runSearch(1);
+    });
+  });
+
   document.querySelectorAll("[data-reset-filters]").forEach((el) => {
     el.addEventListener("click", (event) => {
       event.preventDefault();
       if (qInput) qInput.value = "";
+      document
+        .querySelectorAll<HTMLButtonElement>("[data-quick-major]")
+        .forEach((chip) => chip.classList.remove("is-active"));
       if (sortSelect) sortSelect.value = "numeric_score:desc";
       if (filtersForm) {
         clearDirectoryFilterControls(
@@ -965,6 +1050,51 @@ const pageDescription =
     display: flex;
     align-items: center;
     gap: var(--space-2);
+  }
+
+  .popular-majors-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .popular-majors-label {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .popular-majors-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .popular-chip {
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    border-radius: var(--radius-full);
+    padding: 0.32rem 0.8rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 150ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+  }
+
+  .popular-chip:hover {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+  }
+
+  .popular-chip.is-active {
+    background: var(--color-brand);
+    border-color: var(--color-brand);
+    color: #ffffff;
   }
 
   .sort-label {

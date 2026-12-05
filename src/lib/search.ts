@@ -33,18 +33,30 @@ export const DIRECTORY_FACETS = [
   "english_waiver_available",
   "intl_scholarships_available",
   "overall_grade",
+  "has_stem_opt_majors",
+  "no_application_fee",
+  "test_optional",
+  "offers_pathway_program",
+  "campus_setting",
+  "carnegie_tier",
 ] as const;
 
 export type DirectorySortOption =
+  | "numeric_score_v2:desc"
   | "numeric_score:desc"
   | "out_of_state_tuition_usd:asc"
+  | "median_earnings_10yr_usd:desc"
   | "acceptance_rate:desc";
 
 const VALID_SORTS = new Set<DirectorySortOption>([
+  "numeric_score_v2:desc",
   "numeric_score:desc",
   "out_of_state_tuition_usd:asc",
+  "median_earnings_10yr_usd:desc",
   "acceptance_rate:desc",
 ]);
+
+const VALID_CAMPUS_SETTINGS = new Set(["urban", "suburban", "rural"]);
 
 const VALID_GRADES = new Set([
   "A+",
@@ -70,6 +82,12 @@ export interface DirectoryFilterParams {
   duolingo?: boolean;
   waiver?: boolean;
   scholarships?: boolean;
+  stemOpt?: boolean;
+  noFee?: boolean;
+  testOptional?: boolean;
+  pathway?: boolean;
+  campusSetting?: "urban" | "suburban" | "rural";
+  carnegie?: string;
   grade?: string;
   sort?: DirectorySortOption;
   page?: number;
@@ -244,6 +262,18 @@ export function parseDirectoryQuery(
   const duolingo = parseBooleanFlag(searchParams.get("duolingo"));
   const waiver = parseBooleanFlag(searchParams.get("waiver"));
   const scholarships = parseBooleanFlag(searchParams.get("scholarships"));
+  const stemOpt = parseBooleanFlag(searchParams.get("stemOpt"));
+  const noFee = parseBooleanFlag(searchParams.get("noFee"));
+  const testOptional = parseBooleanFlag(searchParams.get("testOptional"));
+  const pathway = parseBooleanFlag(searchParams.get("pathway"));
+
+  const rawSetting = searchParams.get("campusSetting")?.trim().toLowerCase();
+  const campusSetting =
+    rawSetting && VALID_CAMPUS_SETTINGS.has(rawSetting)
+      ? (rawSetting as "urban" | "suburban" | "rural")
+      : undefined;
+
+  const carnegie = searchParams.get("carnegie")?.trim() || undefined;
 
   const rawGrade = searchParams.get("grade")?.trim().toUpperCase();
   const grade = rawGrade && VALID_GRADES.has(rawGrade) ? rawGrade : undefined;
@@ -269,6 +299,12 @@ export function parseDirectoryQuery(
     duolingo,
     waiver,
     scholarships,
+    stemOpt,
+    noFee,
+    testOptional,
+    pathway,
+    campusSetting,
+    carnegie,
     grade,
     sort,
     page,
@@ -441,6 +477,12 @@ interface FacetSourceRow {
   english_waiver_available: boolean;
   intl_scholarships_available: boolean;
   overall_grade: string | null;
+  has_stem_opt_majors?: boolean;
+  no_application_fee?: boolean;
+  test_optional?: boolean;
+  offers_pathway_program?: boolean;
+  campus_setting?: string | null;
+  carnegie_tier?: string | null;
 }
 
 function incrementFacet(
@@ -455,7 +497,7 @@ function incrementFacet(
 }
 
 /**
- * Parameterized PostgreSQL fallback query against `v_institutions_current`.
+ * Parameterized PostgreSQL fallback query against `v_institutions_v2`.
  */
 export async function searchInstitutionsInPostgres(
   params: DirectoryFilterParams,
@@ -482,19 +524,26 @@ export async function searchInstitutionsInPostgres(
   const duolingoOnly = normalized.duolingo === true;
   const waiverOnly = normalized.waiver === true;
   const scholarshipsOnly = normalized.scholarships === true;
+  const stemOptOnly = normalized.stemOpt === true;
+  const noFeeOnly = normalized.noFee === true;
+  const testOptionalOnly = normalized.testOptional === true;
+  const pathwayOnly = normalized.pathway === true;
+  const campusSetting = normalized.campusSetting ?? null;
+  const carnegie = normalized.carnegie ?? null;
   const grade = normalized.grade ?? null;
   const offset = (normalized.page - 1) * normalized.limit;
 
   const [hits, countRows, facetRows] = await Promise.all([
     sql<InstitutionFull[]>`
       SELECT *
-      FROM v_institutions_current
+      FROM v_institutions_v2
       WHERE
         (${qPattern}::text IS NULL OR (
           inst_name ILIKE ${qPattern} ESCAPE '\\'
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(alternate_names, ' ') ILIKE ${qPattern} ESCAPE '\\'
           OR inst_name % ${qTerm}
           OR city % ${qTerm}
           OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
@@ -506,11 +555,19 @@ export async function searchInstitutionsInPostgres(
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)
         AND (${scholarshipsOnly}::boolean = FALSE OR intl_scholarships_available = TRUE)
-        AND (${grade}::text IS NULL OR overall_grade = ${grade})
+        AND (${stemOptOnly}::boolean = FALSE OR has_stem_opt_majors = TRUE)
+        AND (${noFeeOnly}::boolean = FALSE OR no_application_fee = TRUE)
+        AND (${testOptionalOnly}::boolean = FALSE OR test_optional = TRUE)
+        AND (${pathwayOnly}::boolean = FALSE OR offers_pathway_program = TRUE)
+        AND (${campusSetting}::text IS NULL OR campus_setting = ${campusSetting})
+        AND (${carnegie}::text IS NULL OR carnegie_tier = ${carnegie})
+        AND (${grade}::text IS NULL OR COALESCE(overall_grade_v2, overall_grade) = ${grade})
       ORDER BY
+        CASE WHEN ${normalized.sort} = 'numeric_score_v2:desc' THEN numeric_score_v2 END DESC NULLS LAST,
         CASE WHEN ${normalized.sort} = 'out_of_state_tuition_usd:asc' THEN out_of_state_tuition_usd END ASC NULLS LAST,
+        CASE WHEN ${normalized.sort} = 'median_earnings_10yr_usd:desc' THEN median_earnings_10yr_usd END DESC NULLS LAST,
         CASE WHEN ${normalized.sort} = 'acceptance_rate:desc' THEN acceptance_rate END DESC NULLS LAST,
-        numeric_score DESC NULLS LAST,
+        COALESCE(numeric_score_v2, numeric_score) DESC NULLS LAST,
         acceptance_rate ASC NULLS LAST,
         inst_name ASC
       LIMIT ${normalized.limit}
@@ -518,13 +575,14 @@ export async function searchInstitutionsInPostgres(
     `,
     sql<{ total: number }[]>`
       SELECT COUNT(*)::int AS total
-      FROM v_institutions_current
+      FROM v_institutions_v2
       WHERE
         (${qPattern}::text IS NULL OR (
           inst_name ILIKE ${qPattern} ESCAPE '\\'
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(alternate_names, ' ') ILIKE ${qPattern} ESCAPE '\\'
           OR inst_name % ${qTerm}
           OR city % ${qTerm}
           OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
@@ -536,7 +594,13 @@ export async function searchInstitutionsInPostgres(
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)
         AND (${scholarshipsOnly}::boolean = FALSE OR intl_scholarships_available = TRUE)
-        AND (${grade}::text IS NULL OR overall_grade = ${grade})
+        AND (${stemOptOnly}::boolean = FALSE OR has_stem_opt_majors = TRUE)
+        AND (${noFeeOnly}::boolean = FALSE OR no_application_fee = TRUE)
+        AND (${testOptionalOnly}::boolean = FALSE OR test_optional = TRUE)
+        AND (${pathwayOnly}::boolean = FALSE OR offers_pathway_program = TRUE)
+        AND (${campusSetting}::text IS NULL OR campus_setting = ${campusSetting})
+        AND (${carnegie}::text IS NULL OR carnegie_tier = ${carnegie})
+        AND (${grade}::text IS NULL OR COALESCE(overall_grade_v2, overall_grade) = ${grade})
     `,
     sql<FacetSourceRow[]>`
       SELECT
@@ -545,14 +609,21 @@ export async function searchInstitutionsInPostgres(
         duolingo_accepted,
         english_waiver_available,
         intl_scholarships_available,
-        overall_grade
-      FROM v_institutions_current
+        COALESCE(overall_grade_v2, overall_grade) AS overall_grade,
+        has_stem_opt_majors,
+        no_application_fee,
+        test_optional,
+        offers_pathway_program,
+        campus_setting,
+        carnegie_tier
+      FROM v_institutions_v2
       WHERE
         (${qPattern}::text IS NULL OR (
           inst_name ILIKE ${qPattern} ESCAPE '\\'
           OR city ILIKE ${qPattern} ESCAPE '\\'
           OR state_abbr ILIKE ${qPattern} ESCAPE '\\'
           OR array_to_string(top_majors_pt, ' ') ILIKE ${qPattern} ESCAPE '\\'
+          OR array_to_string(alternate_names, ' ') ILIKE ${qPattern} ESCAPE '\\'
           OR inst_name % ${qTerm}
           OR city % ${qTerm}
           OR to_tsvector('simple', COALESCE(inst_name, '') || ' ' || COALESCE(city, '') || ' ' || COALESCE(state_abbr, '')) @@ websearch_to_tsquery('simple', ${qTerm})
@@ -564,7 +635,13 @@ export async function searchInstitutionsInPostgres(
         AND (${duolingoOnly}::boolean = FALSE OR duolingo_accepted = TRUE)
         AND (${waiverOnly}::boolean = FALSE OR english_waiver_available = TRUE)
         AND (${scholarshipsOnly}::boolean = FALSE OR intl_scholarships_available = TRUE)
-        AND (${grade}::text IS NULL OR overall_grade = ${grade})
+        AND (${stemOptOnly}::boolean = FALSE OR has_stem_opt_majors = TRUE)
+        AND (${noFeeOnly}::boolean = FALSE OR no_application_fee = TRUE)
+        AND (${testOptionalOnly}::boolean = FALSE OR test_optional = TRUE)
+        AND (${pathwayOnly}::boolean = FALSE OR offers_pathway_program = TRUE)
+        AND (${campusSetting}::text IS NULL OR campus_setting = ${campusSetting})
+        AND (${carnegie}::text IS NULL OR carnegie_tier = ${carnegie})
+        AND (${grade}::text IS NULL OR COALESCE(overall_grade_v2, overall_grade) = ${grade})
     `,
   ]);
 
@@ -588,6 +665,12 @@ export async function searchInstitutionsInPostgres(
       Boolean(row.intl_scholarships_available)
     );
     incrementFacet(facetDistribution, "overall_grade", row.overall_grade);
+    incrementFacet(facetDistribution, "has_stem_opt_majors", Boolean(row.has_stem_opt_majors));
+    incrementFacet(facetDistribution, "no_application_fee", Boolean(row.no_application_fee));
+    incrementFacet(facetDistribution, "test_optional", Boolean(row.test_optional));
+    incrementFacet(facetDistribution, "offers_pathway_program", Boolean(row.offers_pathway_program));
+    incrementFacet(facetDistribution, "campus_setting", row.campus_setting);
+    incrementFacet(facetDistribution, "carnegie_tier", row.carnegie_tier);
   }
 
   return {

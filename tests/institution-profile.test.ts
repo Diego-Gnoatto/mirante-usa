@@ -175,7 +175,7 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
     const mockSql = ((strings: TemplateStringsArray, ...values: unknown[]) => {
       callCount += 1;
       const query = strings.join(" ");
-      if (query.includes("v_institutions_current")) {
+      if (query.includes("v_institutions_v2")) {
         expect(values[0]).toBe("university-of-florida");
         return Promise.resolve([row]);
       }

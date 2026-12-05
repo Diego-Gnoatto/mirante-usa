@@ -1,6 +1,12 @@
 import type postgres from "postgres";
 import { formatBrl, formatUsd, usdToBrl } from "./currency";
-import { getDb, type InstitutionFull, type IntlAidEstimatesUsd } from "./db";
+import {
+  getDb,
+  type EnglishEntryMatrixJson,
+  type GradeV2BreakdownJson,
+  type InstitutionFull,
+  type IntlAidEstimatesUsd,
+} from "./db";
 
 export interface InstitutionMajorRow {
   cipcode: number;
@@ -8,6 +14,7 @@ export interface InstitutionMajorRow {
   award_level: number | null;
   awards_count: number;
   academic_year: number;
+  is_stem_opt?: boolean;
 }
 
 export interface InstitutionProfileData extends InstitutionFull {
@@ -108,6 +115,21 @@ function parseIntlAidEstimates(value: unknown): IntlAidEstimatesUsd | null {
   };
 }
 
+function parseJsonObject<T>(value: unknown): T | null {
+  let raw: unknown = value;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+  return raw as T;
+}
+
 function normalizeProfileRow(
   row: Record<string, unknown>,
   majors: InstitutionMajorRow[]
@@ -115,6 +137,10 @@ function normalizeProfileRow(
   const topMajorsRaw = row.top_majors_pt;
   const topMajorsPt = Array.isArray(topMajorsRaw)
     ? topMajorsRaw.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+    : [];
+  const altNamesRaw = row.alternate_names;
+  const alternateNames = Array.isArray(altNamesRaw)
+    ? altNamesRaw.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
     : [];
 
   return {
@@ -128,6 +154,13 @@ function normalizeProfileRow(
     latitude: toFiniteNumber(row.latitude),
     longitude: toFiniteNumber(row.longitude),
     top_majors_pt: topMajorsPt,
+    alternate_names: alternateNames,
+    campus_setting: typeof row.campus_setting === "string" ? row.campus_setting : null,
+    carnegie_tier: typeof row.carnegie_tier === "string" ? row.carnegie_tier : null,
+    openalex_id: typeof row.openalex_id === "string" ? row.openalex_id : null,
+    openalex_works_count: toFiniteNumber(row.openalex_works_count),
+    openalex_cited_by_count: toFiniteNumber(row.openalex_cited_by_count),
+    openalex_h_index: toFiniteNumber(row.openalex_h_index),
     is_curated_mvp: Boolean(row.is_curated_mvp),
     updated_at:
       row.updated_at instanceof Date || typeof row.updated_at === "string"
@@ -144,6 +177,12 @@ function normalizeProfileRow(
     act_75th_composite: toFiniteNumber(row.act_75th_composite),
     retention_rate: toFiniteNumber(row.retention_rate),
     total_enrollment: toFiniteNumber(row.total_enrollment),
+    graduation_rate_6yr: toFiniteNumber(row.graduation_rate_6yr),
+    median_earnings_10yr_usd: toFiniteNumber(row.median_earnings_10yr_usd),
+    intl_student_share: toFiniteNumber(row.intl_student_share),
+    student_faculty_ratio: toFiniteNumber(row.student_faculty_ratio),
+    has_stem_opt_majors: Boolean(row.has_stem_opt_majors),
+    stem_majors_count: toFiniteNumber(row.stem_majors_count),
     overall_grade: typeof row.overall_grade === "string" ? row.overall_grade : null,
     academics_grade: typeof row.academics_grade === "string" ? row.academics_grade : null,
     value_grade: typeof row.value_grade === "string" ? row.value_grade : null,
@@ -151,6 +190,16 @@ function normalizeProfileRow(
       typeof row.intl_friendliness_grade === "string" ? row.intl_friendliness_grade : null,
     retention_grade: typeof row.retention_grade === "string" ? row.retention_grade : null,
     numeric_score: toFiniteNumber(row.numeric_score),
+    overall_grade_v2: typeof row.overall_grade_v2 === "string" ? row.overall_grade_v2 : null,
+    academics_grade_v2: typeof row.academics_grade_v2 === "string" ? row.academics_grade_v2 : null,
+    roi_value_grade_v2: typeof row.roi_value_grade_v2 === "string" ? row.roi_value_grade_v2 : null,
+    research_grade_v2: typeof row.research_grade_v2 === "string" ? row.research_grade_v2 : null,
+    intl_support_grade_v2:
+      typeof row.intl_support_grade_v2 === "string" ? row.intl_support_grade_v2 : null,
+    retention_grade_v2: typeof row.retention_grade_v2 === "string" ? row.retention_grade_v2 : null,
+    numeric_score_v2: toFiniteNumber(row.numeric_score_v2),
+    score_breakdown: parseJsonObject<GradeV2BreakdownJson>(row.score_breakdown),
+    data_completeness_pct: toFiniteNumber(row.data_completeness_pct),
     min_toefl_ibt: toFiniteNumber(row.min_toefl_ibt),
     min_ielts: toFiniteNumber(row.min_ielts),
     duolingo_accepted: Boolean(row.duolingo_accepted),
@@ -169,6 +218,26 @@ function normalizeProfileRow(
         : null,
     curator_notes_pt:
       typeof row.curator_notes_pt === "string" ? row.curator_notes_pt : null,
+    no_application_fee: Boolean(row.no_application_fee),
+    test_optional: row.test_optional === undefined ? true : Boolean(row.test_optional),
+    no_essay_required: Boolean(row.no_essay_required),
+    no_recommendation_required: Boolean(row.no_recommendation_required),
+    offers_pathway_program: Boolean(row.offers_pathway_program),
+    pathway_notes_pt:
+      typeof row.pathway_notes_pt === "string" ? row.pathway_notes_pt : null,
+    english_entry_matrix: parseJsonObject<EnglishEntryMatrixJson>(row.english_entry_matrix),
+    brazil_gpa_min_10: toFiniteNumber(row.brazil_gpa_min_10),
+    i20_deadline_fall:
+      row.i20_deadline_fall instanceof Date || typeof row.i20_deadline_fall === "string"
+        ? row.i20_deadline_fall
+        : null,
+    arrival_date_fall:
+      row.arrival_date_fall instanceof Date || typeof row.arrival_date_fall === "string"
+        ? row.arrival_date_fall
+        : null,
+    commonapp_member_id:
+      typeof row.commonapp_member_id === "string" ? row.commonapp_member_id : null,
+    virtual_tour_url: toSafeWebsiteUrl(row.virtual_tour_url),
     majors,
   };
 }
@@ -185,49 +254,8 @@ export async function getInstitutionBySlug(
   const db = sql ?? getDb();
 
   const rows = await db<Record<string, unknown>[]>`
-    SELECT
-      unitid,
-      slug,
-      inst_name,
-      city,
-      state_abbr,
-      inst_control,
-      website_url,
-      latitude,
-      longitude,
-      top_majors_pt,
-      is_curated_mvp,
-      updated_at,
-      academic_year,
-      out_of_state_tuition_usd,
-      room_and_board_usd,
-      books_supplies_usd,
-      avg_net_price_usd,
-      intl_aid_estimates_usd,
-      acceptance_rate,
-      sat_75th_total,
-      act_75th_composite,
-      retention_rate,
-      total_enrollment,
-      overall_grade,
-      academics_grade,
-      value_grade,
-      intl_friendliness_grade,
-      retention_grade,
-      numeric_score,
-      min_toefl_ibt,
-      min_ielts,
-      duolingo_accepted,
-      duolingo_min_score,
-      english_waiver_available,
-      recommended_gpa_us,
-      requires_wes_evaluation,
-      accepts_enem,
-      intl_scholarships_available,
-      scholarship_notes_pt,
-      application_deadline_fall,
-      curator_notes_pt
-    FROM v_institutions_current
+    SELECT *
+    FROM v_institutions_v2
     WHERE slug = ${normalizedSlug}
     LIMIT 1
   `;
@@ -244,7 +272,8 @@ export async function getInstitutionBySlug(
       major_name_pt,
       award_level,
       awards_count,
-      academic_year
+      academic_year,
+      COALESCE(is_stem_opt, FALSE) AS is_stem_opt
     FROM institution_majors
     WHERE unitid = ${unitid}
     ORDER BY academic_year DESC, awards_count DESC
@@ -258,6 +287,7 @@ export async function getInstitutionBySlug(
       award_level: toFiniteNumber(m.award_level),
       awards_count: Number(m.awards_count ?? 0),
       academic_year: Number(m.academic_year ?? 0),
+      is_stem_opt: Boolean(m.is_stem_opt),
     }))
     .filter((m) => m.major_name_pt.length > 0);
 
@@ -540,4 +570,89 @@ export function formatFallDeadline(
     isPast: diffDays < 0,
     daysRemaining: diffDays,
   };
+}
+
+function toIcsDateDigits(raw: string | Date | null | undefined): string | null {
+  if (!raw) return null;
+  const iso = raw instanceof Date ? raw.toISOString().slice(0, 10) : String(raw).trim().slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+  return iso.replace(/-/g, "");
+}
+
+function nextIcsDayDigits(ymd: string): string {
+  const y = Number(ymd.slice(0, 4));
+  const m = Number(ymd.slice(4, 6)) - 1;
+  const d = Number(ymd.slice(6, 8));
+  const next = new Date(Date.UTC(y, m, d + 1));
+  return next.toISOString().slice(0, 10).replace(/-/g, "");
+}
+
+/**
+ * Generates an RFC 5545 `.ics` calendar string containing Fall Application,
+ * I-20 document submission, and Fall arrival dates for an institution.
+ */
+export function buildIcsCalendarData(inst: {
+  unitid: number;
+  inst_name: string;
+  city: string;
+  state_abbr: string;
+  application_deadline_fall?: string | Date | null;
+  i20_deadline_fall?: string | Date | null;
+  arrival_date_fall?: string | Date | null;
+}): string | null {
+  const events: Array<{ uid: string; ymd: string; summary: string; description: string }> = [];
+
+  const appYmd = toIcsDateDigits(inst.application_deadline_fall);
+  if (appYmd) {
+    events.push({
+      uid: `mirante-${inst.unitid}-app@miranteusa.com.br`,
+      ymd: appYmd,
+      summary: `Prazo de Candidatura Fall - ${inst.inst_name}`,
+      description: `Prazo limite sugerido para envio de candidatura e documentos em ${inst.inst_name} (${inst.city}, ${inst.state_abbr}).`,
+    });
+  }
+
+  const i20Ymd = toIcsDateDigits(inst.i20_deadline_fall);
+  if (i20Ymd) {
+    events.push({
+      uid: `mirante-${inst.unitid}-i20@miranteusa.com.br`,
+      ymd: i20Ymd,
+      summary: `Prazo de Documentos I-20 / Visto F-1 - ${inst.inst_name}`,
+      description: `Janela estimada para comprovação financeira e emissão do I-20 antes da entrevista consular F-1.`,
+    });
+  }
+
+  const arrivalYmd = toIcsDateDigits(inst.arrival_date_fall);
+  if (arrivalYmd) {
+    events.push({
+      uid: `mirante-${inst.unitid}-arrival@miranteusa.com.br`,
+      ymd: arrivalYmd,
+      summary: `Previsão de Chegada & Orientação Internacional - ${inst.inst_name}`,
+      description: `Janela estimada de check-in e orientação obrigatória para alunos internacionais F-1.`,
+    });
+  }
+
+  if (events.length === 0) return null;
+
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//MiranteUSA//Admissions Timeline//PT-BR",
+    "CALSCALE:GREGORIAN",
+  ];
+
+  for (const ev of events) {
+    lines.push(
+      "BEGIN:VEVENT",
+      `UID:${ev.uid}`,
+      `DTSTART;VALUE=DATE:${ev.ymd}`,
+      `DTEND;VALUE=DATE:${nextIcsDayDigits(ev.ymd)}`,
+      `SUMMARY:${ev.summary.replace(/[,;]/g, " ")}`,
+      `DESCRIPTION:${ev.description.replace(/[,;]/g, " ")}`,
+      "END:VEVENT"
+    );
+  }
+
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
 }

@@ -190,7 +190,7 @@ describe("Meilisearch contract and SQL fallback", () => {
     expect(result.totalHits).toBe(1);
     expect(capturedQueries).toHaveLength(3);
     for (const q of capturedQueries) {
-      expect(q).toContain("v_institutions_current");
+      expect(q).toContain("v_institutions_v2");
       expect(q).toContain("ESCAPE '\\'");
       expect(q).not.toContain("ESCAPE ''");
       expect(q).not.toContain("?::int IS NULL");

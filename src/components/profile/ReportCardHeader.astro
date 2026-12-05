@@ -8,9 +8,18 @@ interface Props {
 }
 
 const { institution } = Astro.props;
-const tier = gradeToTier(institution.overall_grade);
-const gradeDisplay = institution.overall_grade ?? "N/D";
+const displayGrade = institution.overall_grade_v2 ?? institution.overall_grade;
+const tier = gradeToTier(displayGrade);
+const gradeDisplay = displayGrade ?? "N/D";
 const controlText = controlLabelPt(institution.inst_control, false);
+const campusLabel =
+  institution.campus_setting === "urban"
+    ? "Campus Urbano"
+    : institution.campus_setting === "suburban"
+      ? "Campus Suburbano"
+      : institution.campus_setting === "rural"
+        ? "Campus Rural"
+        : null;
 ---
 
 <section class="report-hero card" aria-labelledby="inst-profile-title">
@@ -29,21 +38,51 @@ const controlText = controlLabelPt(institution.inst_control, false);
       class="grade-badge report-hero-grade"
       data-tier={tier}
       aria-label={`Nota geral ${gradeDisplay}`}
-      title="Nota Geral MiranteUSA (A+ a D-)"
+      title={institution.overall_grade_v2 ? "Rating v2 Multi-API (A+ a D-)" : "Nota Geral MiranteUSA (A+ a D-)"}
     >
       <span class="grade-letter">{gradeDisplay}</span>
-      <span class="grade-caption">Nota Geral</span>
+      <span class="grade-caption">{institution.overall_grade_v2 ? "Rating v2" : "Nota Geral"}</span>
     </div>
 
     <div class="report-hero-identity">
       <div class="report-hero-pills">
-        <span class="pill">{institution.city}, {institution.state_abbr}</span>
-        <span class="pill">{controlText}</span>
-        {institution.academic_year && (
-          <span class="pill">Dados Oficiais {institution.academic_year}</span>
+        <a href={`/universidades?state=${institution.state_abbr}`} class="pill pill-link" title={`Ver todas em ${institution.state_abbr}`}>
+          {institution.city}, {institution.state_abbr}
+        </a>
+        <a href={`/universidades?control=${institution.inst_control}`} class="pill pill-link" title={`Filtrar por ${controlText}`}>
+          {controlText}
+        </a>
+        {institution.carnegie_tier && (
+          <a
+            href={`/universidades?carnegie=${encodeURIComponent(institution.carnegie_tier)}`}
+            class="pill pill-link"
+            title="Filtrar por perfil Carnegie"
+          >
+            {institution.carnegie_tier}
+          </a>
         )}
-        {institution.is_curated_mvp && (
-          <span class="pill pill-brand">Guia Brasil Verificado</span>
+        {campusLabel && institution.campus_setting && (
+          <a
+            href={`/universidades?campusSetting=${institution.campus_setting}`}
+            class="pill pill-link"
+          >
+            {campusLabel}
+          </a>
+        )}
+        {institution.has_stem_opt_majors && (
+          <a href="/universidades?stemOpt=true" class="pill pill-link pill-stem">
+            STEM OPT ({institution.stem_majors_count ?? 1}+ cursos)
+          </a>
+        )}
+        {institution.no_application_fee && (
+          <a href="/universidades?noFee=true" class="pill pill-link pill-brand">
+            Sem Taxa ($0)
+          </a>
+        )}
+        {institution.offers_pathway_program && (
+          <a href="/universidades?pathway=true" class="pill pill-link pill-brand">
+            Pathway / ESL
+          </a>
         )}
       </div>
 
@@ -51,18 +90,42 @@ const controlText = controlLabelPt(institution.inst_control, false);
         {institution.inst_name}
       </h1>
 
-      {institution.website_url && (
-        <p class="report-hero-website">
-          Site oficial:{" "}
+      <div class="report-hero-submeta">
+        {institution.website_url && (
+          <span class="report-hero-website">
+            Site oficial:{" "}
+            <a
+              href={institution.website_url}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {institution.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")} ↗
+            </a>
+          </span>
+        )}
+        {institution.virtual_tour_url && (
           <a
-            href={institution.website_url}
+            href={institution.virtual_tour_url}
             target="_blank"
             rel="noopener noreferrer"
+            class="report-hero-tour"
           >
-            {institution.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")} ↗
+            Tour Virtual 360° ↗
           </a>
-        </p>
-      )}
+        )}
+        {institution.intl_student_share !== null &&
+          institution.intl_student_share !== undefined && (
+            <span class="report-hero-stat">
+              Alunos internacionais: <strong>{institution.intl_student_share.toFixed(1).replace(".", ",")}%</strong>
+            </span>
+          )}
+        {institution.student_faculty_ratio !== null &&
+          institution.student_faculty_ratio !== undefined && (
+            <span class="report-hero-stat">
+              Aluno/Professor: <strong>{Math.round(institution.student_faculty_ratio)}:1</strong>
+            </span>
+          )}
+      </div>
     </div>
   </div>
 
@@ -174,6 +237,47 @@ const controlText = controlLabelPt(institution.inst_control, false);
     background-color: var(--color-brand-soft);
     color: var(--color-brand);
     border-color: var(--color-brand-muted);
+  }
+
+  .pill-stem {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+  }
+
+  .pill-link {
+    text-decoration: none;
+    transition: border-color 150ms ease-out, transform 150ms ease-out;
+  }
+
+  .pill-link:hover {
+    border-color: var(--color-brand);
+    transform: translateY(-1px);
+  }
+
+  .report-hero-submeta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .report-hero-tour {
+    color: var(--color-brand);
+    font-weight: 600;
+    font-size: var(--text-xs);
+    text-decoration: underline;
+  }
+
+  .report-hero-stat {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .report-hero-stat strong {
+    color: var(--color-ink);
   }
 
   .report-hero-title {

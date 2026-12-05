@@ -65,7 +65,7 @@ const pageTitle = institution
     : "Universidade não encontrada | MiranteUSA";
 
 const pageDescription = institution
-  ? `Veja nota geral (${institution.overall_grade ?? "N/D"}), anuidade em USD e BRL, taxa de aceitação e requisitos para brasileiros na ${institution.inst_name}.`
+  ? `Veja nota geral (${institution.overall_grade_v2 ?? institution.overall_grade ?? "N/D"}), anuidade em USD e BRL, taxa de aceitação e requisitos para brasileiros na ${institution.inst_name}.`
   : "Explore universidades americanas com dados oficiais dos EUA e conversão em BRL no MiranteUSA.";
 ---
 
@@ -138,7 +138,14 @@ const pageDescription = institution
               <div class="majors-grid">
                 {institution.majors.map((major) => (
                   <div class="major-item">
-                    <strong>{major.major_name_pt}</strong>
+                    <div class="major-item-top">
+                      <strong>{major.major_name_pt}</strong>
+                      {major.is_stem_opt && (
+                        <span class="stem-badge" title="Elegível à extensão de trabalho STEM OPT de 36 meses nos EUA">
+                          STEM OPT (3 anos)
+                        </span>
+                      )}
+                    </div>
                     <span>
                       {major.awards_count > 0
                         ? `${new Intl.NumberFormat("pt-BR").format(major.awards_count)} concluintes (${major.academic_year})`
@@ -254,6 +261,26 @@ const pageDescription = institution
   .major-item span {
     font-size: var(--text-xs);
     color: var(--color-ink-muted);
+  }
+
+  .major-item-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  .stem-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: var(--radius-full);
+    background: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
+    font-size: 11px;
+    font-weight: 700;
   }
 
   .majors-tags {

@@ -15,8 +15,9 @@ interface Props {
 }
 
 const { institution, fxRate } = Astro.props;
-const tier = gradeToTier(institution.overall_grade);
-const gradeDisplay = institution.overall_grade ?? "N/D";
+const displayGrade = institution.overall_grade_v2 ?? institution.overall_grade;
+const tier = gradeToTier(displayGrade);
+const gradeDisplay = displayGrade ?? "N/D";
 const tuitionUsd = institution.out_of_state_tuition_usd;
 const tuitionBrl =
   tuitionUsd !== null && Number.isFinite(tuitionUsd)
@@ -27,6 +28,7 @@ const netPriceBrl =
   netPriceUsd !== null && Number.isFinite(netPriceUsd)
     ? usdToBrl(netPriceUsd, fxRate)
     : null;
+const earnings10yrUsd = institution.median_earnings_10yr_usd ?? null;
 const topMajors = Array.isArray(institution.top_majors_pt)
   ? institution.top_majors_pt.slice(0, 3)
   : [];
@@ -63,6 +65,15 @@ const topMajors = Array.isArray(institution.top_majors_pt)
       <div class="univ-meta">
         <span class="univ-location">{institution.city}, {institution.state_abbr}</span>
         <span class="univ-type">{controlLabelPt(institution.inst_control, true)}</span>
+        {institution.carnegie_tier && (
+          <span class="univ-type">{institution.carnegie_tier}</span>
+        )}
+        {institution.intl_student_share !== null &&
+          institution.intl_student_share !== undefined && (
+            <span class="univ-type">
+              {institution.intl_student_share.toFixed(1).replace(".", ",")}% int.
+            </span>
+          )}
       </div>
     </div>
   </div>
@@ -87,20 +98,40 @@ const topMajors = Array.isArray(institution.top_majors_pt)
     </div>
 
     <div class="metric-item">
-      <span class="metric-label">Custo Líquido Estimado</span>
-      <strong class="metric-value">{formatUsd(netPriceUsd)}</strong>
+      <span class="metric-label">
+        {earnings10yrUsd ? "Salário 10a / Net Est." : "Custo Líquido Estimado"}
+      </span>
+      <strong class="metric-value">
+        {earnings10yrUsd ? `${formatUsd(earnings10yrUsd)}/ano` : formatUsd(netPriceUsd)}
+      </strong>
       <span class="metric-sub">
-        {formatNetPriceEstimateSubtext(netPriceBrl !== null ? formatBrl(netPriceBrl) : null)}
+        {earnings10yrUsd && netPriceUsd !== null
+          ? `Líquido est.: ${formatUsd(netPriceUsd)}`
+          : formatNetPriceEstimateSubtext(netPriceBrl !== null ? formatBrl(netPriceBrl) : null)}
       </span>
     </div>
   </div>
 
-  {(institution.duolingo_accepted ||
+  {(institution.has_stem_opt_majors ||
+    institution.no_application_fee ||
+    institution.offers_pathway_program ||
+    institution.duolingo_accepted ||
     institution.english_waiver_available ||
     institution.intl_scholarships_available ||
     institution.accepts_enem ||
     topMajors.length > 0) && (
     <div class="univ-tags">
+      {institution.has_stem_opt_majors && (
+        <span class="tag tag-stem">
+          STEM OPT ({institution.stem_majors_count ?? 1}+ cursos)
+        </span>
+      )}
+      {institution.no_application_fee && (
+        <span class="tag tag-highlight">Sem taxa ($0)</span>
+      )}
+      {institution.offers_pathway_program && (
+        <span class="tag tag-highlight">Pathway / ESL</span>
+      )}
       {institution.duolingo_accepted && (
         <span class="tag tag-highlight">Aceita Duolingo</span>
       )}
@@ -328,6 +359,12 @@ const topMajors = Array.isArray(institution.top_majors_pt)
   .univ-card .tag-highlight {
     background-color: var(--color-brand-soft);
     color: var(--color-brand);
+  }
+
+  .univ-card .tag-stem {
+    background-color: #ecfdf5;
+    color: #065f46;
+    border: 1px solid #a7f3d0;
   }
 
   .univ-card .tag-major {

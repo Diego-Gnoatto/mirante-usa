@@ -22,9 +22,34 @@ export const CONTROL_OPTIONS = [
 ] as const;
 
 export const SORT_OPTIONS = [
-  { value: "numeric_score:desc", label: "Melhor nota geral" },
+  { value: "numeric_score_v2:desc", label: "Melhor Rating v2 (Multi-API)" },
+  { value: "numeric_score:desc", label: "Melhor nota geral (v1)" },
   { value: "out_of_state_tuition_usd:asc", label: "Menor anuidade (USD)" },
+  { value: "median_earnings_10yr_usd:desc", label: "Maior salário em 10 anos (ROI)" },
   { value: "acceptance_rate:desc", label: "Maior taxa de aceitação" },
+] as const;
+
+export const CAMPUS_SETTING_OPTIONS = [
+  { value: "urban", label: "Urbano" },
+  { value: "suburban", label: "Suburbano" },
+  { value: "rural", label: "Rural / Cidade Universitária" },
+] as const;
+
+export const CARNEGIE_OPTIONS = [
+  { value: "R1 (Alta Pesquisa)", label: "R1 (Alta Pesquisa)" },
+  { value: "R2 (Pesquisa)", label: "R2 (Pesquisa)" },
+  { value: "Doutoral / Profissional", label: "Doutoral / Profissional" },
+  { value: "Mestrado / Especializada", label: "Mestrado / Especializada" },
+  { value: "Associate / Community", label: "Community College (2+2)" },
+  { value: "Especializada em Negócios", label: "Foco em Negócios" },
+] as const;
+
+export const POPULAR_MAJOR_CHIPS = [
+  { label: "Ciência da Computação", query: "Computação" },
+  { label: "Engenharia", query: "Engenharia" },
+  { label: "Administração & Negócios", query: "Administração" },
+  { label: "Dados & Analytics", query: "Dados" },
+  { label: "Saúde & Enfermagem", query: "Enfermagem" },
 ] as const;
 
 export const US_STATE_NAMES: Record<string, string> = {

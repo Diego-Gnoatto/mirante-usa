@@ -6,6 +6,38 @@ export interface IntlAidEstimatesUsd {
   merit_scholarship: number | null;
 }
 
+export interface GradeV2PillarBreakdown {
+  key: "academics" | "roi_value" | "research" | "retention" | "intl_support";
+  label: string;
+  score: number | null;
+  grade: string;
+  weight: number;
+  effective_weight: number;
+  sources: string[];
+  summary_pt: string;
+}
+
+export interface GradeV2BreakdownJson {
+  version: string;
+  pillars: GradeV2PillarBreakdown[];
+  roi_multiple: number | null;
+  data_completeness_pct: number;
+}
+
+export interface EnglishEntryTier {
+  tier: string;
+  label_pt: string;
+  toefl: string;
+  ielts: string;
+  duolingo: string;
+  note_pt: string;
+}
+
+export interface EnglishEntryMatrixJson {
+  brazil_diploma_rule_pt: string;
+  tiers: EnglishEntryTier[];
+}
+
 export interface InstitutionRow {
   unitid: number;
   slug: string;
@@ -71,6 +103,39 @@ export interface InstitutionFull extends InstitutionRow {
   curator_notes_pt: string | null;
   graduation_rate_6yr?: number | null;
   median_earnings_10yr_usd?: number | null;
+  // v2 enrichment & Rating v2 fields
+  alternate_names?: string[];
+  campus_setting?: string | null;
+  carnegie_tier?: string | null;
+  openalex_id?: string | null;
+  openalex_works_count?: number | null;
+  openalex_cited_by_count?: number | null;
+  openalex_h_index?: number | null;
+  intl_student_share?: number | null;
+  student_faculty_ratio?: number | null;
+  has_stem_opt_majors?: boolean;
+  stem_majors_count?: number | null;
+  overall_grade_v2?: string | null;
+  academics_grade_v2?: string | null;
+  roi_value_grade_v2?: string | null;
+  research_grade_v2?: string | null;
+  intl_support_grade_v2?: string | null;
+  retention_grade_v2?: string | null;
+  numeric_score_v2?: number | null;
+  score_breakdown?: GradeV2BreakdownJson | null;
+  data_completeness_pct?: number | null;
+  no_application_fee?: boolean;
+  test_optional?: boolean;
+  no_essay_required?: boolean;
+  no_recommendation_required?: boolean;
+  offers_pathway_program?: boolean;
+  pathway_notes_pt?: string | null;
+  english_entry_matrix?: EnglishEntryMatrixJson | null;
+  brazil_gpa_min_10?: number | null;
+  i20_deadline_fall?: string | Date | null;
+  arrival_date_fall?: string | Date | null;
+  commonapp_member_id?: string | null;
+  virtual_tour_url?: string | null;
 }
 
 export interface StudentLeadRow {

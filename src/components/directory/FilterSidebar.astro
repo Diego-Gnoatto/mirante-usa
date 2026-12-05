@@ -1,6 +1,8 @@
 ﻿---
 import { formatBrl, formatUsd, usdToBrl } from "../../lib/currency";
 import {
+  CAMPUS_SETTING_OPTIONS,
+  CARNEGIE_OPTIONS,
   CONTROL_OPTIONS,
   GRADE_OPTIONS,
   US_STATE_NAMES,
@@ -24,6 +26,12 @@ const gradeCounts = facetDistribution.overall_grade ?? {};
 const duolingoTrueCount = facetDistribution.duolingo_accepted?.true;
 const waiverTrueCount = facetDistribution.english_waiver_available?.true;
 const scholarshipsTrueCount = facetDistribution.intl_scholarships_available?.true;
+const stemOptTrueCount = facetDistribution.has_stem_opt_majors?.true;
+const noFeeTrueCount = facetDistribution.no_application_fee?.true;
+const testOptionalTrueCount = facetDistribution.test_optional?.true;
+const pathwayTrueCount = facetDistribution.offers_pathway_program?.true;
+const settingCounts = facetDistribution.campus_setting ?? {};
+const carnegieCounts = facetDistribution.carnegie_tier ?? {};
 
 const allStateAbbrs = Array.from(
   new Set([
@@ -274,8 +282,102 @@ const maxAcceptanceSliderValue =
           </span>
         </span>
       </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="stemOpt"
+          value="true"
+          checked={params.stemOpt === true}
+          data-filter-input
+        />
+        <span>
+          Cursos STEM OPT (3 anos)
+          <span class="facet-count" data-facet="has_stem_opt_majors:true">
+            {stemOptTrueCount !== undefined ? `(${stemOptTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="noFee"
+          value="true"
+          checked={params.noFee === true}
+          data-filter-input
+        />
+        <span>
+          Sem taxa de inscrição ($0)
+          <span class="facet-count" data-facet="no_application_fee:true">
+            {noFeeTrueCount !== undefined ? `(${noFeeTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="testOptional"
+          value="true"
+          checked={params.testOptional === true}
+          data-filter-input
+        />
+        <span>
+          Test-Optional (SAT opcional)
+          <span class="facet-count" data-facet="test_optional:true">
+            {testOptionalTrueCount !== undefined ? `(${testOptionalTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
+
+      <label class="choice-row">
+        <input
+          type="checkbox"
+          name="pathway"
+          value="true"
+          checked={params.pathway === true}
+          data-filter-input
+        />
+        <span>
+          Pathway / Inglês Condicional
+          <span class="facet-count" data-facet="offers_pathway_program:true">
+            {pathwayTrueCount !== undefined ? `(${pathwayTrueCount})` : ""}
+          </span>
+        </span>
+      </label>
     </div>
   </fieldset>
+
+  <div class="filter-group">
+    <label for="filter-campus-setting" class="filter-label">Ambiente do Campus</label>
+    <select id="filter-campus-setting" name="campusSetting" class="filter-control" data-filter-input>
+      <option value="">Qualquer ambiente</option>
+      {CAMPUS_SETTING_OPTIONS.map((opt) => {
+        const count = settingCounts[opt.value];
+        return (
+          <option value={opt.value} selected={params.campusSetting === opt.value}>
+            {opt.label}{count !== undefined ? ` (${count})` : ""}
+          </option>
+        );
+      })}
+    </select>
+  </div>
+
+  <div class="filter-group">
+    <label for="filter-carnegie" class="filter-label">Perfil Acadêmico (Carnegie)</label>
+    <select id="filter-carnegie" name="carnegie" class="filter-control" data-filter-input>
+      <option value="">Todos os perfis</option>
+      {CARNEGIE_OPTIONS.map((opt) => {
+        const count = carnegieCounts[opt.value];
+        return (
+          <option value={opt.value} selected={params.carnegie === opt.value}>
+            {opt.label}{count !== undefined ? ` (${count})` : ""}
+          </option>
+        );
+      })}
+    </select>
+  </div>
 
   <div class="filter-group">
     <label for="filter-grade" class="filter-label">Nota Geral MiranteUSA</label>

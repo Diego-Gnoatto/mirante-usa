@@ -1,5 +1,7 @@
 ---
 import {
+  buildIcsCalendarData,
+  formatBrazilianGpaEquivalent,
   formatFallDeadline,
   type InstitutionProfileData,
 } from "../../lib/institution-profile";
@@ -25,12 +27,45 @@ const duolingoText = institution.duolingo_accepted
   : "Não aceito / Não confirmado";
 
 const deadlineInfo = formatFallDeadline(institution.application_deadline_fall);
+const i20Info = formatFallDeadline(institution.i20_deadline_fall);
+const arrivalInfo = formatFallDeadline(institution.arrival_date_fall);
+const icsContent = buildIcsCalendarData(institution);
+const entryMatrix = institution.english_entry_matrix;
+const brazilGpaText =
+  institution.brazil_gpa_min_10 !== null && institution.brazil_gpa_min_10 !== undefined
+    ? `${institution.brazil_gpa_min_10.toFixed(1).replace(".", ",")} / 10`
+    : formatBrazilianGpaEquivalent(institution.recommended_gpa_us);
 
 const checklistItems = [
   {
-    label: "Isenção de Prova de Inglês (Waiver)",
-    status: institution.english_waiver_available ? "Disponível" : "Não confirmada",
-    positive: institution.english_waiver_available,
+    label: "Taxa de Inscrição (Application Fee)",
+    status: institution.no_application_fee
+      ? "Gratuita (US$ 0) para internacionais"
+      : "Taxa padrão institucional",
+    positive: Boolean(institution.no_application_fee),
+  },
+  {
+    label: "Política SAT / ACT",
+    status: institution.test_optional !== false
+      ? "Test-Optional / Flexível"
+      : "SAT ou ACT exigido",
+    positive: institution.test_optional !== false,
+  },
+  {
+    label: "Redação Pessoal (Personal Essay)",
+    status: institution.no_essay_required
+      ? "Não exigida na etapa inicial"
+      : "Exigida (Common App / Portal próprio)",
+    positive: Boolean(institution.no_essay_required),
+  },
+  {
+    label: "Isenção / Pathway de Inglês",
+    status: institution.offers_pathway_program
+      ? "Oferece Pathway / ESL Condicional"
+      : institution.english_waiver_available
+        ? "Waiver disponível"
+        : "Exame de proficiência obrigatório",
+    positive: Boolean(institution.offers_pathway_program || institution.english_waiver_available),
   },
   {
     label: "Tradução & Validação WES de Histórico",
@@ -38,14 +73,9 @@ const checklistItems = [
     positive: !institution.requires_wes_evaluation,
   },
   {
-    label: "Aceita Nota do ENEM",
-    status: institution.accepts_enem ? "Sim, aceita ENEM" : "Não informado / Não aceita",
-    positive: institution.accepts_enem,
-  },
-  {
-    label: "Bolsas para Estudantes Internacionais",
-    status: institution.intl_scholarships_available ? "Disponíveis" : "Limitadas / Não informadas",
-    positive: institution.intl_scholarships_available,
+    label: "Aceita Nota do ENEM & Bolsas",
+    status: `${institution.accepts_enem ? "Aceita ENEM" : "ENEM não confirmado"} · ${institution.intl_scholarships_available ? "Bolsas F-1 disponíveis" : "Bolsas limitadas"}`,
+    positive: Boolean(institution.accepts_enem || institution.intl_scholarships_available),
   },
 ];
 ---
@@ -54,17 +84,43 @@ const checklistItems = [
   <div class="section-heading-row">
     <div>
       <h2 id="brazil-guide-heading" class="section-title">
-        Guia Brasil: Proficiência, Documentos &amp; Prazos
+        Guia Brasil: Proficiência, Pathway &amp; Cronograma F-1
       </h2>
       <p class="section-subtitle">
-        Checklist de requisitos práticos para candidatos brasileiros aplicando para graduação nos EUA.
+        Equivalência para diploma brasileiro, rotas Direct vs. Pathway e prazos para organizar o visto F-1.
       </p>
     </div>
 
-    <div class={`deadline-pill ${deadlineInfo.isPast ? "deadline-past" : "deadline-upcoming"}`}>
-      <span class="deadline-label">Prazo Fall:</span>
-      <strong>{deadlineInfo.formattedDate}</strong>
-      <span class="deadline-countdown">({deadlineInfo.countdownLabel})</span>
+    <div class="deadline-actions-group">
+      <div class={`deadline-pill ${deadlineInfo.isPast ? "deadline-past" : "deadline-upcoming"}`}>
+        <span class="deadline-label">Prazo Fall:</span>
+        <strong>{deadlineInfo.formattedDate}</strong>
+        <span class="deadline-countdown">({deadlineInfo.countdownLabel})</span>
+      </div>
+      {icsContent && (
+        <button
+          type="button"
+          class="btn btn-secondary ics-btn"
+          data-ics-download
+          data-ics-filename={`${institution.slug}-prazos-f1.ics`}
+          data-ics-content={icsContent}
+        >
+          + Adicionar prazos (.ics)
+        </button>
+      )}
+    </div>
+  </div>
+
+  <div class="credential-banner">
+    <div>
+      <span class="credential-kicker">Equivalência Acadêmica Brasil</span>
+      <strong class="credential-title">
+        {entryMatrix?.brazil_diploma_rule_pt ?? "Certificado de Conclusão do Ensino Médio + Histórico (0–10)"}
+      </strong>
+    </div>
+    <div class="credential-gpa">
+      <span>Média recomendada</span>
+      <strong>{brazilGpaText}</strong>
     </div>
   </div>
 
@@ -80,6 +136,55 @@ const checklistItems = [
     <div class={`eng-card ${institution.duolingo_accepted ? "eng-card-highlight" : ""}`}>
       <span class="eng-title">Duolingo English Test</span>
       <strong class="eng-value">{duolingoText}</strong>
+    </div>
+  </div>
+
+  {entryMatrix?.tiers && entryMatrix.tiers.length > 0 && (
+    <div class="pathway-table-wrap">
+      <h3 class="subsection-title">Rotas de Ingresso por Nível de Inglês (Direct vs. Pathway)</h3>
+      <table class="pathway-table">
+        <thead>
+          <tr>
+            <th scope="col">Modalidade</th>
+            <th scope="col">TOEFL iBT</th>
+            <th scope="col">IELTS</th>
+            <th scope="col">Duolingo</th>
+            <th scope="col">Como funciona</th>
+          </tr>
+        </thead>
+        <tbody>
+          {entryMatrix.tiers.map((tier) => (
+            <tr>
+              <td><strong>{tier.label_pt}</strong></td>
+              <td class="mono-cell">{tier.toefl}</td>
+              <td class="mono-cell">{tier.ielts}</td>
+              <td class="mono-cell">{tier.duolingo}</td>
+              <td class="note-cell">{tier.note_pt}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {institution.pathway_notes_pt && (
+        <p class="pathway-extra-note">{institution.pathway_notes_pt}</p>
+      )}
+    </div>
+  )}
+
+  <div class="timeline-f1-grid">
+    <div class="timeline-step">
+      <span class="timeline-label">1. Candidatura Fall</span>
+      <strong>{deadlineInfo.formattedDate}</strong>
+      <small>{deadlineInfo.countdownLabel}</small>
+    </div>
+    <div class="timeline-step">
+      <span class="timeline-label">2. Janela Documentos I-20</span>
+      <strong>{i20Info.formattedDate}</strong>
+      <small>Previsão para comprovação financeira e emissão do I-20</small>
+    </div>
+    <div class="timeline-step">
+      <span class="timeline-label">3. Previsão de Chegada &amp; Check-in</span>
+      <strong>{arrivalInfo.formattedDate}</strong>
+      <small>Orientação internacional obrigatória no campus (confirmar com DSO)</small>
     </div>
   </div>
 
@@ -115,6 +220,25 @@ const checklistItems = [
   )}
 </section>
 
+<script>
+  document.querySelectorAll<HTMLButtonElement>("[data-ics-download]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const content = btn.dataset.icsContent;
+      const filename = btn.dataset.icsFilename || "miranteusa-prazos.ics";
+      if (!content) return;
+      const blob = new Blob([content], { type: "text/calendar;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  });
+</script>
+
 <style>
   .profile-section {
     padding: var(--space-6);
@@ -142,6 +266,18 @@ const checklistItems = [
     margin: 0;
     font-size: var(--text-sm);
     color: var(--color-ink-muted);
+  }
+
+  .deadline-actions-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .ics-btn {
+    font-size: var(--text-xs);
+    padding: var(--space-2) var(--space-3);
   }
 
   .deadline-pill {
@@ -173,6 +309,50 @@ const checklistItems = [
 
   .deadline-countdown {
     color: var(--color-ink-muted);
+  }
+
+  .credential-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    border: 1px solid var(--color-brand-muted);
+  }
+
+  .credential-kicker {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-brand);
+    margin-bottom: 2px;
+  }
+
+  .credential-title {
+    font-size: var(--text-sm);
+    color: var(--color-ink);
+  }
+
+  .credential-gpa {
+    text-align: right;
+  }
+
+  .credential-gpa span {
+    display: block;
+    font-size: 11px;
+    color: var(--color-ink-muted);
+    font-weight: 600;
+  }
+
+  .credential-gpa strong {
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-brand);
   }
 
   .english-badges-grid {
@@ -207,6 +387,91 @@ const checklistItems = [
   .eng-value {
     font-size: var(--text-base);
     font-weight: 700;
+  }
+
+  .subsection-title {
+    margin: 0 0 var(--space-2) 0;
+    font-size: var(--text-sm);
+    font-weight: 700;
+  }
+
+  .pathway-table-wrap {
+    overflow-x: auto;
+  }
+
+  .pathway-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-xs);
+  }
+
+  .pathway-table th,
+  .pathway-table td {
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .pathway-table th {
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--color-ink-muted);
+    background: var(--color-surface-muted);
+  }
+
+  .mono-cell {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+
+  .note-cell {
+    color: var(--color-ink-muted);
+    min-width: 200px;
+  }
+
+  .pathway-extra-note {
+    margin: var(--space-2) 0 0 0;
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    background: var(--color-bg);
+    padding: var(--space-3);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+  }
+
+  .timeline-f1-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .timeline-step {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .timeline-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--color-brand);
+    text-transform: uppercase;
+  }
+
+  .timeline-step strong {
+    font-size: var(--text-sm);
+  }
+
+  .timeline-step small {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
   }
 
   .brazil-checklist {
@@ -290,9 +555,14 @@ const checklistItems = [
 
   @media (max-width: 720px) {
     .english-badges-grid,
+    .timeline-f1-grid,
     .brazil-checklist,
     .curator-notes-grid {
       grid-template-columns: 1fr;
+    }
+
+    .credential-gpa {
+      text-align: left;
     }
   }
 </style>

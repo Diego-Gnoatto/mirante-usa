@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiranteUSA v2 — Apresentação Executiva (Nate &amp; Diego)</title>
+  <style>
+    @font-face {
+      font-family: 'GeistVar';
+      src: url('./assets/fonts/geist-latin-ext-wght-normal.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      unicode-range: U+0100-02AF, U+0304, U+0308, U+0329, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    @font-face {
+      font-family: 'GeistVar';
+      src: url('./assets/fonts/geist-latin-wght-normal.woff2') format('woff2');
+      font-weight: 100 900;
+      font-style: normal;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+    }
+
+    :root {
+      --bg-shell: #040c18;
+      --bg-panel: rgba(8, 22, 43, 0.88);
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --ink: #f8fafc;
+      --ink-muted: #94a3b8;
+      --emerald: #34d399;
+      --blue: #60a5fa;
+      --gold: #fcd34d;
+      --cyan: #38bdf8;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 0%, #0b1f3a 0%, #040c18 75%);
+      color: var(--ink);
+      font-family: 'GeistVar', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: 58px 1fr 66px;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* ── Top Executive Header ── */
+    .hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(4, 12, 24, 0.86);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      z-index: 20;
+    }
+    .hdr-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .hdr-logo {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+    .hdr-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .hdr-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      border-left: 1px solid var(--border-subtle);
+      padding-left: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hdr-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: rgba(15, 35, 65, 0.72);
+      color: #e2e8f0;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms var(--ease-out);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .btn:hover {
+      background: rgba(24, 52, 92, 0.9);
+      border-color: var(--border-strong);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn.active {
+      background: rgba(0, 113, 227, 0.28);
+      border-color: rgba(96, 165, 250, 0.65);
+      color: #ffffff;
+    }
+    .btn-emerald {
+      background: rgba(0, 135, 90, 0.22);
+      border-color: rgba(52, 211, 153, 0.45);
+      color: #a7f3d0;
+    }
+    .btn-emerald:hover {
+      background: rgba(0, 135, 90, 0.36);
+      border-color: rgba(52, 211, 153, 0.72);
+    }
+    .kbd {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.09);
+      color: #cbd5e1;
+    }
+
+    /* ── Main Workspace (Stage + Optional Notes Drawer) ── */
+    .workspace {
+      position: relative;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .stage-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 24px;
+      overflow: hidden;
+    }
+
+    .stage-scaler {
+      position: relative;
+      width: 1920px;
+      height: 1080px;
+      transform-origin: center center;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 32px 90px rgba(0, 0, 0, 0.68), 0 0 0 1px rgba(255, 255, 255, 0.11);
+      flex-shrink: 0;
+    }
+
+    /* ── Slide Base Styles (Matches 1920x1080 Rendered PNGs) ── */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      padding: 58px 88px 52px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px) scale(0.992);
+      transition: opacity 380ms var(--ease-out), transform 420ms var(--ease-out);
+    }
+    .slide.is-active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      z-index: 2;
+    }
+
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg,
+        rgba(7, 21, 41, 0.72) 0%,
+        rgba(7, 21, 41, 0.45) 54%,
+        rgba(7, 21, 41, 0.05) 78%,
+        rgba(7, 21, 41, 0.15) 100%);
+      pointer-events: none;
+    }
+    .topbar, .main-content, .footer { position: relative; z-index: 2; }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 52px;
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand-seal {
+      width: 44px; height: 44px; border-radius: 50%;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+    .brand-name { font-size: 21px; font-weight: 750; letter-spacing: -0.02em; color: #fff; }
+    .brand-sep { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.18); }
+    .brand-tag { font-size: 16px; font-weight: 500; color: #94a3b8; }
+    .slide-counter-badge {
+      font-family: 'Consolas', monospace;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(11, 31, 58, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #e2e8f0;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      max-width: 1120px;
+      padding: 18px 0;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      align-self: flex-start;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: rgba(15, 39, 72, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: #e2e8f0;
+      margin-bottom: 24px;
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+    .dot-emerald { background: #34d399; box-shadow: 0 0 12px #10b981; }
+    .dot-gold { background: #fcd34d; box-shadow: 0 0 12px #d4a853; }
+    .dot-blue { background: #60a5fa; box-shadow: 0 0 12px #0071e3; }
+    .dot-cyan { background: #38bdf8; box-shadow: 0 0 12px #38bdf8; }
+
+    .slide h1 {
+      font-size: 58px;
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.032em;
+      color: #ffffff;
+      margin-bottom: 20px;
+      max-width: 1020px;
+    }
+    .serif-em {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .grad-emerald {
+      background: linear-gradient(120deg, #6ee7b7 0%, #34d399 45%, #38bdf8 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .grad-gold {
+      background: linear-gradient(120deg, #fde68a 0%, #f59e0b 50%, #34d399 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .grad-blue {
+      background: linear-gradient(120deg, #93c5fd 0%, #38bdf8 50%, #34d399 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .grad-cyan {
+      background: linear-gradient(120deg, #7dd3fc 0%, #60a5fa 55%, #fcd34d 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 23px;
+      font-weight: 420;
+      line-height: 1.45;
+      color: #cbd5e1;
+      max-width: 890px;
+      margin-bottom: 36px;
+    }
+    .glass {
+      background: linear-gradient(160deg, rgba(15, 37, 68, 0.80) 0%, rgba(8, 22, 43, 0.86) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      backdrop-filter: blur(18px);
+      border-radius: 18px;
+    }
+    .mono { font-family: 'Consolas', monospace; }
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      font-size: 16px;
+      color: #94a3b8;
+    }
+    .footer strong { color: #e2e8f0; }
+
+    /* Slide layouts */
+    .kpi-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; max-width: 1020px; margin-bottom: 24px; }
+    .kpi-card { padding: 26px 26px 24px; position: relative; overflow: hidden; }
+    .kpi-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent, #34d399); }
+    .kpi-val { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+    .kpi-label { font-size: 19px; font-weight: 700; color: #f8fafc; margin-bottom: 8px; }
+    .kpi-desc { font-size: 16px; line-height: 1.42; color: #94a3b8; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 12px; max-width: 1020px; }
+    .feat-pill { display: inline-flex; align-items: center; gap: 9px; padding: 11px 18px; border-radius: 12px; background: rgba(11, 31, 58, 0.72); border: 1px solid rgba(255,255,255,0.11); font-size: 16px; font-weight: 550; color: #e2e8f0; }
+    .feat-pill span.chk { color: #34d399; font-weight: 800; }
+    .floating-chip {
+      position: absolute; right: 88px; bottom: 116px; z-index: 3;
+      padding: 18px 24px; border-radius: 16px;
+      background: rgba(7, 21, 41, 0.84); border: 1px solid rgba(52, 211, 153, 0.36);
+      box-shadow: 0 20px 50px rgba(0,0,0,0.5); max-width: 390px;
+      text-decoration: none; display: block; transition: transform 180ms var(--ease-out), border-color 180ms ease;
+    }
+    .floating-chip:hover { transform: translateY(-3px); border-color: rgba(52, 211, 153, 0.8); }
+    .floating-chip-top { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #6ee7b7; margin-bottom: 6px; }
+    .floating-chip-title { font-size: 20px; font-weight: 750; color: #fff; margin-bottom: 4px; }
+    .floating-chip-sub { font-size: 15px; color: #cbd5e1; }
+
+    .bento-2x2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; max-width: 1030px; }
+    .bento-card { padding: 26px 28px; display: flex; flex-direction: column; gap: 10px; }
+    .bento-tag { font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tag-col, #fcd34d); }
+    .bento-title { font-size: 23px; font-weight: 760; line-height: 1.2; color: #fff; letter-spacing: -0.015em; }
+    .bento-body { font-size: 17px; line-height: 1.46; color: #cbd5e1; }
+
+    .pillar-list { display: flex; flex-direction: column; gap: 13px; max-width: 1050px; margin-bottom: 20px; }
+    .pillar-row { display: grid; grid-template-columns: 275px 1fr 220px; align-items: center; gap: 20px; padding: 18px 24px; border-radius: 15px; position: relative; overflow: hidden; }
+    .pillar-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--pcol, #34d399); }
+    .pillar-name { font-size: 21px; font-weight: 760; color: #fff; display: flex; align-items: center; gap: 10px; }
+    .pillar-num { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; color: var(--pcol, #34d399); }
+    .pillar-desc { font-size: 17px; line-height: 1.38; color: #cbd5e1; }
+    .pillar-src { justify-self: end; font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; padding: 7px 14px; border-radius: 999px; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14); color: #e2e8f0; white-space: nowrap; }
+    .trust-banner { max-width: 1050px; padding: 15px 22px; border-radius: 14px; background: rgba(0, 135, 90, 0.14); border: 1px solid rgba(52, 211, 153, 0.32); font-size: 17px; font-weight: 550; color: #a7f3d0; display: flex; align-items: center; justify-content: space-between; }
+
+    .arch-cols { display: grid; grid-template-columns: 0.92fr 1.08fr; gap: 24px; max-width: 1080px; }
+    .col-panel { padding: 26px; display: flex; flex-direction: column; gap: 15px; }
+    .col-heading { font-family: 'Consolas', monospace; font-size: 14px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: #7dd3fc; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.12); }
+    .api-item { display: flex; flex-direction: column; gap: 3px; padding: 13px 16px; border-radius: 12px; background: rgba(7, 21, 41, 0.62); border: 1px solid rgba(255,255,255,0.09); border-left: 3px solid var(--acol, #0071e3); }
+    .api-title { font-size: 19px; font-weight: 730; color: #fff; }
+    .api-sub { font-size: 16px; color: #94a3b8; }
+    .db-card { padding: 16px 18px; border-radius: 12px; background: rgba(7, 21, 41, 0.68); border: 1px solid rgba(56, 189, 248, 0.22); }
+    .db-code { font-family: 'Consolas', monospace; font-size: 17px; font-weight: 700; color: #7dd3fc; margin-bottom: 6px; }
+    .db-desc { font-size: 16px; line-height: 1.42; color: #cbd5e1; }
+
+    .branch-stack { display: flex; flex-direction: column; gap: 18px; max-width: 1060px; }
+    .branch-card { padding: 24px 28px; display: grid; grid-template-columns: 310px 1fr; gap: 24px; align-items: center; position: relative; overflow: hidden; }
+    .branch-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--bcol, #64748b); }
+    .branch-left { display: flex; flex-direction: column; gap: 8px; }
+    .branch-badge { align-self: flex-start; font-family: 'Consolas', monospace; font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 5px 12px; border-radius: 999px; background: var(--bbadge-bg); color: var(--bbadge-fg); border: 1px solid var(--bbadge-bd); }
+    .branch-name { font-family: 'Consolas', monospace; font-size: 24px; font-weight: 800; color: #fff; }
+    .branch-title { font-size: 21px; font-weight: 750; color: #f8fafc; margin-bottom: 6px; }
+    .branch-desc { font-size: 17px; line-height: 1.44; color: #cbd5e1; }
+
+    /* ── Executive Notes Drawer (Nate & Diego) ── */
+    .notes-drawer {
+      width: 400px;
+      max-width: 90vw;
+      background: rgba(7, 19, 38, 0.94);
+      border-left: 1px solid var(--border-subtle);
+      backdrop-filter: blur(20px);
+      display: flex;
+      flex-direction: column;
+      padding: 22px;
+      gap: 16px;
+      overflow-y: auto;
+      transition: margin-right 240ms var(--ease-out), opacity 200ms ease;
+    }
+    .notes-drawer.is-collapsed {
+      display: none;
+    }
+    .notes-eyebrow {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+    .notes-title {
+      font-size: 18px;
+      font-weight: 750;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+    .notes-section {
+      background: rgba(15, 37, 68, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 14px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .notes-section h4 {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #7dd3fc;
+    }
+    .notes-section ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      line-height: 1.48;
+      color: #cbd5e1;
+    }
+    .notes-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .note-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      background: rgba(0, 113, 227, 0.14);
+      border: 1px solid rgba(96, 165, 250, 0.28);
+      color: #bfdbfe;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .note-link:hover {
+      background: rgba(0, 113, 227, 0.26);
+      border-color: rgba(96, 165, 250, 0.55);
+      color: #fff;
+    }
+
+    /* ── Bottom Control Dock ── */
+    .dock {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: rgba(4, 12, 24, 0.88);
+      border-top: 1px solid var(--border-subtle);
+      backdrop-filter: blur(14px);
+      z-index: 20;
+    }
+    .nav-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .counter-pill {
+      font-family: 'Consolas', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: #e2e8f0;
+      min-width: 64px;
+      text-align: center;
+    }
+    .slide-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 0;
+    }
+    .slide-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms ease;
+      white-space: nowrap;
+    }
+    .slide-tab:hover {
+      color: #e2e8f0;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .slide-tab.is-active {
+      color: #ffffff;
+      background: rgba(0, 113, 227, 0.24);
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+    .slide-tab-num {
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+      opacity: 0.78;
+    }
+
+    /* ── Modals (Video Showcase & Grid Overview) ── */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 8, 18, 0.86);
+      backdrop-filter: blur(16px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+    }
+    .modal-backdrop.is-open { display: flex; }
+    .modal-box {
+      width: min(1140px, 95vw);
+      background: #071529;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      box-shadow: 0 36px 96px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .modal-hdr h3 { font-size: 16px; font-weight: 700; }
+    .video-frame {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      display: block;
+    }
+    .grid-overview {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      padding: 22px;
+      max-height: 78vh;
+      overflow-y: auto;
+    }
+    .thumb-card {
+      background: rgba(11, 31, 58, 0.75);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+      transition: transform 160ms var(--ease-out), border-color 160ms ease;
+    }
+    .thumb-card:hover { transform: translateY(-2px); border-color: rgba(96, 165, 250, 0.7); }
+    .thumb-card.is-active { border-color: #34d399; }
+    .thumb-card img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; display: block; }
+    .thumb-meta { padding: 10px 13px; font-size: 13px; font-weight: 650; }
+    .thumb-meta span { display: block; font-size: 11.5px; color: var(--ink-muted); font-weight: 500; margin-top: 2px; }
+
+    @media (max-width: 900px) {
+      .hdr-sub { display: none; }
+      .notes-drawer { position: fixed; right: 0; top: 58px; bottom: 66px; z-index: 40; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .slide, .btn, .floating-chip, .thumb-card { transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="hdr">
+      <div class="hdr-left">
+        <img class="hdr-logo" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+        <span class="hdr-title">MiranteUSA · Briefing Executivo v2</span>
+        <span class="hdr-sub">Para Nate (Founder) &amp; Diego · Plano de Fim de Semana</span>
+      </div>
+      <div class="hdr-actions">
+        <a class="btn btn-emerald" href="https://miranteusa.com.br" target="_blank" rel="noopener">
+          <span>●</span> Produção: miranteusa.com.br ↗
+        </a>
+        <button class="btn" id="btnGrid" type="button" title="Visão geral (G)">
+          Visão Geral <span class="kbd">G</span>
+        </button>
+        <button class="btn" id="btnVideo" type="button" title="Assistir vídeo showcase 30s (V)">
+          ▶ Vídeo 30s <span class="kbd">V</span>
+        </button>
+        <button class="btn active" id="btnNotes" type="button" title="Alternar Notas Executivas (N)">
+          Notas Nate &amp; Diego <span class="kbd">N</span>
+        </button>
+        <button class="btn" id="btnFullscreen" type="button" title="Tela Cheia (F)">
+          ⛶ <span class="kbd">F</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-wrap" id="stageWrap">
+        <div class="stage-scaler" id="stageScaler">
+
+          <!-- SLIDE 1 -->
+          <article class="slide is-active" data-slide="0" style="background-image: url('./assets/plate-01.png')">
+            <div class="scrim"></div>
+            <div class="topbar">
+              <div class="brand">
+                <img class="brand-seal" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+                <span class="brand-name">MiranteUSA</span>
+                <span class="brand-sep"></span>
+                <span class="brand-tag">Briefing Executivo · Revisão v2</span>
+              </div>
+              <div class="slide-counter-badge">01 / 05</div>
+            </div>
+            <div class="main-content">
+              <div class="eyebrow"><span class="dot dot-emerald"></span> AO VIVO EM PRODUÇÃO · MIRANTEUSA.COM.BR</div>
+              <h1>Base sólida no ar para a <span class="serif-em grad-emerald">reunião de segunda.</span></h1>
+              <p class="subtitle">Plataforma em <strong style="color:#fff">pt-BR</strong> inspirada na UX clean-room do Niche.com, alimentada por dados federais dos EUA e zero mock data.</p>
+              <div class="kpi-grid">
+                <div class="glass kpi-card" style="--accent:#34D399">
+                  <div class="kpi-val" style="color:#6EE7B7">51</div>
+                  <div class="kpi-label">Universidades no Ar</div>
+                  <div class="kpi-desc">Inclui <strong style="color:#fff">University of Akron (200800)</strong> já publicada com guia BR &amp; fotos reais.</div>
+                </div>
+                <div class="glass kpi-card" style="--accent:#60A5FA">
+                  <div class="kpi-val" style="color:#93C5FD">2 APIs</div>
+                  <div class="kpi-label">IPEDS + Scorecard</div>
+                  <div class="kpi-desc">Tuition out-of-state USD/BRL, net price, retenção e salário mediano em 10 anos.</div>
+                </div>
+                <div class="glass kpi-card" style="--accent:#FCD34D">
+                  <div class="kpi-val" style="color:#FDE68A">&lt;50ms</div>
+                  <div class="kpi-label">Postgres SSR + Busca</div>
+                  <div class="kpi-desc">Índice nativo <span class="mono">pg_trgm/tsvector</span> e preview protegido por PIN gate.</div>
+                </div>
+              </div>
+              <div class="pill-row">
+                <div class="feat-pill"><span class="chk">✓</span> Diretório Facetado (/universidades)</div>
+                <div class="feat-pill"><span class="chk">✓</span> Perfis SSR (/universidade/[slug])</div>
+                <div class="feat-pill"><span class="chk">✓</span> Comparador Lado a Lado (2–4)</div>
+                <div class="feat-pill"><span class="chk">✓</span> Calculadora Match GPA 0–10</div>
+              </div>
+            </div>
+            <a class="floating-chip" href="https://miranteusa.com.br/universidade/university-of-akron-main-campus" target="_blank" rel="noopener">
+              <div class="floating-chip-top"><span class="dot dot-emerald"></span> PRONTA P/ SEGUNDA · UNITID 200800 ↗</div>
+              <div class="floating-chip-title">University of Akron</div>
+              <div class="floating-chip-sub">IPEDS + Scorecard + Guia Brasil + Campus Assets no ar</div>
+            </a>
+            <div class="footer">
+              <div>Produção Ativa · <strong>miranteusa.com.br</strong></div>
+              <div>MiranteUSA Executive Briefing · Slide 1 de 5</div>
+            </div>
+          </article>
+
+          <!-- SLIDE 2 -->
+          <article class="slide" data-slide="1" style="background-image: url('./assets/plate-02.png')">
+            <div class="scrim"></div>
+            <div class="topbar">
+              <div class="brand">
+                <img class="brand-seal" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+                <span class="brand-name">MiranteUSA</span>
+                <span class="brand-sep"></span>
+                <span class="brand-tag">Briefing Executivo · Revisão v2</span>
+              </div>
+              <div class="slide-counter-badge">02 / 05</div>
+            </div>
+            <div class="main-content">
+              <div class="eyebrow"><span class="dot dot-gold"></span> GOLDEN NUGGETS · COMMON APP &amp; SHORELIGHT</div>
+              <h1>Atrito zero pré-apply para o <span class="serif-em grad-gold">estudante brasileiro.</span></h1>
+              <p class="subtitle">Transformamos regras dispersas de admissão americana em filtros práticos de descoberta, equivalência local e prazos acionáveis.</p>
+              <div class="bento-2x2">
+                <div class="glass bento-card" style="--tag-col:#6EE7B7">
+                  <div class="bento-tag">01 · Escala Internacional</div>
+                  <div class="bento-title">450+ Escolas com Bolsas Internacionais</div>
+                  <div class="bento-body">Cobertura ampliada mapeando auxílios financeiros e merit scholarships disponíveis para estudantes do Brasil.</div>
+                </div>
+                <div class="glass bento-card" style="--tag-col:#FCD34D">
+                  <div class="bento-tag">02 · Filtros de Fricção Pré-Apply</div>
+                  <div class="bento-title">$0 Taxa · Test-Optional · Sem Redação</div>
+                  <div class="bento-body">Filtros instantâneos para encontrar universidades sem taxa de inscrição, sem SAT/ACT obrigatório e sem essay.</div>
+                </div>
+                <div class="glass bento-card" style="--tag-col:#7DD3FC">
+                  <div class="bento-tag">03 · Tradução Acadêmica Brasil</div>
+                  <div class="bento-title">Equivalência 0–10 + Pathway / ESL</div>
+                  <div class="bento-body">Conversão transparente do histórico brasileiro (0–10) para GPA 4.0 e clareza entre ingresso direto e Pathway/ESL.</div>
+                </div>
+                <div class="glass bento-card" style="--tag-col:#A7F3D0">
+                  <div class="bento-tag">04 · Carreira &amp; Visto I-20</div>
+                  <div class="bento-title">Selo STEM OPT 3 Anos + Calendário .ics</div>
+                  <div class="bento-body">Destaque automático para majors elegíveis a 36 meses de trabalho pós-graduação e exportação <span class="mono">.ics</span> de prazos I-20.</div>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div>Golden Nuggets · <strong>Common App &amp; Shorelight</strong></div>
+              <div>MiranteUSA Executive Briefing · Slide 2 de 5</div>
+            </div>
+          </article>
+
+          <!-- SLIDE 3 -->
+          <article class="slide" data-slide="2" style="background-image: url('./assets/plate-03.png')">
+            <div class="scrim"></div>
+            <div class="topbar">
+              <div class="brand">
+                <img class="brand-seal" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+                <span class="brand-name">MiranteUSA</span>
+                <span class="brand-sep"></span>
+                <span class="brand-tag">Briefing Executivo · Revisão v2</span>
+              </div>
+              <div class="slide-counter-badge">03 / 05</div>
+            </div>
+            <div class="main-content">
+              <div class="eyebrow"><span class="dot dot-blue"></span> RATING v2 TRANSPARENTE &amp; AUDITÁVEL</div>
+              <h1>Fim da “nota caixa-preta”: <span class="serif-em grad-blue">5 pilares abertos.</span></h1>
+              <p class="subtitle">Cada nota <strong style="color:#fff">A+ a D−</strong> expõe peso, fórmula e fonte oficial verificável diretamente no perfil da instituição.</p>
+              <div class="pillar-list">
+                <div class="glass pillar-row" style="--pcol:#34D399">
+                  <div class="pillar-name"><span class="pillar-num">01</span> Acadêmico</div>
+                  <div class="pillar-desc">Seletividade, SAT/ACT 75º percentil e porte acadêmico</div>
+                  <div class="pillar-src">IPEDS + Carnegie</div>
+                </div>
+                <div class="glass pillar-row" style="--pcol:#60A5FA">
+                  <div class="pillar-name"><span class="pillar-num">02</span> ROI Real (10 anos)</div>
+                  <div class="pillar-desc">Salário mediano em 10 anos comparado ao Net Price real</div>
+                  <div class="pillar-src">College Scorecard</div>
+                </div>
+                <div class="glass pillar-row" style="--pcol:#FCD34D">
+                  <div class="pillar-name"><span class="pillar-num">03</span> Pesquisa OpenAlex</div>
+                  <div class="pillar-desc">Produção científica, citações e impacto por grande área</div>
+                  <div class="pillar-src">OpenAlex API</div>
+                </div>
+                <div class="glass pillar-row" style="--pcol:#38BDF8">
+                  <div class="pillar-name"><span class="pillar-num">04</span> Retenção &amp; Conclusão</div>
+                  <div class="pillar-desc">Permanência ano 1→2 e taxa real de formatura em 6 anos</div>
+                  <div class="pillar-src">IPEDS + Scorecard</div>
+                </div>
+                <div class="glass pillar-row" style="--pcol:#A5B4FC">
+                  <div class="pillar-name"><span class="pillar-num">05</span> Abertura Internacional</div>
+                  <div class="pillar-desc">Bolsas internacionais, Duolingo/TOEFL flexível e Pathway</div>
+                  <div class="pillar-src">IPEDS + Curadoria BR</div>
+                </div>
+              </div>
+              <div class="trust-banner">
+                <span>100% Auditável · Cada card cita explicitamente IPEDS, College Scorecard, OpenAlex e Carnegie</span>
+                <span class="mono" style="color:#6EE7B7">A+ .. D− VERIFICÁVEL</span>
+              </div>
+            </div>
+            <div class="footer">
+              <div>Metodologia Aberta · <strong>Zero Caixa-Preta</strong></div>
+              <div>MiranteUSA Executive Briefing · Slide 3 de 5</div>
+            </div>
+          </article>
+
+          <!-- SLIDE 4 -->
+          <article class="slide" data-slide="3" style="background-image: url('./assets/plate-04.png')">
+            <div class="scrim"></div>
+            <div class="topbar">
+              <div class="brand">
+                <img class="brand-seal" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+                <span class="brand-name">MiranteUSA</span>
+                <span class="brand-sep"></span>
+                <span class="brand-tag">Briefing Executivo · Revisão v2</span>
+              </div>
+              <div class="slide-counter-badge">04 / 05</div>
+            </div>
+            <div class="main-content">
+              <div class="eyebrow"><span class="dot dot-cyan"></span> ARQUITETURA MULTI-API &amp; DATABASE v2</div>
+              <h1>4 fontes públicas + <span class="serif-em grad-cyan">Database &amp; Search v2.</span></h1>
+              <p class="subtitle">Pipeline determinístico indexado por <span class="mono" style="color:#fff">UNITID</span> alimentando notas transparentes, matriz de inglês e busca por siglas.</p>
+              <div class="arch-cols">
+                <div class="glass col-panel">
+                  <div class="col-heading">4 Fontes Públicas / Abertas</div>
+                  <div class="api-item" style="--acol:#0071E3">
+                    <div class="api-title">Urban Institute IPEDS</div>
+                    <div class="api-sub">Tuition, admissões, retenção e demografia federal</div>
+                  </div>
+                  <div class="api-item" style="--acol:#34D399">
+                    <div class="api-title">US College Scorecard</div>
+                    <div class="api-sub">Renda mediana em 10 anos e formatura em 6 anos</div>
+                  </div>
+                  <div class="api-item" style="--acol:#38BDF8">
+                    <div class="api-title">OpenAlex Graph</div>
+                    <div class="api-sub">Publicações, citações e força em pesquisa STEM</div>
+                  </div>
+                  <div class="api-item" style="--acol:#FCD34D">
+                    <div class="api-title">Carnegie Classification</div>
+                    <div class="api-sub">Tipologia de pesquisa (R1/R2) e perfil institucional</div>
+                  </div>
+                </div>
+                <div class="glass col-panel">
+                  <div class="col-heading">Camada Database &amp; Search v2</div>
+                  <div class="db-card">
+                    <div class="db-code">institution_grades_v2</div>
+                    <div class="db-desc">Tabela dedicada armazenando os 5 sub-scores abertos, pesos transparentes, versão do algoritmo e fontes citadas.</div>
+                  </div>
+                  <div class="db-card">
+                    <div class="db-code">Matriz Inglês: Direct vs. Pathway</div>
+                    <div class="db-desc">Regras granulares de TOEFL, IELTS e Duolingo por modalidade (admissão direta vs. trilha Pathway/ESL).</div>
+                  </div>
+                  <div class="db-card">
+                    <div class="db-code">Busca por Siglas &amp; Aliases</div>
+                    <div class="db-desc">Resolução instantânea para <strong style="color:#fff">MIT</strong>, <strong style="color:#fff">BU</strong>, <strong style="color:#fff">UAkron</strong>, <strong style="color:#fff">UCLA</strong> e apelidos via PostgreSQL <span class="mono">pg_trgm</span>.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div>Engenharia &amp; Dados · <strong>PostgreSQL + Multi-API</strong></div>
+              <div>MiranteUSA Executive Briefing · Slide 4 de 5</div>
+            </div>
+          </article>
+
+          <!-- SLIDE 5 -->
+          <article class="slide" data-slide="4" style="background-image: url('./assets/plate-05.png')">
+            <div class="scrim"></div>
+            <div class="topbar">
+              <div class="brand">
+                <img class="brand-seal" src="./assets/logo-mirante-usa.svg" alt="MiranteUSA" />
+                <span class="brand-name">MiranteUSA</span>
+                <span class="brand-sep"></span>
+                <span class="brand-tag">Briefing Executivo · Revisão v2</span>
+              </div>
+              <div class="slide-counter-badge">05 / 05</div>
+            </div>
+            <div class="main-content">
+              <div class="eyebrow"><span class="dot dot-gold"></span> PLANO DE 2 BRANCHES PARA O FIM DE SEMANA</div>
+              <h1>Evolução paralela sem <span class="serif-em grad-gold">tocar a segunda-feira.</span></h1>
+              <p class="subtitle">Produção protegida e congelada para a reunião de segunda, com duas entregas isoladas para Nate &amp; Diego validarem.</p>
+              <div class="branch-stack">
+                <div class="glass branch-card" style="--bcol:#94A3B8; --bbadge-bg:rgba(148,163,184,0.16); --bbadge-fg:#E2E8F0; --bbadge-bd:rgba(148,163,184,0.34)">
+                  <div class="branch-left">
+                    <span class="branch-badge">🔒 PRODUÇÃO PROTEGIDA</span>
+                    <div class="branch-name">main</div>
+                  </div>
+                  <div>
+                    <div class="branch-title">Estabilidade Total para Segunda-Feira</div>
+                    <div class="branch-desc"><span class="mono" style="color:#fff">miranteusa.com.br</span> no ar com 51 universidades + University of Akron (<span class="mono">200800</span>). Zero risco de regressão antes da reunião.</div>
+                  </div>
+                </div>
+                <div class="glass branch-card" style="--bcol:#00875A; --bbadge-bg:rgba(0,135,90,0.2); --bbadge-fg:#6EE7B7; --bbadge-bd:rgba(52,211,153,0.4)">
+                  <div class="branch-left">
+                    <span class="branch-badge">⚙️ DADOS &amp; FUNCIONALIDADES</span>
+                    <div class="branch-name">feat/v2-features</div>
+                  </div>
+                  <div>
+                    <div class="branch-title">Motor Multi-API, Golden Nuggets &amp; Rating v2</div>
+                    <div class="branch-desc">4 fontes públicas, <span class="mono">institution_grades_v2</span>, filtros $0/Test-Optional/No-Essay, STEM OPT, <span class="mono">.ics</span> I-20 e busca por siglas (<span class="mono">MIT/BU/UAkron</span>).</div>
+                  </div>
+                </div>
+                <div class="glass branch-card" style="--bcol:#D4A853; --bbadge-bg:rgba(212,168,83,0.18); --bbadge-fg:#FDE68A; --bbadge-bd:rgba(252,211,77,0.4)">
+                  <div class="branch-left">
+                    <span class="branch-badge">✨ CONCEITO VISUAL ALTERNATIVO</span>
+                    <div class="branch-name">feat/v2-design-alt</div>
+                  </div>
+                  <div>
+                    <div class="branch-title">Editorial Observatory &amp; Componentes High-End</div>
+                    <div class="branch-desc">Exploração estética alternativa com tipografia editorial, painéis observatório de alto contraste e micro-interações refinadas para escolha A/B.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="footer">
+              <div>Governança Git · <strong>Revisão Segura no Fim de Semana</strong></div>
+              <div>MiranteUSA Executive Briefing · Slide 5 de 5</div>
+            </div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- Executive Notes Sidebar -->
+      <aside class="notes-drawer" id="notesDrawer" aria-label="Notas Executivas Nate e Diego">
+        <div>
+          <div class="notes-eyebrow" id="notesEyebrow">Notas Executivas · Slide 01 / 05</div>
+          <h2 class="notes-title" id="notesTitle">MiranteUSA v1 Hoje em Produção</h2>
+        </div>
+
+        <div class="notes-section">
+          <h4>Pontos-Chave (Nate &amp; Diego)</h4>
+          <ul id="notesPoints"></ul>
+        </div>
+
+        <div class="notes-section">
+          <h4>Decisão / Próximo Passo</h4>
+          <ul id="notesDecision"></ul>
+        </div>
+
+        <div class="notes-section">
+          <h4>Links Verificáveis</h4>
+          <div class="notes-links" id="notesLinks"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="dock">
+      <div class="nav-group">
+        <button class="btn" id="btnPrev" type="button">← Anterior</button>
+        <div class="counter-pill" id="counterDock">01 / 05</div>
+        <button class="btn" id="btnNext" type="button">Próximo →</button>
+      </div>
+
+      <div class="slide-pills" id="slideTabs">
+        <button class="slide-tab is-active" data-target="0" type="button"><span class="slide-tab-num">01</span> v1 Produção</button>
+        <button class="slide-tab" data-target="1" type="button"><span class="slide-tab-num">02</span> Golden Nuggets</button>
+        <button class="slide-tab" data-target="2" type="button"><span class="slide-tab-num">03</span> Rating v2</button>
+        <button class="slide-tab" data-target="3" type="button"><span class="slide-tab-num">04</span> Multi-API &amp; DB</button>
+        <button class="slide-tab" data-target="4" type="button"><span class="slide-tab-num">05</span> 2 Branches</button>
+      </div>
+
+      <div class="nav-group">
+        <span style="font-size:12px; color:var(--ink-muted)">Atalhos: <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">V</span> Vídeo <span class="kbd">F</span> Fullscreen</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Video Showcase Modal -->
+  <div class="modal-backdrop" id="videoModal" role="dialog" aria-modal="true" aria-label="Vídeo Showcase 30s">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <h3>MiranteUSA v2 — Showcase Executivo (1920×1080 · 30s MP4)</h3>
+        <div style="display:flex; gap:8px;">
+          <a class="btn btn-emerald" href="./miranteusa-v2-showcase.mp4" download>⬇ Baixar MP4</a>
+          <button class="btn" id="closeVideo" type="button">Fechar <span class="kbd">Esc</span></button>
+        </div>
+      </div>
+      <video class="video-frame" id="showcaseVideo" controls preload="metadata" playsinline>
+        <source src="./miranteusa-v2-showcase.mp4" type="video/mp4" />
+      </video>
+    </div>
+  </div>
+
+  <!-- Grid Overview Modal -->
+  <div class="modal-backdrop" id="gridModal" role="dialog" aria-modal="true" aria-label="Visão Geral dos Slides">
+    <div class="modal-box">
+      <div class="modal-hdr">
+        <h3>Visão Geral · 5 Slides Executivos</h3>
+        <button class="btn" id="closeGrid" type="button">Fechar <span class="kbd">Esc</span></button>
+      </div>
+      <div class="grid-overview" id="gridThumbList">
+        <button class="thumb-card is-active" data-jump="0" type="button">
+          <img src="./slides/slide-01.png" alt="Slide 1" />
+          <div class="thumb-meta">01 · MiranteUSA v1 Hoje em Produção<span>51 escolas + University of Akron (200800)</span></div>
+        </button>
+        <button class="thumb-card" data-jump="1" type="button">
+          <img src="./slides/slide-02.png" alt="Slide 2" />
+          <div class="thumb-meta">02 · Golden Nuggets: Common App &amp; Shorelight<span>450+ bolsas, filtros $0, STEM OPT, .ics I-20</span></div>
+        </button>
+        <button class="thumb-card" data-jump="2" type="button">
+          <img src="./slides/slide-03.png" alt="Slide 3" />
+          <div class="thumb-meta">03 · Rating v2 Transparente &amp; Auditável<span>5 pilares abertos citando fontes públicas</span></div>
+        </button>
+        <button class="thumb-card" data-jump="3" type="button">
+          <img src="./slides/slide-04.png" alt="Slide 4" />
+          <div class="thumb-meta">04 · Arquitetura Multi-API &amp; Database v2<span>4 APIs, institution_grades_v2, Direct/Pathway</span></div>
+        </button>
+        <button class="thumb-card" data-jump="4" type="button">
+          <img src="./slides/slide-05.png" alt="Slide 5" />
+          <div class="thumb-meta">05 · Plano de 2 Branches no Fim de Semana<span>main protegida + feat/v2-features + feat/v2-design-alt</span></div>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const NOTES_DATA = [
+      {
+        eyebrow: 'Notas Executivas · Slide 01 / 05',
+        title: 'MiranteUSA v1 Hoje em Produção',
+        points: [
+          '<strong>Pronta para segunda-feira:</strong> miranteusa.com.br opera com 51 instituições curadas via Urban Institute IPEDS e US College Scorecard, sem mock data.',
+          '<strong>Destaque imediato:</strong> University of Akron (UNITID 200800) já está no ar com métricas reais, Guia Brasil e fotos de campus em AVIF/WebP/JPEG.',
+          '<strong>Infraestrutura limpa:</strong> Busca PostgreSQL nativa (pg_trgm + tsvector) com resposta sub-50ms e PIN gate protegendo preview antes do lançamento aberto.'
+        ],
+        decision: [
+          'Manter a branch <strong>main</strong> congelada durante o fim de semana para garantir estabilidade 100% na demonstração de segunda.',
+          'Validar com Nate se a página de Akron (200800) cobre todos os pontos-chave da reunião.'
+        ],
+        links: [
+          { label: 'Abrir Produção (miranteusa.com.br)', href: 'https://miranteusa.com.br', external: true },
+          { label: 'Perfil Akron (UNITID 200800) ao vivo', href: 'https://miranteusa.com.br/universidade/university-of-akron-main-campus', external: true },
+          { label: 'PRD MVP Scope (docs/specs)', href: '../../../docs/specs/01-prd-mvp-scope.md', external: false }
+        ]
+      },
+      {
+        eyebrow: 'Notas Executivas · Slide 02 / 05',
+        title: 'Golden Nuggets: Common App & Shorelight',
+        points: [
+          '<strong>Diferencial de conversão:</strong> Alunos brasileiros abandonam buscas quando não entendem taxas de aplicação, necessidade de SAT ou histórico 0–10.',
+          '<strong>Filtros pré-apply:</strong> Destacar taxa $0, Test-Optional e Sem Redação reduz fricção logo na entrada do diretório.',
+          '<strong>Selo STEM OPT + .ics:</strong> Famílias valorizam retorno pós-formatura (36 meses de trabalho nos EUA) e calendário prático para prazos de I-20.'
+        ],
+        decision: [
+          'Priorizar ingestão das 450+ escolas com bolsas internacionais na sprint v2 sem perder a curadoria manual brasileira.',
+          'Confirmar ordem visual dos filtros de atrito zero no topo da barra lateral.'
+        ],
+        links: [
+          { label: 'Especificação Clean-Room Niche', href: '../../../docs/specs/04-niche-clean-room-spec.md', external: false },
+          { label: 'Lista atual de 51 UNITIDs curados', href: '../../../scripts/curated-unitids.ts', external: false }
+        ]
+      },
+      {
+        eyebrow: 'Notas Executivas · Slide 03 / 05',
+        title: 'Rating v2 Transparente & Auditável',
+        points: [
+          '<strong>Eliminando a objeção "caixa-preta":</strong> Em vez de apenas exibir "B+" ou "A-", cada pilar mostra sub-nota, peso percentual e fonte pública.',
+          '<strong>5 Pilares Equilibrados:</strong> Acadêmico (IPEDS+Carnegie), ROI Real 10 anos (Scorecard), Pesquisa (OpenAlex), Retenção/Conclusão e Abertura Internacional.',
+          '<strong>Confiança para parceiros & pais:</strong> Universidades parceiras e famílias enxergam exatamente por que uma instituição pontua alto.'
+        ],
+        decision: [
+          'Revisar os pesos padrão dos 5 pilares com Nate antes de recalcular o ranking completo.',
+          'Exibir tooltip / modal de auditoria direto no ReportCardHeader.'
+        ],
+        links: [
+          { label: 'Algoritmo atual (src/lib/grading.ts)', href: '../../../src/lib/grading.ts', external: false },
+          { label: 'Schema ROI Scorecard (002 migration)', href: '../../../supabase/migrations/002_scorecard_roi_columns.sql', external: false }
+        ]
+      },
+      {
+        eyebrow: 'Notas Executivas · Slide 04 / 05',
+        title: 'Arquitetura Multi-API & Database v2',
+        points: [
+          '<strong>4 Fontes Zero-Key / Abertas:</strong> IPEDS + College Scorecard + OpenAlex + Carnegie Classification cruzados de forma determinística pelo UNITID.',
+          '<strong>institution_grades_v2:</strong> Armazena histórico versionado dos 5 pilares, metadados de origem e explicações auditáveis.',
+          '<strong>Matriz Direct/Pathway + Siglas:</strong> Diferencia notas mínimas de TOEFL/IELTS/Duolingo entre admissão direta e Pathway/ESL, e resolve "MIT", "BU" e "UAkron" na hora.'
+        ],
+        decision: [
+          'Aprovar migração aditiva v2 no PostgreSQL mantendo compatibilidade retroativa com a view atual v_institutions_current.',
+          'Definir dicionário inicial de siglas para as top 450 instituições.'
+        ],
+        links: [
+          { label: 'Arquitetura & ETL (docs/specs/02)', href: '../../../docs/specs/02-system-architecture.md', external: false },
+          { label: 'Índices Postgres Search (003 migration)', href: '../../../supabase/migrations/003_postgres_search_indexes.sql', external: false }
+        ]
+      },
+      {
+        eyebrow: 'Notas Executivas · Slide 05 / 05',
+        title: 'Plano de 2 Branches para Revisão no Fim de Semana',
+        points: [
+          '<strong>main protegida:</strong> Garante que nenhum experimento do fim de semana quebre o ambiente que Nate apresentará na segunda.',
+          '<strong>feat/v2-features:</strong> Entrega funcional isolada (pipeline 4 APIs, tabela institution_grades_v2, filtros Golden Nuggets, busca por siglas).',
+          '<strong>feat/v2-design-alt:</strong> Proposta visual Editorial Observatory para comparar lado a lado com o visual clean-room atual.'
+        ],
+        decision: [
+          'Revisar este fim de semana: (1) aprovar escopo funcional de feat/v2-features e (2) escolher entre manter UI atual ou adotar Editorial Observatory.',
+          'Agendar merge controlado apenas após a reunião de segunda.'
+        ],
+        links: [
+          { label: 'Assistir Showcase 30s (MP4)', href: './miranteusa-v2-showcase.mp4', external: false },
+          { label: 'Abrir Slide 01 PNG (1920x1080)', href: './slides/slide-01.png', external: false },
+          { label: 'Abrir Slide 05 PNG (1920x1080)', href: './slides/slide-05.png', external: false }
+        ]
+      }
+    ];
+
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const tabs = Array.from(document.querySelectorAll('.slide-tab'));
+    const thumbs = Array.from(document.querySelectorAll('.thumb-card'));
+    const stageWrap = document.getElementById('stageWrap');
+    const stageScaler = document.getElementById('stageScaler');
+    const notesDrawer = document.getElementById('notesDrawer');
+    const counterDock = document.getElementById('counterDock');
+    const videoModal = document.getElementById('videoModal');
+    const showcaseVideo = document.getElementById('showcaseVideo');
+    const gridModal = document.getElementById('gridModal');
+    const btnNotes = document.getElementById('btnNotes');
+
+    let current = 0;
+
+    function fitStage() {
+      const rect = stageWrap.getBoundingClientRect();
+      const padW = 40;
+      const padH = 30;
+      const scale = Math.min(
+        Math.max(0.2, (rect.width - padW) / 1920),
+        Math.max(0.2, (rect.height - padH) / 1080)
+      );
+      stageScaler.style.transform = `scale(${scale})`;
+    }
+
+    function renderNotes(idx) {
+      const data = NOTES_DATA[idx];
+      document.getElementById('notesEyebrow').textContent = data.eyebrow;
+      document.getElementById('notesTitle').textContent = data.title;
+      document.getElementById('notesPoints').innerHTML = data.points.map(p => `<li>${p}</li>`).join('');
+      document.getElementById('notesDecision').innerHTML = data.decision.map(d => `<li>${d}</li>`).join('');
+      document.getElementById('notesLinks').innerHTML = data.links.map(l =>
+        `<a class="note-link" href="${l.href}" ${l.external ? 'target="_blank" rel="noopener"' : 'target="_blank"'}>
+          <span>${l.label}</span><span>↗</span>
+        </a>`
+      ).join('');
+    }
+
+    function goTo(idx) {
+      current = (idx + slides.length) % slides.length;
+      slides.forEach((el, i) => el.classList.toggle('is-active', i === current));
+      tabs.forEach((el, i) => el.classList.toggle('is-active', i === current));
+      thumbs.forEach((el, i) => el.classList.toggle('is-active', i === current));
+      counterDock.textContent = `${String(current + 1).padStart(2, '0')} / 05`;
+      renderNotes(current);
+      if (window.location.hash !== `#slide-${current + 1}`) {
+        history.replaceState(null, '', `#slide-${current + 1}`);
+      }
+    }
+
+    function toggleNotes() {
+      notesDrawer.classList.toggle('is-collapsed');
+      btnNotes.classList.toggle('active', !notesDrawer.classList.contains('is-collapsed'));
+      requestAnimationFrame(fitStage);
+    }
+
+    function openVideo() {
+      gridModal.classList.remove('is-open');
+      videoModal.classList.add('is-open');
+      showcaseVideo.currentTime = 0;
+      showcaseVideo.play().catch(() => {});
+    }
+
+    function closeVideoModal() {
+      videoModal.classList.remove('is-open');
+      showcaseVideo.pause();
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    document.getElementById('btnPrev').addEventListener('click', () => goTo(current - 1));
+    document.getElementById('btnNext').addEventListener('click', () => goTo(current + 1));
+    btnNotes.addEventListener('click', toggleNotes);
+    document.getElementById('btnFullscreen').addEventListener('click', toggleFullscreen);
+    document.getElementById('btnVideo').addEventListener('click', openVideo);
+    document.getElementById('closeVideo').addEventListener('click', closeVideoModal);
+    document.getElementById('btnGrid').addEventListener('click', () => {
+      closeVideoModal();
+      gridModal.classList.toggle('is-open');
+    });
+    document.getElementById('closeGrid').addEventListener('click', () => gridModal.classList.remove('is-open'));
+
+    tabs.forEach(t => t.addEventListener('click', () => goTo(Number(t.dataset.target))));
+    thumbs.forEach(t => t.addEventListener('click', () => {
+      goTo(Number(t.dataset.jump));
+      gridModal.classList.remove('is-open');
+    }));
+
+    videoModal.addEventListener('click', e => { if (e.target === videoModal) closeVideoModal(); });
+    gridModal.addEventListener('click', e => { if (e.target === gridModal) gridModal.classList.remove('is-open'); });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeVideoModal();
+        gridModal.classList.remove('is-open');
+        return;
+      }
+      if (videoModal.classList.contains('is-open')) return;
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        goTo(current + 1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        goTo(current - 1);
+      } else if (e.key >= '1' && e.key <= '5') {
+        goTo(Number(e.key) - 1);
+      } else if (e.key.toLowerCase() === 'f') {
+        toggleFullscreen();
+      } else if (e.key.toLowerCase() === 'n') {
+        toggleNotes();
+      } else if (e.key.toLowerCase() === 'v') {
+        openVideo();
+      } else if (e.key.toLowerCase() === 'g') {
+        gridModal.classList.toggle('is-open');
+      }
+    });
+
+    new ResizeObserver(fitStage).observe(stageWrap);
+    window.addEventListener('resize', fitStage);
+
+    // Initialize from URL hash if present
+    const m = window.location.hash.match(/^#slide-(\d)$/);
+    if (m) {
+      const idx = Number(m[1]) - 1;
+      if (idx >= 0 && idx < slides.length) current = idx;
+    }
+    goTo(current);
+    fitStage();
+  </script>
+</body>
+</html>
