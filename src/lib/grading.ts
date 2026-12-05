@@ -54,7 +54,7 @@ function normalizeWeighted(parts: WeightedPart[], fallback = NEUTRAL_SCORE): num
 }
 
 /**
- * Maps a numeric 0–100 score to Niche-style A+ through D- letter grades.
+ * Maps a numeric 0–100 score to MiranteUSA A+ through D- letter grades.
  */
 export function scoreToLetterGrade(score: number): string {
   if (!Number.isFinite(score)) {
@@ -109,7 +109,7 @@ function scoreAnnualCostUsd(costUsd: number | null): number | null {
 }
 
 /**
- * Computes Niche-style report-card grades for an institution with null-safe
+ * Computes MiranteUSA report-card grades for an institution with null-safe
  * weight re-normalization across optional IPEDS metrics.
  */
 export function computeInstitutionGrades(input: GradeInput): ComputedGrades {

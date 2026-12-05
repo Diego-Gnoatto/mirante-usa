@@ -99,7 +99,7 @@ const chartConfig = {
   },
   alvo: {
     label: "Top Matches",
-    color: "#00875A",   // Niche Emerald
+    color: "#00875A",   // Mirante Emerald
   },
 } satisfies ChartConfig;
 

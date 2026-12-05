@@ -725,7 +725,7 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
         updateFacets(payload.facetDistribution);
       }
 
-      window.dispatchEvent(new CustomEvent("niche:results-updated"));
+      window.dispatchEvent(new CustomEvent("mirante:results-updated"));
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -908,7 +908,7 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
         }
       );
     };
-    window.addEventListener("niche:results-updated", animateCards);
+    window.addEventListener("mirante:results-updated", animateCards);
   });
 
   updateRangeFill(tuitionSlider, 5000, 80000);

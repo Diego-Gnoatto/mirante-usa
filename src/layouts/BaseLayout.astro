@@ -102,7 +102,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
         document.documentElement.classList.add('js');
         // Safety net: if GSAP/bundle never initializes, reveal content instead of leaving it hidden.
         window.setTimeout(function () {
-          if (!window.__nicheAnimReady) {
+          if (!window.__miranteAnimReady) {
             document.documentElement.classList.remove('js');
           }
         }, 3000);
@@ -310,7 +310,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
       import { ScrollToPlugin } from "gsap/ScrollToPlugin";
 
       gsap.registerPlugin(ScrollTrigger, ScrollToPlugin);
-      (window as unknown as { __nicheAnimReady?: boolean }).__nicheAnimReady = true;
+      (window as unknown as { __miranteAnimReady?: boolean }).__miranteAnimReady = true;
 
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let lenisInstance: Lenis | null = null;
@@ -348,7 +348,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
         }
       }
 
-      (window as unknown as { __nicheScrollTo?: (t: string | number) => void }).__nicheScrollTo =
+      (window as unknown as { __miranteScrollTo?: (t: string | number) => void }).__miranteScrollTo =
         scrollToTarget;
 
       document.addEventListener("click", (event) => {
@@ -383,7 +383,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
             document.querySelectorAll<HTMLElement>("[data-fx-live-pill]").forEach((pill) => {
               pill.title = `Cotação ao vivo USD/BRL (${payload.provider || payload.source || "API"})`;
             });
-            window.dispatchEvent(new CustomEvent("niche:fx-updated", { detail: payload }));
+            window.dispatchEvent(new CustomEvent("mirante:fx-updated", { detail: payload }));
           }
         } catch {
           // Non-blocking: SSR FX rate stays intact if client request is interrupted.

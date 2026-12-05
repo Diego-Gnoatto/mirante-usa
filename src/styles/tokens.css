@@ -1,7 +1,7 @@
 ﻿/* ─────────────────────────────────────────────────────────────
    MiranteUSA — Apple Craft + USA Collegiate Color Tokens
    Primary Navy: #0B1F3A | Precision Liberty Blue: #0071E3
-   Collegiate Crimson: #DC2626 | Verified Niche Emerald: #00875A
+   Collegiate Crimson: #DC2626 | Verified Mirante Emerald: #00875A
    Canvas: #F5F5F7 | Elevated Surface: #FFFFFF | Ink: #1D1D1F
    Typography: Fraunces (Soft Variable Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono
    ───────────────────────────────────────────────────────────── */
@@ -29,7 +29,7 @@
   --color-brand-soft: #eff6ff;
   --color-brand-muted: #bfdbfe;
 
-  /* ── Collegiate Crimson & Verified Niche Emerald ── */
+  /* ── Collegiate Crimson & Verified Mirante Emerald ── */
   --color-crimson: #dc2626;
   --color-crimson-soft: #fef2f2;
   --color-emerald: #00875a;
@@ -48,7 +48,7 @@
   --color-success: #00875a;
   --color-success-soft: #ecfdf5;
 
-  /* ── Niche Report Card Grade Scale (A+ .. D-) ── */
+  /* ── MiranteUSA Report Card Grade Scale (A+ .. D-) ── */
   --grade-a-bg: #00875a;
   --grade-a-fg: #ffffff;
   --grade-b-bg: #1d4ed8;

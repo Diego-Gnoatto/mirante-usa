@@ -81,7 +81,7 @@ export function InteractiveFlipDirectory({
   React.useEffect(() => {
     const syncCompare = () => {
       try {
-        const raw = localStorage.getItem("niche_compare_ids");
+        const raw = localStorage.getItem("mirante_compare_ids");
         const parsed = raw ? JSON.parse(raw) : [];
         if (Array.isArray(parsed)) {
           setComparedIds(parsed.map(Number).filter((n) => Number.isInteger(n) && n > 0));
@@ -99,14 +99,14 @@ export function InteractiveFlipDirectory({
 
     syncCompare();
     window.addEventListener("storage", syncCompare);
-    window.addEventListener("niche:results-updated", syncCompare);
-    window.addEventListener("niche:compare-changed", syncCompare);
-    window.addEventListener("niche:fx-updated", onFx);
+    window.addEventListener("mirante:results-updated", syncCompare);
+    window.addEventListener("mirante:compare-changed", syncCompare);
+    window.addEventListener("mirante:fx-updated", onFx);
     return () => {
       window.removeEventListener("storage", syncCompare);
-      window.removeEventListener("niche:results-updated", syncCompare);
-      window.removeEventListener("niche:compare-changed", syncCompare);
-      window.removeEventListener("niche:fx-updated", onFx);
+      window.removeEventListener("mirante:results-updated", syncCompare);
+      window.removeEventListener("mirante:compare-changed", syncCompare);
+      window.removeEventListener("mirante:fx-updated", onFx);
     };
   }, []);
 

@@ -181,8 +181,8 @@ describe("comparator route and clean-room constraints", () => {
 
     expect(libSource).not.toContain("partner_affiliate_url");
     expect(pageSource).not.toContain("partner_affiliate_url");
-    expect(pageSource).toContain("niche_compare_ids");
-    expect(pageSource).toContain("niche_compare_meta");
+    expect(pageSource).toContain("mirante_compare_ids");
+    expect(pageSource).toContain("mirante_compare_meta");
     expect(pageSource).toContain("Custo Líquido Estimado");
     expect(pageSource).not.toMatch(/Pell\s+Grant\s+aplic/i);
   });

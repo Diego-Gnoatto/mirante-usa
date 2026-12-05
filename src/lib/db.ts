@@ -130,7 +130,7 @@ export function getDb(): postgres.Sql {
   const databaseUrl = readEnv("DATABASE_URL")?.trim();
   if (!databaseUrl) {
     throw new Error(
-      "DATABASE_URL is missing. Configure a dedicated niche-edu PostgreSQL/Supabase connection string in .env."
+      "DATABASE_URL is missing. Configure a dedicated MiranteUSA PostgreSQL/Supabase connection string in .env."
     );
   }
 

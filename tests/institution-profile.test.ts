@@ -206,7 +206,7 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
     const filesToCheck = [
       "src/lib/institution-profile.ts",
       "src/components/profile/ReportCardHeader.astro",
-      "src/components/profile/NicheGradesGrid.astro",
+      "src/components/profile/MiranteGradesGrid.astro",
       "src/components/profile/CostBreakdownCard.astro",
       "src/components/profile/AdmissionsScatterGauge.astro",
       "src/components/profile/BrazilRequirementsSection.astro",

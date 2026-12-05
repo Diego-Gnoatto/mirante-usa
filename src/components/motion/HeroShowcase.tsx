@@ -63,8 +63,8 @@ export function HeroShowcase({
         setLiveFxRate(detail.rate);
       }
     };
-    window.addEventListener("niche:fx-updated", onFx);
-    return () => window.removeEventListener("niche:fx-updated", onFx);
+    window.addEventListener("mirante:fx-updated", onFx);
+    return () => window.removeEventListener("mirante:fx-updated", onFx);
   }, []);
 
   useGSAP(

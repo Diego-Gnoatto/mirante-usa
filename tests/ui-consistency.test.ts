@@ -1,12 +1,26 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+function listAllFiles(dir: string): string[] {
+  const files: string[] = [];
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry);
+    if (statSync(full).isDirectory()) {
+      files.push(...listAllFiles(full));
+    } else if (!/\.(jpg|jpeg|png|webp|avif|woff2?|ico)$/i.test(entry)) {
+      files.push(full);
+    }
+  }
+  return files;
+}
 
 describe("UI consistency, branding, comparator, and animation contracts", () => {
   test("public UI templates do not leak NicheEdu, Niche, or IPEDS strings", () => {
     const publicFiles = [
       "src/layouts/BaseLayout.astro",
       "src/components/profile/ReportCardHeader.astro",
-      "src/components/profile/NicheGradesGrid.astro",
+      "src/components/profile/MiranteGradesGrid.astro",
       "src/components/motion/HeroShowcase.tsx",
       "src/components/motion/HomeLiveSimulator.tsx",
       "src/pages/index.astro",
@@ -58,5 +72,12 @@ describe("UI consistency, branding, comparator, and animation contracts", () => 
     expect(flipSrc).not.toContain("const { Flip } = gsapFlip");
     expect(flipSrc).toContain("if (Flip)");
     expect(flipSrc).toContain("if (Flip && gridRef.current");
+  });
+
+  test("zero niche references exist anywhere inside src/ or public/ text files", () => {
+    for (const file of [...listAllFiles("src"), ...listAllFiles("public")]) {
+      const content = readFileSync(file, "utf-8");
+      expect(content.toLowerCase()).not.toContain("niche");
+    }
   });
 });

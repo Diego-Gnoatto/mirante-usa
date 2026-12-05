@@ -99,8 +99,8 @@
 <script>
   import gsap from "gsap";
 
-  const STORAGE_KEY = "niche_compare_ids";
-  const META_KEY = "niche_compare_meta";
+  const STORAGE_KEY = "mirante_compare_ids";
+  const META_KEY = "mirante_compare_meta";
   const MAX_ITEMS = 4;
 
   interface CompareMetaItem {
@@ -565,7 +565,7 @@
       lastRenderedIds = [...ids];
     }
 
-    // Sync only Astro-rendered toggle buttons (React components sync via niche:compare-changed without hydrating mismatch)
+    // Sync only Astro-rendered toggle buttons (React components sync via mirante:compare-changed without hydrating mismatch)
     const idSet = new Set(ids);
     const buttons = document.querySelectorAll<HTMLButtonElement>("[data-compare-toggle]");
     buttons.forEach((btn) => {
@@ -629,7 +629,7 @@
 
       writeState(ids, meta);
       renderCompareDrawer(addedId);
-      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids } }));
+      window.dispatchEvent(new CustomEvent("mirante:compare-changed", { detail: { ids } }));
       return;
     }
 
@@ -641,7 +641,7 @@
       transientMessage = "";
       writeState(ids, meta);
       renderCompareDrawer();
-      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids } }));
+      window.dispatchEvent(new CustomEvent("mirante:compare-changed", { detail: { ids } }));
       return;
     }
 
@@ -650,15 +650,15 @@
       isCollapsed = false;
       writeState([], readMetaMap());
       renderCompareDrawer();
-      window.dispatchEvent(new CustomEvent("niche:compare-changed", { detail: { ids: [] } }));
+      window.dispatchEvent(new CustomEvent("mirante:compare-changed", { detail: { ids: [] } }));
     }
   });
 
   window.addEventListener("storage", (e) => {
     if (e.key === STORAGE_KEY) renderCompareDrawer();
   });
-  window.addEventListener("niche:results-updated", () => renderCompareDrawer());
-  window.addEventListener("niche:fx-updated", () => renderCompareDrawer());
+  window.addEventListener("mirante:results-updated", () => renderCompareDrawer());
+  window.addEventListener("mirante:fx-updated", () => renderCompareDrawer());
 
   initDrawerGestures();
 

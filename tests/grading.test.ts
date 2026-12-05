@@ -6,7 +6,7 @@ import {
 } from "../scripts/seed-sample-guides";
 
 describe("proprietary A+ to D- grading engine", () => {
-  test("maps numeric scores to Niche letter grades", () => {
+  test("maps numeric scores to A+ through D- letter grades", () => {
     expect(scoreToLetterGrade(95)).toBe("A+");
     expect(scoreToLetterGrade(93)).toBe("A+");
     expect(scoreToLetterGrade(88)).toBe("A");

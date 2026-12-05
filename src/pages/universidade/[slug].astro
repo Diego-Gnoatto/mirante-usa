@@ -1,7 +1,7 @@
 ﻿---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import ReportCardHeader from "../../components/profile/ReportCardHeader.astro";
-import NicheGradesGrid from "../../components/profile/NicheGradesGrid.astro";
+import MiranteGradesGrid from "../../components/profile/MiranteGradesGrid.astro";
 import CostBreakdownCard from "../../components/profile/CostBreakdownCard.astro";
 import AdmissionsScatterGauge from "../../components/profile/AdmissionsScatterGauge.astro";
 import BrazilRequirementsSection from "../../components/profile/BrazilRequirementsSection.astro";
@@ -149,7 +149,7 @@ const ogImageAlt =
       <div class="profile-stack">
         <ReportCardHeader institution={institution} />
 
-        <NicheGradesGrid institution={institution} />
+        <MiranteGradesGrid institution={institution} />
 
         <CostBreakdownCard institution={institution} fxResult={fxResult} />
 

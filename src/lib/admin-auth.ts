@@ -1,6 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const ADMIN_COOKIE_NAME = "niche_admin_session";
+export const ADMIN_COOKIE_NAME = "mirante_admin_session";
 export const ADMIN_SESSION_MAX_AGE_SECONDS = 28800; // 8 hours
 
 interface AdminTokenPayload {
