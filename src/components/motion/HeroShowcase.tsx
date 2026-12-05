@@ -189,12 +189,12 @@ export function HeroShowcase({
             </div>
           </div>
 
-          {/* Right campus photography + frosted Apple Niche Report Card */}
+          {/* Right campus photography + frosted MiranteUSA Rating */}
           <div className="relative lg:col-span-5">
             <div className="hero-media-frame group relative overflow-hidden rounded-[22px] border border-white/15 bg-[#071529] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)]">
               <img
                 src={heroImageSrc}
-                alt="Campus universitário americano arborizado"
+                alt={`Campus da ${featuredCard.name}`}
                 className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
               />
               <div
@@ -211,7 +211,7 @@ export function HeroShowcase({
               </div>
             </div>
 
-            {/* Overlapping Apple Frosted Niche Report Card (separated mount wrap + interactive card) */}
+            {/* Overlapping Frosted MiranteUSA Rating card (separated mount wrap + interactive card) */}
             <div className="hero-floating-wrap mt-4 sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-[310px]">
               <a
                 href={`/universidade/${featuredCard.slug}`}
@@ -219,7 +219,7 @@ export function HeroShowcase({
               >
                 <div className="mb-2.5 flex items-center justify-between">
                   <span className="text-[10.5px] font-bold uppercase tracking-[0.06em] text-[#64748B]">
-                    Niche Report Card
+                    MiranteUSA Rating
                   </span>
                   <span className="rounded-full bg-[#FEF2F2] px-2.5 py-0.5 text-[10.5px] font-bold text-[#DC2626]">
                     {featuredCard.tag}

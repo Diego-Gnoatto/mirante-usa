@@ -2,21 +2,28 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 
 describe("UI consistency, branding, comparator, and animation contracts", () => {
-  test("public UI templates do not leak NicheEdu or IPEDS strings", () => {
+  test("public UI templates do not leak NicheEdu, Niche, or IPEDS strings", () => {
     const publicFiles = [
       "src/layouts/BaseLayout.astro",
       "src/components/profile/ReportCardHeader.astro",
+      "src/components/profile/NicheGradesGrid.astro",
+      "src/components/motion/HeroShowcase.tsx",
       "src/components/motion/HomeLiveSimulator.tsx",
       "src/pages/index.astro",
       "src/pages/calculadora/index.astro",
       "src/pages/comparar/index.astro",
       "src/pages/rankings/[category].astro",
+      "public/logo-mirante-usa.svg",
     ];
 
     for (const file of publicFiles) {
       const content = readFileSync(file, "utf-8");
       expect(content).not.toContain("NicheEdu");
       expect(content).not.toContain("IPEDS");
+      expect(content).not.toContain("Niche Report Card");
+      expect(content).not.toContain("Niche Score");
+      expect(content).not.toMatch(/\bNiche\b/);
+      expect(content).not.toMatch(/niche\s+(report|score)/i);
     }
   });
 

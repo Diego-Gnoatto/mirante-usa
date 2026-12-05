@@ -97,7 +97,7 @@ export async function handleAdminLeadsCsvGet(
       status: 200,
       headers: {
         "Content-Type": "text/csv; charset=utf-8",
-        "Content-Disposition": 'attachment; filename="niche-edu-leads.csv"',
+        "Content-Disposition": 'attachment; filename="miranteusa-leads.csv"',
         "Cache-Control": "no-store",
       },
     });

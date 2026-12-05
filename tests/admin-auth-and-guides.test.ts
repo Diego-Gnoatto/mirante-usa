@@ -310,7 +310,7 @@ describe("admin leads JSON and CSV formula-injection export", () => {
     );
     expect(authed.status).toBe(200);
     expect(authed.headers.get("content-type")).toContain("text/csv");
-    expect(authed.headers.get("content-disposition")).toContain("niche-edu-leads.csv");
+    expect(authed.headers.get("content-disposition")).toContain("miranteusa-leads.csv");
 
     const csv = await authed.text();
     expect(csv).toContain('"\'=CMD(""calc"")"');
