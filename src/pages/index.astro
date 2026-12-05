@@ -14,6 +14,7 @@ import {
 import heroCampusImg from "../assets/hero-campus.webp";
 import { getDb } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
+import { getInstitutionBySlug } from "../lib/institution-profile";
 import type { MatchCandidate } from "../lib/matching";
 import { loadMatchCandidates } from "../lib/matching-server";
 import { searchInstitutions, type DirectorySearchResult } from "../lib/search";
@@ -124,31 +125,33 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
   top_majors_pt: Array.isArray(h.top_majors_pt) ? h.top_majors_pt : [],
 }));
 
-const topHit = flipInstitutions[0];
-const featuredCard: FeaturedReportCard = topHit
+const akronHero = sql
+  ? await getInstitutionBySlug("university-of-akron-main-campus", sql).catch(() => null)
+  : null;
+
+const featuredCard: FeaturedReportCard = akronHero
   ? {
-      name: topHit.inst_name,
-      slug: topHit.slug,
-      city: topHit.city,
-      state: topHit.state_abbr,
-      grade: topHit.overall_grade ?? "A+",
-      tuitionUsd: topHit.out_of_state_tuition_usd ?? 28658,
-      tag: topHit.intl_scholarships_available ? "Com Bolsas" : "Top EUA",
+      name: akronHero.inst_name,
+      slug: akronHero.slug,
+      city: akronHero.city,
+      state: akronHero.state_abbr,
+      grade: akronHero.overall_grade ?? "B",
+      tuitionUsd: akronHero.out_of_state_tuition_usd ?? 17239,
+      tag: akronHero.intl_scholarships_available ? "Com Bolsas · EUA" : "Destaque EUA",
     }
   : {
-      name: "University of Florida",
-      slug: "university-of-florida",
-      city: "Gainesville",
-      state: "FL",
-      grade: "A+",
-      tuitionUsd: 28658,
-      tag: "Top Pública",
+      name: "University of Akron Main Campus",
+      slug: "university-of-akron-main-campus",
+      city: "Akron",
+      state: "OH",
+      grade: "B",
+      tuitionUsd: 17239,
+      tag: "Com Bolsas · EUA",
     };
 
-const heroCampusPhoto =
-  topHit && topHit.slug
-    ? `/images/universities/${topHit.slug}.jpg`
-    : heroCampusImg.src;
+const heroCampusPhoto = featuredCard.slug
+  ? `/images/universities/${featuredCard.slug}.jpg`
+  : heroCampusImg.src;
 ---
 
 <BaseLayout fxRate={fxResult.rate}>
