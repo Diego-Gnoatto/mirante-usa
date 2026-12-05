@@ -23,7 +23,7 @@ export const CONTROL_OPTIONS = [
 
 export const SORT_OPTIONS = [
   { value: "numeric_score_v2:desc", label: "Melhor Rating v2 (Multi-API)" },
-  { value: "numeric_score:desc", label: "Melhor nota geral (v1)" },
+  { value: "numeric_score:desc", label: "Melhor nota geral (Clássica)" },
   { value: "out_of_state_tuition_usd:asc", label: "Menor anuidade (USD)" },
   { value: "median_earnings_10yr_usd:desc", label: "Maior salário em 10 anos (ROI)" },
   { value: "acceptance_rate:desc", label: "Maior taxa de aceitação" },

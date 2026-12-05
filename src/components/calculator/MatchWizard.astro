@@ -668,7 +668,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       }
       const rangeVal = Number(budgetRange.value);
       const pct = Math.max(0, Math.min(100, ((rangeVal - 40000) / (500000 - 40000)) * 100));
-      budgetRange.style.background = `linear-gradient(to right, #0071E3 ${pct}%, #E2E8F0 ${pct}%)`;
+      budgetRange.style.background = `linear-gradient(to right, var(--primary) ${pct}%, var(--border) ${pct}%)`;
 
       const equivUsd = Math.round(safeBrl / bootstrap.fxRate);
       const monthlyBrl = Math.round(safeBrl / 12);

@@ -12,7 +12,7 @@ interface Props {
 }
 
 const {
-  title = "MiranteUSA — Descubra e Compare Universidades nos EUA",
+  title = "MiranteUSA: Descubra e Compare Universidades nos EUA",
   description = "Dados oficiais do governo americano, custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
   canonicalUrl,
   fxRate: providedFxRate,
@@ -45,6 +45,21 @@ const isUniv = pathname.startsWith("/universidade");
 const isRankings = pathname.startsWith("/rankings");
 const isCompare = pathname.startsWith("/comparar");
 const isCalc = pathname.startsWith("/calculadora");
+
+const speculationRulesJson = JSON.stringify({
+  prerender: [
+    {
+      where: {
+        and: [
+          { href_matches: "/*" },
+          { not: { href_matches: "/api/*" } },
+          { not: { href_matches: "/admin*" } },
+        ],
+      },
+      eagerness: "moderate",
+    },
+  ],
+});
 ---
 
 <!doctype html>
@@ -63,43 +78,44 @@ const isCalc = pathname.startsWith("/calculadora");
     <link rel="icon" type="image/svg+xml" href="/logo-mirante-usa.svg" />
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
-    <!-- Fraunces (Soft Optical Variable Serif Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono (Tabular) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,wght@0,9..144,50..100,400..700;1,9..144,50..100,500..600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
-      rel="stylesheet"
-    />
+    <script is:inline>
+      try {
+        var savedTheme = localStorage.getItem("mirante_theme");
+        if (savedTheme === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch {}
+    </script>
+
+    <script type="speculationrules" set:html={speculationRulesJson} />
 
     <slot name="head" />
   </head>
-  <body data-fx-rate={String(resolvedFxRate)}>
-      <script is:inline>
-        document.documentElement.classList.add('js');
-        // Safety net: if GSAP/bundle never initializes, reveal content instead of leaving it hidden.
-        window.setTimeout(function () {
-          if (!window.__nicheAnimReady) {
-            document.documentElement.classList.remove('js');
-          }
-        }, 3000);
-      </script>
+  <body data-fx-rate={String(resolvedFxRate)} data-enable-lenis={isHome ? "true" : "false"}>
+    <script is:inline>
+      document.documentElement.classList.add("js");
+      window.setTimeout(function () {
+        if (!window.__nicheAnimReady) {
+          document.documentElement.classList.remove("js");
+        }
+      }, 3000);
+    </script>
     <a href="#main-content" class="skip-link">Ir para o conteúdo principal</a>
 
-    <!-- Apple-grade translucent frosted navbar -->
     <header class="site-header">
       <div class="container site-header-inner">
-        <a href="/" class="brand-mark" aria-label="MiranteUSA — Início">
+        <a href="/" class="brand-mark" aria-label="MiranteUSA: Início">
           <img
             src="/logo-mirante-usa.svg"
             alt=""
-            width="36"
-            height="36"
-            class="h-9 w-9 shrink-0 rounded-full"
+            width="34"
+            height="34"
+            class="h-8.5 w-8.5 shrink-0 rounded-lg border border-border"
             aria-hidden="true"
           />
           <span>MiranteUSA</span>
-          <span class="hidden text-xs font-semibold tracking-normal text-[#64748b] sm:inline">
-            Brasil → EUA
+          <span class="hidden text-xs font-semibold tracking-normal text-muted-foreground sm:inline">
+            Observatory
           </span>
         </a>
 
@@ -143,7 +159,23 @@ const isCalc = pathname.startsWith("/calculadora");
             <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
           </span>
 
-          <a href="/calculadora" class="btn btn-primary ml-2">
+          <button
+            type="button"
+            class="theme-toggle-btn ml-1"
+            data-theme-toggle
+            aria-label="Alternar tema claro ou escuro"
+            title="Alternar tema"
+          >
+            <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+
+          <a href="/calculadora" class="btn btn-primary ml-1">
             Calcular Chances
           </a>
         </nav>
@@ -157,6 +189,21 @@ const isCalc = pathname.startsWith("/calculadora");
             <span class="fx-pulse-dot" aria-hidden="true"></span>
             <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
           </span>
+
+          <button
+            type="button"
+            class="theme-toggle-btn"
+            data-theme-toggle
+            aria-label="Alternar tema claro ou escuro"
+          >
+            <svg class="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+            </svg>
+            <svg class="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
 
           <button
             type="button"
@@ -257,14 +304,14 @@ const isCalc = pathname.startsWith("/calculadora");
       </nav>
     </header>
 
-    <main id="main-content" class="overflow-x-hidden w-full max-w-full">
+    <main id="main-content" class="overflow-x-clip w-full max-w-full">
       <slot />
     </main>
 
     <footer class="site-footer">
       <div class="container site-footer-inner">
         <div>
-          <strong class="text-[#0B1F3A]">MiranteUSA</strong> · Dados oficiais do governo americano traduzidos para estudantes brasileiros que buscam graduação nos EUA.
+          <strong class="text-foreground">MiranteUSA</strong> · Dados oficiais dos EUA, College Scorecard, OpenAlex e curadoria para brasileiros.
         </div>
         <div class="flex flex-wrap items-center gap-3">
           <a href="/universidades">Diretório</a> ·
@@ -276,7 +323,6 @@ const isCalc = pathname.startsWith("/calculadora");
       </div>
     </footer>
 
-    <!-- Floating bottom dock slot outside <main> so fixed GSAP drawer stays anchored cleanly -->
     <slot name="floating" />
 
     <script>
@@ -289,9 +335,10 @@ const isCalc = pathname.startsWith("/calculadora");
       (window as unknown as { __nicheAnimReady?: boolean }).__nicheAnimReady = true;
 
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const enableLenis = document.body.dataset.enableLenis === "true" && !reduceMotion;
       let lenisInstance: Lenis | null = null;
 
-      if (!reduceMotion) {
+      if (enableLenis) {
         lenisInstance = new Lenis({
           lerp: 0.1,
           smoothWheel: true,
@@ -306,20 +353,23 @@ const isCalc = pathname.startsWith("/calculadora");
         gsap.ticker.lagSmoothing(0);
       }
 
+      document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const isDark = document.documentElement.classList.toggle("dark");
+          try {
+            localStorage.setItem("mirante_theme", isDark ? "dark" : "light");
+          } catch {}
+        });
+      });
+
       function scrollToTarget(target: string | number) {
         if (typeof target === "string" && target.startsWith("#")) {
           const el = document.querySelector<HTMLElement>(target);
           if (!el) return;
           if (lenisInstance) {
-            lenisInstance.scrollTo(el, { offset: -76, duration: 1.05 });
-          } else if (reduceMotion) {
-            el.scrollIntoView();
+            lenisInstance.scrollTo(el, { offset: -76, duration: 0.9 });
           } else {
-            gsap.to(window, {
-              duration: 0.85,
-              ease: "power3.out",
-              scrollTo: { y: el, offsetY: 76 },
-            });
+            el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
           }
         }
       }
@@ -339,7 +389,6 @@ const isCalc = pathname.startsWith("/calculadora");
         }
       });
 
-      // Hydrate live USD/BRL commercial exchange rate silently on load
       async function refreshLiveFx() {
         try {
           const res = await fetch("/api/fx.json", { headers: { Accept: "application/json" } });
@@ -362,13 +411,12 @@ const isCalc = pathname.startsWith("/calculadora");
             window.dispatchEvent(new CustomEvent("niche:fx-updated", { detail: payload }));
           }
         } catch {
-          // Non-blocking: SSR FX rate stays intact if client request is interrupted.
+          // Non-blocking fallback
         }
       }
 
       refreshLiveFx();
 
-      // Accessible Apple-style frosted mobile sheet controller
       const mobileToggle = document.getElementById("mobile-menu-toggle") as HTMLButtonElement | null;
       const mobileDrawer = document.getElementById("mobile-nav-drawer") as HTMLElement | null;
       const mobileBackdrop = document.getElementById("mobile-nav-backdrop") as HTMLElement | null;
@@ -404,7 +452,7 @@ const isCalc = pathname.startsWith("/calculadora");
                 mobileDrawer.hidden = true;
                 mobileBackdrop.hidden = true;
               }
-            }, reduceMotion ? 0 : 240);
+            }, reduceMotion ? 0 : 220);
           }
         };
 

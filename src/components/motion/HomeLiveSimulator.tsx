@@ -2,6 +2,7 @@ import * as React from "react";
 import NumberFlow, { NumberFlowGroup, continuous } from "@number-flow/react";
 import { PlusIcon, CheckIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { GradeBadge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
 import { cn } from "@/lib/utils";
 import {
   computeUniversityMatches,
@@ -139,7 +140,7 @@ export function HomeLiveSimulator({
     <section
       id="simulador"
       aria-labelledby="home-simulator-heading"
-      className="border-b border-[#0B1F3A]/[0.08] bg-[#F5F5F7] py-12 md:py-16"
+      className="border-b border-border bg-muted/40 py-12 md:py-16"
     >
       <NumberFlowGroup>
         <div className="container">
@@ -147,15 +148,15 @@ export function HomeLiveSimulator({
             <div>
               <h2
                 id="home-simulator-heading"
-                className="font-display text-2xl font-bold tracking-[-0.02em] leading-[1.14] text-[#0B1F3A] md:text-[32px]"
+                className="type-section-title text-foreground"
               >
-                Simulador Instantâneo: GPA &amp; Orçamento em Reais
+                Simulador Instantâneo: GPA e Orçamento em Reais
               </h2>
-              <p className="mt-1 text-sm text-[#475569]">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Resposta imediata nas {candidates.length} instituições oficiais do catálogo EUA.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#0071E3]">
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-primary">
               <span>Dólar ao vivo:</span>
               <NumberFlow
                 value={liveFxRate}
@@ -170,17 +171,18 @@ export function HomeLiveSimulator({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-            {/* Card 1: Tactile Sliders with NumberFlow Continuous Digits */}
-            <div className="rounded-[22px] border border-[#0B1F3A]/[0.08] bg-white p-6 shadow-[0_4px_20px_rgba(11,31,58,0.04)] lg:col-span-4">
-              <h3 className="font-sans text-sm font-bold tracking-normal text-[#0B1F3A]">
-                Seu Perfil Acadêmico &amp; Financeiro
+          <div className="double-bezel-outer">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+            {/* Card 1: Base UI Sliders + Paired Numeric Inputs (WCAG 2.5.7) */}
+            <div className="double-bezel-inner p-6 lg:col-span-4">
+              <h3 className="font-sans text-sm font-bold tracking-normal text-foreground">
+                Seu Perfil Acadêmico e Financeiro
               </h3>
 
               {/* Slider 1: GPA */}
               <div className="mt-5">
-                <div className="mb-2.5 flex items-center justify-between gap-2 text-xs">
-                  <label htmlFor="home-gpa-slider" className="font-semibold text-[#475569]">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <label htmlFor="home-gpa-number" className="font-semibold text-muted-foreground">
                     Média Escolar (BR)
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -194,9 +196,9 @@ export function HomeLiveSimulator({
                       spinTiming={FLOW_TIMING}
                       opacityTiming={FLOW_OPACITY_TIMING}
                       willChange
-                      className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]"
+                      className="font-mono text-sm font-bold tabular-nums text-foreground"
                     />
-                    <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#1D4ED8]">
+                    <span className="rounded-[6px] bg-secondary px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums text-secondary-foreground">
                       <NumberFlow
                         value={gpaUs}
                         locales="en-US"
@@ -211,20 +213,35 @@ export function HomeLiveSimulator({
                     </span>
                   </div>
                 </div>
-                <input
-                  id="home-gpa-slider"
-                  type="range"
-                  min={5}
-                  max={10}
-                  step={0.1}
-                  value={gpaBrazil}
-                  onChange={(e) => setGpaBrazil(Number(e.target.value))}
-                  style={{
-                    background: `linear-gradient(to right, #0071E3 ${gpaPct}%, #E2E8F0 ${gpaPct}%)`,
-                  }}
-                  className="niche-range"
-                />
-                <div className="mt-1.5 flex justify-between font-mono text-[10.5px] tabular-nums text-[#64748B]">
+                <div className="flex items-center gap-3">
+                  <Slider
+                    min={5}
+                    max={10}
+                    step={0.1}
+                    value={gpaBrazil}
+                    onValueChange={(val) => {
+                      const next = Array.isArray(val) ? val[0] : val;
+                      if (typeof next === "number") setGpaBrazil(next);
+                    }}
+                    getAriaLabel={() => "Média escolar brasileira"}
+                    className="flex-1"
+                  />
+                  <input
+                    id="home-gpa-number"
+                    type="number"
+                    min={5}
+                    max={10}
+                    step={0.1}
+                    value={gpaBrazil}
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      if (Number.isFinite(num)) setGpaBrazil(Math.min(10, Math.max(5, num)));
+                    }}
+                    aria-label="Valor numérico da média escolar brasileira"
+                    className="h-8 w-16 rounded-[6px] border border-border bg-background px-2 font-mono text-xs font-semibold tabular-nums text-foreground"
+                  />
+                </div>
+                <div className="mt-1 flex justify-between font-mono text-[10.5px] tabular-nums text-muted-foreground">
                   <span>5,0</span>
                   <span>7,5</span>
                   <span>10,0</span>
@@ -233,8 +250,8 @@ export function HomeLiveSimulator({
 
               {/* Slider 2: Annual Budget BRL */}
               <div className="mt-5">
-                <div className="mb-2.5 flex items-center justify-between gap-2 text-xs">
-                  <label htmlFor="home-budget-slider" className="font-semibold text-[#475569]">
+                <div className="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <label htmlFor="home-budget-number" className="font-semibold text-muted-foreground">
                     Orçamento Anual
                   </label>
                   <div className="flex items-center gap-1.5">
@@ -247,9 +264,9 @@ export function HomeLiveSimulator({
                       spinTiming={FLOW_TIMING}
                       opacityTiming={FLOW_OPACITY_TIMING}
                       willChange
-                      className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]"
+                      className="font-mono text-sm font-bold tabular-nums text-foreground"
                     />
-                    <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[#475569]">
+                    <span className="rounded-[6px] bg-muted px-2 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-muted-foreground">
                       <NumberFlow
                         value={Math.round(matchResult.annualBudgetUsd)}
                         locales="en-US"
@@ -263,35 +280,50 @@ export function HomeLiveSimulator({
                     </span>
                   </div>
                 </div>
-                <input
-                  id="home-budget-slider"
-                  type="range"
-                  min={50000}
-                  max={450000}
-                  step={5000}
-                  value={budgetBrl}
-                  onChange={(e) => setBudgetBrl(Number(e.target.value))}
-                  style={{
-                    background: `linear-gradient(to right, #0071E3 ${budgetPct}%, #E2E8F0 ${budgetPct}%)`,
-                  }}
-                  className="niche-range"
-                />
-                <div className="mt-1.5 flex justify-between font-mono text-[10.5px] tabular-nums text-[#64748B]">
+                <div className="flex items-center gap-3">
+                  <Slider
+                    min={50000}
+                    max={450000}
+                    step={5000}
+                    value={budgetBrl}
+                    onValueChange={(val) => {
+                      const next = Array.isArray(val) ? val[0] : val;
+                      if (typeof next === "number") setBudgetBrl(next);
+                    }}
+                    getAriaLabel={() => "Orçamento anual em reais"}
+                    className="flex-1"
+                  />
+                  <input
+                    id="home-budget-number"
+                    type="number"
+                    min={50000}
+                    max={450000}
+                    step={5000}
+                    value={budgetBrl}
+                    onChange={(e) => {
+                      const num = Number(e.target.value);
+                      if (Number.isFinite(num)) setBudgetBrl(Math.min(450000, Math.max(50000, num)));
+                    }}
+                    aria-label="Valor numérico do orçamento anual em Reais"
+                    className="h-8 w-24 rounded-[6px] border border-border bg-background px-2 font-mono text-xs font-semibold tabular-nums text-foreground"
+                  />
+                </div>
+                <div className="mt-1 flex justify-between font-mono text-[10.5px] tabular-nums text-muted-foreground">
                   <span>R$ 50k</span>
                   <span>R$ 250k</span>
                   <span>R$ 450k</span>
                 </div>
               </div>
 
-              {/* Apple Segmented English Control */}
+              {/* Segmented English Control */}
               <div className="mt-5">
-                <span className="mb-2 block text-xs font-semibold text-[#475569]">
+                <span className="mb-2 block text-xs font-semibold text-muted-foreground">
                   Nível de Inglês
                 </span>
                 <div
                   role="radiogroup"
                   aria-label="Nível de inglês atual"
-                  className="grid grid-cols-4 gap-1 rounded-full bg-[#F1F5F9] p-1"
+                  className="grid grid-cols-4 gap-1 rounded-[8px] border border-border bg-muted p-1"
                 >
                   {ENGLISH_OPTIONS.map((opt) => {
                     const active = englishLevel === opt.key;
@@ -303,10 +335,10 @@ export function HomeLiveSimulator({
                         aria-checked={active}
                         onClick={() => setEnglishLevel(opt.key)}
                         className={cn(
-                          "cursor-pointer rounded-full py-1.5 text-[11px] font-semibold transition-colors duration-150 active:scale-[0.97]",
+                          "cursor-pointer rounded-[6px] py-1.5 text-[11px] font-semibold transition-colors duration-140 active:scale-[0.97]",
                           active
-                            ? "bg-white text-[#0B1F3A] shadow-[0_1px_4px_rgba(11,31,58,0.12)]"
-                            : "text-[#475569] hover:text-[#0B1F3A]"
+                            ? "bg-card text-foreground shadow-xs border border-border"
+                            : "text-muted-foreground hover:text-foreground"
                         )}
                       >
                         {opt.label}
@@ -317,12 +349,12 @@ export function HomeLiveSimulator({
               </div>
             </div>
 
-            {/* Card 2: Admission Radar Chart — replaces frozen 3-stop SVG gauge */}
-            <div className="flex flex-col rounded-[22px] border border-[#0B1F3A]/[0.08] bg-white p-5 shadow-[0_4px_20px_rgba(11,31,58,0.04)] lg:col-span-3">
-              <h3 className="mb-1 font-sans text-sm font-bold tracking-normal text-[#0B1F3A]">
+            {/* Card 2: Admission Radar Chart */}
+            <div className="double-bezel-inner flex flex-col p-5 lg:col-span-3">
+              <h3 className="mb-1 font-sans text-sm font-bold tracking-normal text-foreground">
                 Panorama de Admissão
               </h3>
-              <p className="mb-2 text-[10px] text-[#64748B]">
+              <p className="mb-2 text-[10.5px] text-muted-foreground">
                 Azul = seu perfil · Verde = média top matches
               </p>
 
@@ -333,16 +365,16 @@ export function HomeLiveSimulator({
                 matchResult={matchResult}
               />
 
-              <div className="mt-auto grid grid-cols-3 gap-1 border-t border-[#E2E8F0] pt-3 text-center font-mono text-[11px] tabular-nums">
+              <div className="mt-auto grid grid-cols-3 gap-1 border-t border-border pt-3 text-center font-mono text-[11px] tabular-nums">
                 <div>
                   <NumberFlow
                     value={matchResult.summary.safetyCount}
                     transformTiming={FLOW_TIMING}
                     spinTiming={FLOW_TIMING}
                     willChange
-                    className="block font-bold text-[#00875A]"
+                    className="block font-bold text-[#047857]"
                   />
-                  <span className="text-[#475569]">Safety</span>
+                  <span className="text-muted-foreground">Safety</span>
                 </div>
                 <div>
                   <NumberFlow
@@ -350,9 +382,9 @@ export function HomeLiveSimulator({
                     transformTiming={FLOW_TIMING}
                     spinTiming={FLOW_TIMING}
                     willChange
-                    className="block font-bold text-[#0071E3]"
+                    className="block font-bold text-primary"
                   />
-                  <span className="text-[#475569]">Target</span>
+                  <span className="text-muted-foreground">Target</span>
                 </div>
                 <div>
                   <NumberFlow
@@ -360,41 +392,41 @@ export function HomeLiveSimulator({
                     transformTiming={FLOW_TIMING}
                     spinTiming={FLOW_TIMING}
                     willChange
-                    className="block font-bold text-[#DC2626]"
+                    className="block font-bold text-[#B91C1C]"
                   />
-                  <span className="text-[#475569]">Reach</span>
+                  <span className="text-muted-foreground">Reach</span>
                 </div>
               </div>
 
-              <div className="mt-2 w-full rounded-[10px] bg-[#F5F5F7] px-3 py-2 text-xs text-[#475569]">
+              <div className="mt-2 w-full rounded-[8px] bg-muted px-3 py-2 text-xs text-muted-foreground">
                 <NumberFlow
                   value={matchResult.summary.withinBudgetCount}
                   transformTiming={FLOW_TIMING}
                   spinTiming={FLOW_TIMING}
                   willChange
-                  className="font-mono font-bold tabular-nums text-[#0B1F3A]"
+                  className="font-mono font-bold tabular-nums text-foreground"
                 />{" "}
                 opções dentro do orçamento
               </div>
             </div>
 
-            {/* Card 3: Live Matched Institutions with Direct Compare Toggle */}
-            <div className="flex flex-col justify-between rounded-[22px] border border-[#0B1F3A]/[0.08] bg-white p-6 shadow-[0_4px_20px_rgba(11,31,58,0.04)] lg:col-span-5">
+            {/* Card 3: Live Matched Institutions */}
+            <div className="double-bezel-inner flex flex-col justify-between p-6 lg:col-span-5">
               <div className="mb-4 flex items-center justify-between gap-2">
-                <h3 className="font-sans text-sm font-bold tracking-normal text-[#0B1F3A]">
+                <h3 className="font-sans text-sm font-bold tracking-normal text-foreground">
                   Top Matches para seu Perfil
                 </h3>
                 <a
                   href={calculatorDeepLink}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
                 >
                   Abrir {matchResult.summary.totalMatches} opções
-                  <ArrowRightIcon size={13} weight="bold" />
+                  <ArrowRightIcon size={13} weight="bold" aria-hidden="true" />
                 </a>
               </div>
 
               {topThree.length === 0 ? (
-                <div className="rounded-[14px] bg-[#F5F5F7] p-5 text-xs text-[#475569]">
+                <div className="rounded-[10px] bg-muted p-5 text-xs text-muted-foreground">
                   Carregando o catálogo oficial de universidades para calcular seus matches.
                 </div>
               ) : (
@@ -407,16 +439,16 @@ export function HomeLiveSimulator({
                     return (
                       <div
                         key={item.unitid}
-                        className="flex flex-col justify-between rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-150 hover:border-[#0071E3]/40 hover:bg-white"
+                        className="flex flex-col justify-between rounded-[10px] border border-border bg-muted/45 p-3.5 transition-colors duration-140 hover:border-primary/50 hover:bg-card"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-1">
-                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-[#E2E8F0] bg-white font-mono text-[11px] font-bold text-[#475569]">
+                            <span className="inline-flex h-5 w-5 items-center justify-center rounded-[4px] border border-border bg-card font-mono text-[11px] font-bold text-muted-foreground">
                               {idx + 1}
                             </span>
                             <span
                               className={cn(
-                                "rounded-full border px-2 py-0.5 text-[10.5px] font-bold",
+                                "rounded-[4px] border px-2 py-0.5 text-[10.5px] font-bold",
                                 tierBadgeClass(item.tier)
                               )}
                             >
@@ -426,16 +458,16 @@ export function HomeLiveSimulator({
 
                           <a
                             href={`/universidade/${item.slug}`}
-                            className="mt-2.5 block line-clamp-2 font-sans text-[13px] font-bold leading-snug text-[#0B1F3A] hover:text-[#0071E3]"
+                            className="mt-2.5 block line-clamp-2 font-sans text-[13px] font-bold leading-snug text-foreground hover:text-primary"
                           >
                             {item.inst_name}
                           </a>
-                          <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                          <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                             {item.city ? `${item.city}, ${item.state_abbr}` : item.state_abbr}
                           </p>
                         </div>
 
-                        <div className="mt-3 border-t border-[#E2E8F0] pt-2.5">
+                        <div className="mt-3 border-t border-border pt-2.5">
                           <div className="mb-2.5 flex items-center justify-between gap-1">
                             <GradeBadge grade={item.overall_grade} size="sm" />
                             {item.estNetBrl !== null ? (
@@ -451,10 +483,10 @@ export function HomeLiveSimulator({
                                 spinTiming={FLOW_TIMING}
                                 opacityTiming={FLOW_OPACITY_TIMING}
                                 willChange
-                                className="font-mono text-[11.5px] font-bold tabular-nums text-[#0B1F3A]"
+                                className="font-mono text-[11.5px] font-bold tabular-nums text-foreground"
                               />
                             ) : (
-                              <span className="font-mono text-[11.5px] font-bold text-[#64748B]">
+                              <span className="font-mono text-[11.5px] font-bold text-muted-foreground">
                                 N/D
                               </span>
                             )}
@@ -477,16 +509,16 @@ export function HomeLiveSimulator({
                             }
                             aria-pressed={isCompared ? "true" : "false"}
                             className={cn(
-                              "flex w-full cursor-pointer items-center justify-center gap-1 rounded-full border py-1.5 text-[11px] font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97]",
+                              "flex w-full cursor-pointer items-center justify-center gap-1 rounded-[6px] border py-1.5 text-[11px] font-bold transition-colors duration-140 active:scale-[0.97]",
                               isCompared
-                                ? "border-[#00875A] bg-[#ECFDF5] text-[#00875A]"
-                                : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0071E3] hover:text-[#0071E3]"
+                                ? "border-[#047857] bg-[#ECFDF5] text-[#065F46]"
+                                : "border-border bg-card text-foreground hover:border-primary hover:text-primary"
                             )}
                           >
                             {isCompared ? (
-                              <CheckIcon size={12} weight="bold" />
+                              <CheckIcon size={12} weight="bold" aria-hidden="true" />
                             ) : (
-                              <PlusIcon size={12} weight="bold" />
+                              <PlusIcon size={12} weight="bold" aria-hidden="true" />
                             )}
                             {isCompared ? "Na bandeja" : "Comparar"}
                           </button>
@@ -497,6 +529,7 @@ export function HomeLiveSimulator({
                 </div>
               )}
             </div>
+          </div>
           </div>
         </div>
       </NumberFlowGroup>

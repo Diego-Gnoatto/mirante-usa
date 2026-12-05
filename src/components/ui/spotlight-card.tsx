@@ -6,43 +6,45 @@ interface SpotlightCardProps extends React.HTMLAttributes<HTMLDivElement> {
 }
 
 /**
- * Aceternity / Apple-style frosted surface card with subtle Liberty Blue spotlight.
- * Respects Emil Kowalski's calibrated shadows and hairline border contrast.
+ * GPU-only CSS-variable spotlight surface (zero React state re-renders on pointermove).
  */
 export function SpotlightCard({
   children,
   className,
-  spotlightColor = "rgba(0, 113, 227, 0.08)",
+  spotlightColor = "rgba(30, 64, 175, 0.09)",
+  style,
   ...props
 }: SpotlightCardProps) {
   const cardRef = React.useRef<HTMLDivElement>(null);
-  const [pos, setPos] = React.useState({ x: 0, y: 0 });
-  const [opacity, setOpacity] = React.useState(0);
 
-  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    setPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const el = cardRef.current;
+    if (!el || e.pointerType !== "mouse") return;
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty("--spot-x", `${e.clientX - rect.left}px`);
+    el.style.setProperty("--spot-y", `${e.clientY - rect.top}px`);
   };
 
   return (
     <div
       ref={cardRef}
-      onMouseMove={handleMouseMove}
-      onMouseEnter={() => setOpacity(1)}
-      onMouseLeave={() => setOpacity(0)}
+      onPointerMove={handlePointerMove}
       className={cn(
-        "group relative overflow-hidden rounded-[20px] border border-[#0B1F3A]/[0.08] bg-white shadow-[0_2px_10px_-2px_rgba(11,31,58,0.05)] transition-[border-color,box-shadow,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-[#0071E3]/35 hover:shadow-[0_14px_32px_-8px_rgba(11,31,58,0.1)]",
+        "group relative overflow-hidden rounded-[12px] border border-border bg-card text-card-foreground shadow-[var(--shadow-xs)] transition-[border-color,box-shadow] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] hover:border-primary/40 hover:shadow-[var(--shadow-md)]",
         className
       )}
+      style={{
+        ["--spot-x" as string]: "50%",
+        ["--spot-y" as string]: "50%",
+        ...style,
+      }}
       {...props}
     >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -inset-px rounded-[20px] transition-opacity duration-300"
+        className="pointer-events-none absolute -inset-px rounded-[12px] opacity-0 transition-opacity duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100"
         style={{
-          opacity,
-          background: `radial-gradient(480px circle at ${pos.x}px ${pos.y}px, ${spotlightColor}, transparent 42%)`,
+          background: `radial-gradient(440px circle at var(--spot-x) var(--spot-y), ${spotlightColor}, transparent 45%)`,
         }}
       />
       <div className="relative z-10 h-full">{children}</div>

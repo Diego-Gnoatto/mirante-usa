@@ -3,27 +3,27 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[8px] text-sm font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-140 ease-[cubic-bezier(0.23,1,0.32,1)] select-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
   {
     variants: {
       variant: {
         primary:
-          "bg-[#0071E3] text-white hover:bg-[#005BBF] shadow-[0_2px_10px_-1px_rgba(0,113,227,0.34)]",
+          "bg-primary text-primary-foreground hover:bg-[var(--color-brand-hover)] shadow-[0_1px_2px_rgba(15,23,42,0.14)]",
         navy:
-          "bg-[#0B1F3A] text-white hover:bg-[#071529] shadow-[0_2px_10px_-1px_rgba(11,31,58,0.28)]",
+          "bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-[0_1px_2px_rgba(15,23,42,0.18)]",
         crimson:
-          "bg-[#DC2626] text-white hover:bg-[#B91C1C] shadow-[0_2px_10px_-1px_rgba(220,38,38,0.28)]",
+          "bg-[#B91C1C] text-white hover:bg-[#991B1B]",
         secondary:
-          "bg-white text-[#1D1D1F] border border-[#CBD5E1] hover:bg-[#F1F5F9] hover:border-[#94A3B8]",
+          "bg-card text-foreground border border-border hover:bg-muted hover:border-[var(--color-border-strong)]",
         soft:
-          "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] hover:bg-[#DBEAFE]",
+          "bg-secondary text-secondary-foreground border border-[var(--color-brand-muted)] hover:bg-secondary/80",
         ghost:
-          "bg-transparent text-[#475569] hover:bg-[#F1F5F9] hover:text-[#1D1D1F]",
+          "bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
       },
       size: {
-        sm: "h-8 px-3.5 text-xs",
+        sm: "h-9 px-3.5 text-xs",
         md: "h-10 px-4.5 text-sm",
-        lg: "h-12 px-6 text-base",
+        lg: "h-11 px-6 text-base",
       },
     },
     defaultVariants: {
@@ -35,19 +35,18 @@ const buttonVariants = cva(
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
-    VariantProps<typeof buttonVariants> {}
+    VariantProps<typeof buttonVariants> {
+  ref?: React.Ref<HTMLButtonElement>;
+}
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, ...props }, ref) => {
-    return (
-      <button
-        ref={ref}
-        className={cn(buttonVariants({ variant, size }), className)}
-        {...props}
-      />
-    );
-  }
-);
-Button.displayName = "Button";
+export function Button({ className, variant, size, ref, ...props }: ButtonProps) {
+  return (
+    <button
+      ref={ref}
+      className={cn(buttonVariants({ variant, size }), className)}
+      {...props}
+    />
+  );
+}
 
 export { buttonVariants };

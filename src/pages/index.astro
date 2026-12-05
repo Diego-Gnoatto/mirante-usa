@@ -63,12 +63,12 @@ if (sql) {
 }
 
 const quickFilters = [
+  { label: "Cursos STEM OPT", href: "/universidades?stemOpt=true" },
+  { label: "Sem taxa ($0)", href: "/universidades?noFee=true" },
   { label: "Com Bolsas", href: "/universidades?scholarships=true" },
-  { label: "Flórida (FL)", href: "/universidades?state=FL" },
-  { label: "Califórnia (CA)", href: "/universidades?state=CA" },
+  { label: "Pathway / ESL", href: "/universidades?pathway=true" },
   { label: "Aceita Duolingo", href: "/universidades?duolingo=true" },
   { label: "Até US$ 30 mil/ano", href: "/universidades?maxTuition=30000" },
-  { label: "Isenção de Inglês", href: "/universidades?waiver=true" },
 ];
 
 const rankingItems: RankingBentoItem[] = [
@@ -135,18 +135,30 @@ const featuredCard: FeaturedReportCard = akronHero
       slug: akronHero.slug,
       city: akronHero.city,
       state: akronHero.state_abbr,
-      grade: akronHero.overall_grade ?? "B",
+      grade: akronHero.overall_grade_v2 ?? akronHero.overall_grade ?? "B-",
       tuitionUsd: akronHero.out_of_state_tuition_usd ?? 17239,
       tag: akronHero.intl_scholarships_available ? "Com Bolsas · EUA" : "Destaque EUA",
+      carnegieTier: akronHero.carnegie_tier ?? null,
+      stemCount: akronHero.stem_majors_count ?? null,
+      noFee: Boolean(akronHero.no_application_fee),
+      medianEarnings10yr: akronHero.median_earnings_10yr_usd ?? null,
+      pillars:
+        akronHero.score_breakdown?.pillars?.map((p) => ({
+          label: p.label,
+          grade: p.grade,
+          score: p.score,
+        })) ?? undefined,
     }
   : {
       name: "University of Akron Main Campus",
       slug: "university-of-akron-main-campus",
       city: "Akron",
       state: "OH",
-      grade: "B",
+      grade: "B-",
       tuitionUsd: 17239,
       tag: "Com Bolsas · EUA",
+      carnegieTier: "R2 (Pesquisa)",
+      noFee: true,
     };
 
 const heroCampusPhoto = featuredCard.slug
@@ -176,10 +188,10 @@ const heroCampusPhoto = featuredCard.slug
   <section id="diretorio" class="container pt-16 md:pt-24">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h2 class="font-display text-2xl font-bold tracking-[-0.018em] text-[#0B1F3A] md:text-[32px]">
+        <h2 class="type-section-title text-foreground">
           Universidades em Destaque
         </h2>
-        <p class="mt-1 text-sm text-[#475569]">
+        <p class="mt-1 text-sm text-muted-foreground">
           {featuredResult.totalHits > 0
             ? `Mostrando ${featuredResult.hits.length} de ${featuredResult.totalHits} instituições indexadas com dados oficiais dos EUA. Clique em Comparar para adicionar à bandeja.`
             : "Instituições ordenadas pela nota geral MiranteUSA."}
@@ -190,59 +202,54 @@ const heroCampusPhoto = featuredCard.slug
 
     {featuredError ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#0B1F3A]">Catálogo em modo offline</strong>
-        <p class="mt-1 text-sm text-[#475569]">{featuredError}</p>
+        <strong class="text-sm text-foreground">Catálogo em modo offline</strong>
+        <p class="mt-1 text-sm text-muted-foreground">{featuredError}</p>
         <a href="/universidades" class="btn btn-secondary mt-3">Abrir página do diretório</a>
       </div>
     ) : flipInstitutions.length === 0 ? (
       <div class="card p-6">
-        <strong class="text-sm text-[#0B1F3A]">Nenhuma instituição indexada ainda</strong>
-        <p class="mt-1 text-sm text-[#475569]">
+        <strong class="text-sm text-foreground">Nenhuma instituição indexada ainda</strong>
+        <p class="mt-1 text-sm text-muted-foreground">
           Execute a sincronização de dados oficiais e de busca para popular o diretório.
         </p>
       </div>
     ) : (
       <InteractiveFlipDirectory
-        client:load
+        client:visible
         institutions={flipInstitutions}
         fxRate={fxResult.rate}
       />
     )}
   </section>
 
-  <!-- Desire: GSAP ScrollTrigger Scrubbed Reveal + Gapless Bento Grid + Brazil->US Journey -->
+  <!-- Desire: Editorial Credibility Strip + Bento Grid + Expandable Journey -->
   <ScrollRevealSection client:visible rankingItems={rankingItems} />
 
-  <!-- Action: Collegiate Navy High-Contrast Calculator & Comparator CTA -->
+  <!-- Action: Unified Observatory Double-Bezel Calculator & Comparator CTA (Zero Theme Inversion) -->
   <section id="calculadora" class="container pt-14 pb-12">
-    <div class="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#0B1F3A] to-[#071529] p-8 text-white shadow-[0_24px_48px_-12px_rgba(7,21,41,0.34)] md:p-12">
-      <div
-        aria-hidden="true"
-        class="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-[#0071E3]/25 blur-3xl"
-      />
-      <div class="relative z-10 flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
-        <div class="max-w-2xl">
-          <h2 class="font-display text-2xl font-bold tracking-[-0.018em] text-white md:text-[32px]">
-            Relatório Completo de Admissão &amp; Comparador Lado a Lado
-          </h2>
-          <p class="mt-3 text-sm leading-relaxed text-[#CBD5E1] md:text-base">
-            Desbloqueie a lista completa das universidades nos perfis{" "}
-            <strong class="text-white">Safety</strong>,{" "}
-            <strong class="text-white">Target</strong> e{" "}
-            <strong class="text-white">Reach</strong> para o seu histórico e orçamento em Reais,
-            ou compare até 4 universidades lado a lado.
-          </p>
-        </div>
-        <div class="flex flex-wrap gap-3">
-          <a href="/calculadora" class="btn btn-primary h-12 px-6">
-            Abrir Calculadora Completa
-          </a>
-          <a
-            href="/comparar"
-            class="inline-flex h-12 items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 text-sm font-semibold text-white transition-colors duration-150 hover:bg-white/20 active:scale-[0.97]"
-          >
-            Abrir Comparador
-          </a>
+    <div class="double-bezel-outer">
+      <div class="double-bezel-inner p-8 md:p-12">
+        <div class="flex flex-col justify-between gap-8 lg:flex-row lg:items-center">
+          <div class="max-w-2xl">
+            <h2 class="type-section-title text-foreground">
+              Relatório Completo de Admissão e Comparador Lado a Lado
+            </h2>
+            <p class="mt-3 text-sm leading-relaxed text-muted-foreground md:text-base">
+              Desbloqueie a lista completa das universidades nos perfis{" "}
+              <strong class="text-foreground">Safety</strong>,{" "}
+              <strong class="text-foreground">Target</strong> e{" "}
+              <strong class="text-foreground">Reach</strong> para o seu histórico e orçamento em Reais,
+              ou compare até 4 universidades lado a lado.
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <a href="/calculadora" class="btn btn-primary">
+              Abrir Calculadora Completa
+            </a>
+            <a href="/comparar" class="btn btn-secondary">
+              Abrir Comparador
+            </a>
+          </div>
         </div>
       </div>
     </div>

@@ -95,11 +95,11 @@ function safetyPctScore(matchResult: MatchResponse): number {
 const chartConfig = {
   perfil: {
     label: "Seu Perfil",
-    color: "#0071E3",   // Liberty Blue
+    color: "var(--primary)",
   },
   alvo: {
     label: "Top Matches",
-    color: "#00875A",   // Niche Emerald
+    color: "var(--color-emerald)",
   },
 } satisfies ChartConfig;
 
@@ -178,11 +178,11 @@ export function AdmissionRadarChart({
         <PolarAngleAxis
           dataKey="axis"
           tickFormatter={(v: string) => AXIS_LABELS[v] ?? v}
-          tick={{ fontSize: 10, fill: "#64748B", fontFamily: "var(--font-sans)" }}
+          tick={{ fontSize: 10, fill: "var(--color-ink-muted)", fontFamily: "var(--font-sans)" }}
         />
         <PolarGrid
           gridType="polygon"
-          stroke="#E2E8F0"
+          stroke="var(--border)"
           strokeWidth={1}
         />
         {/* Top Matches benchmark — rendered first so Perfil sits on top */}

@@ -159,7 +159,7 @@ export function InteractiveFlipDirectory({
       <div
         role="tablist"
         aria-label="Filtrar destaques com transição Flip"
-        className="mb-7 inline-flex flex-wrap items-center gap-1.5 rounded-full border border-[#0B1F3A]/[0.08] bg-white p-1.5 shadow-[0_2px_8px_rgba(11,31,58,0.04)]"
+        className="mb-7 inline-flex flex-wrap items-center gap-1.5 rounded-[10px] border border-border bg-card p-1.5 shadow-[var(--shadow-xs)]"
       >
         {FILTER_TABS.map((tab) => {
           const isActive = activeFilter === tab.key;
@@ -171,10 +171,10 @@ export function InteractiveFlipDirectory({
               aria-selected={isActive}
               onClick={() => handleTabChange(tab.key)}
               className={cn(
-                "cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
+                "cursor-pointer rounded-[8px] px-4 py-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-140 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                 isActive
-                  ? "bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.3)]"
-                  : "text-[#475569] hover:bg-[#F5F5F7] hover:text-[#0B1F3A]"
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
               )}
             >
               {tab.label}
@@ -184,13 +184,13 @@ export function InteractiveFlipDirectory({
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-[20px] border border-[#0B1F3A]/[0.08] bg-white p-8 text-center">
-          <p className="text-sm font-semibold text-[#0B1F3A]">
+        <div className="rounded-[12px] border border-border bg-card p-8 text-center">
+          <p className="text-sm font-semibold text-foreground">
             Nenhuma universidade neste recorte entre os destaques.
           </p>
           <a
             href="/universidades"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
           >
             Ver todas no diretório completo →
           </a>
@@ -223,47 +223,47 @@ export function InteractiveFlipDirectory({
                   <div className="flex items-start gap-3.5">
                     <GradeBadge grade={inst.overall_grade} size="md" />
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-[#0B1F3A]">
+                      <h3 className="font-display text-[17px] font-bold leading-snug tracking-[-0.015em] text-foreground">
                         <a
                           href={`/universidade/${inst.slug}`}
-                          className="transition-colors duration-150 hover:text-[#0071E3]"
+                          className="transition-colors duration-140 hover:text-primary"
                         >
                           {inst.inst_name}
                         </a>
                       </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#475569]">
+                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={13} weight="bold" className="text-[#0071E3]" />
+                          <MapPin size={13} weight="bold" className="text-primary" aria-hidden="true" />
                           {inst.city}, {inst.state_abbr}
                         </span>
-                        <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#334155]">
+                        <span className="rounded-[4px] bg-muted px-2 py-0.5 text-[11px] font-semibold text-foreground">
                           {inst.inst_control === 1 ? "Pública" : "Privada"}
                         </span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Clean Apple tabular metric strip */}
-                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[14px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5">
+                  {/* Clean tabular metric strip */}
+                  <div className="mt-4 grid grid-cols-2 gap-3 rounded-[8px] border border-border bg-muted/55 p-3.5">
                     <div>
-                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
                         Anuidade (Out-of-State)
                       </span>
-                      <strong className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]">
+                      <strong className="type-metric-mono text-sm font-bold text-foreground">
                         {tuitionUsd}
                       </strong>
-                      <span className="block font-mono text-xs tabular-nums text-[#475569]">
+                      <span className="type-metric-mono block text-xs text-muted-foreground">
                         {tuitionBrl}
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-[#64748B]">
+                      <span className="block text-[10.5px] font-semibold uppercase tracking-wide text-muted-foreground">
                         Taxa de Aceitação
                       </span>
-                      <strong className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]">
+                      <strong className="type-metric-mono text-sm font-bold text-foreground">
                         {acceptText}
                       </strong>
-                      <span className="block text-xs text-[#64748B]">
+                      <span className="block text-xs text-muted-foreground">
                         {inst.sat_75th_total
                           ? `SAT 75º perc.: ${inst.sat_75th_total}`
                           : "Dados oficiais EUA"}
@@ -285,13 +285,13 @@ export function InteractiveFlipDirectory({
                 </div>
 
                 {/* Actions pinned to bottom */}
-                <div className="mt-4 flex gap-2 border-t border-[#E2E8F0] pt-3.5">
+                <div className="mt-4 flex gap-2 border-t border-border pt-3.5">
                   <a
                     href={`/universidade/${inst.slug}`}
-                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full border border-[#CBD5E1] bg-white px-3.5 py-2 text-xs font-semibold text-[#0B1F3A] transition-colors duration-150 hover:bg-[#F1F5F9] active:scale-[0.97]"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground transition-colors duration-140 hover:bg-muted active:scale-[0.97]"
                   >
                     Ver boletim completo
-                    <ArrowRight size={13} weight="bold" />
+                    <ArrowRight size={13} weight="bold" aria-hidden="true" />
                   </a>
                   <button
                     type="button"
@@ -310,13 +310,13 @@ export function InteractiveFlipDirectory({
                     }
                     aria-pressed={isCompared ? "true" : "false"}
                     className={cn(
-                      "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97]",
+                      "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-[8px] border px-4 py-2 text-xs font-bold transition-colors duration-140 active:scale-[0.97]",
                       isCompared
-                        ? "border-[#00875A] bg-[#ECFDF5] text-[#00875A]"
-                        : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0071E3] hover:text-[#0071E3]"
+                        ? "border-[#047857] bg-[#ECFDF5] text-[#065F46]"
+                        : "border-border bg-card text-foreground hover:border-primary hover:text-primary"
                     )}
                   >
-                    {isCompared ? <Check size={13} weight="bold" /> : <Plus size={13} weight="bold" />}
+                    {isCompared ? <Check size={13} weight="bold" aria-hidden="true" /> : <Plus size={13} weight="bold" aria-hidden="true" />}
                     {isCompared ? "Na bandeja" : "Comparar"}
                   </button>
                 </div>

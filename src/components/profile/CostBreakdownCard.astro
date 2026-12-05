@@ -20,6 +20,11 @@ const fxTimestamp = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
 }).format(fxResult.fetchedAt);
+
+const noAidUsdVal = breakdown.tiers[0]?.usd ?? null;
+const avgGrantUsdVal = breakdown.tiers[1]?.usd ?? null;
+const salary10yrUsd = institution.median_earnings_10yr_usd ?? null;
+const maxBarUsd = Math.max(noAidUsdVal ?? 0, avgGrantUsdVal ?? 0, salary10yrUsd ?? 0, 1);
 ---
 
 <section class="profile-section card" aria-labelledby="cost-heading">
@@ -107,6 +112,41 @@ const fxTimestamp = new Intl.DateTimeFormat("pt-BR", {
       </p>
     </div>
   </div>
+
+  {(noAidUsdVal || salary10yrUsd) && (
+    <div class="roi-visual-box">
+      <h3 class="tiers-title">Comparativo Anual: Investimento F-1 vs. Retorno Salarial (10 anos)</h3>
+      <div class="roi-bars">
+        {noAidUsdVal && (
+          <div class="roi-bar-row">
+            <span class="roi-bar-label">Custo Bruto (Sem bolsa)</span>
+            <div class="roi-bar-track">
+              <div class="roi-bar-fill roi-bar-sticker" style={`width: ${Math.max(12, Math.round((noAidUsdVal / maxBarUsd) * 100))}%`}></div>
+            </div>
+            <strong class="roi-bar-val">${new Intl.NumberFormat("en-US").format(noAidUsdVal)}/ano</strong>
+          </div>
+        )}
+        {avgGrantUsdVal && (
+          <div class="roi-bar-row">
+            <span class="roi-bar-label">Custo Líquido Estimado</span>
+            <div class="roi-bar-track">
+              <div class="roi-bar-fill roi-bar-net" style={`width: ${Math.max(12, Math.round((avgGrantUsdVal / maxBarUsd) * 100))}%`}></div>
+            </div>
+            <strong class="roi-bar-val">${new Intl.NumberFormat("en-US").format(avgGrantUsdVal)}/ano</strong>
+          </div>
+        )}
+        {salary10yrUsd && (
+          <div class="roi-bar-row">
+            <span class="roi-bar-label">Salário Mediano (10 anos)</span>
+            <div class="roi-bar-track">
+              <div class="roi-bar-fill roi-bar-salary" style={`width: ${Math.max(12, Math.round((salary10yrUsd / maxBarUsd) * 100))}%`}></div>
+            </div>
+            <strong class="roi-bar-val roi-val-salary">${new Intl.NumberFormat("en-US").format(salary10yrUsd)}/ano</strong>
+          </div>
+        )}
+      </div>
+    </div>
+  )}
 
   <p class="f1-disclaimer" role="note">
     <strong>Nota de transparência (Estudantes F-1):</strong> Os cenários acima são estimativas
@@ -322,9 +362,87 @@ const fxTimestamp = new Intl.DateTimeFormat("pt-BR", {
     line-height: 1.55;
   }
 
+  .roi-visual-box {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+  }
+
+  .roi-bars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  .roi-bar-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 160px) 1fr auto;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .roi-bar-label {
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+  }
+
+  .roi-bar-track {
+    position: relative;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-border);
+    overflow: hidden;
+  }
+
+  .roi-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .roi-bar-sticker {
+    background: var(--color-ink-subtle, #94a3b8);
+  }
+
+  .roi-bar-net {
+    background: var(--color-brand, #1e40af);
+  }
+
+  .roi-bar-salary {
+    background: var(--color-emerald, #047857);
+  }
+
+  .roi-bar-val {
+    font-family: var(--font-mono, monospace);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink);
+    text-align: right;
+    min-width: 82px;
+  }
+
+  .roi-val-salary {
+    color: var(--color-emerald, #047857);
+  }
+
   @media (max-width: 720px) {
     .tiers-selector {
       grid-template-columns: 1fr;
+    }
+
+    .roi-bar-row {
+      grid-template-columns: 1fr auto;
+      gap: var(--space-1) var(--space-2);
+    }
+
+    .roi-bar-label {
+      grid-column: 1 / -1;
     }
   }
 </style>

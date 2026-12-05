@@ -339,7 +339,7 @@ const pageDescription =
     if (!slider) return;
     const val = Number(slider.value);
     const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
-    slider.style.background = `linear-gradient(to right, #0071E3 ${pct}%, #E2E8F0 ${pct}%)`;
+    slider.style.background = `linear-gradient(to right, var(--primary) ${pct}%, var(--border) ${pct}%)`;
   }
 
   function ensureFlowNode(
@@ -363,7 +363,7 @@ const pageDescription =
       el.plugins = [continuous];
       el.transformTiming = { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
       el.spinTiming = { duration: 380, easing: "cubic-bezier(0.23, 1, 0.32, 1)" };
-      el.className = "font-mono font-bold tabular-nums text-[#0B1F3A]";
+      el.className = "font-mono font-bold tabular-nums text-[var(--foreground)]";
     }
     return el;
   }

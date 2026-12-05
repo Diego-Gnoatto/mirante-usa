@@ -45,21 +45,21 @@ export function BentoGridItem({
         className="flex h-full flex-col justify-between p-6 focus-visible:outline-none"
       >
         {header && (
-          <div className="mb-4 overflow-hidden rounded-[14px] border border-[#0B1F3A]/[0.07] bg-[#F5F5F7]">
+          <div className="mb-4 overflow-hidden rounded-[8px] border border-border bg-muted">
             {header}
           </div>
         )}
         <div className="mt-auto flex flex-col gap-2">
           {icon && (
-            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[11px] bg-[#EFF6FF] text-[#1D4ED8]">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] bg-secondary text-primary">
               {icon}
             </div>
           )}
-          <h3 className="font-display text-[19px] font-semibold tracking-[-0.012em] leading-snug text-[#1D1D1F] group-hover:text-[#0071E3] transition-colors duration-150">
+          <h3 className="font-display text-[19px] font-bold tracking-[-0.015em] leading-snug text-foreground group-hover:text-primary transition-colors duration-150">
             {title}
           </h3>
-          <p className="text-sm leading-relaxed text-[#475569]">{description}</p>
-          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-[#0071E3]">
+          <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+          <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary">
             {ctaLabel}
             <span
               aria-hidden="true"
