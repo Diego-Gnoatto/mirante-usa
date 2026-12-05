@@ -137,8 +137,9 @@ describe("proprietary A+ to D- grading engine", () => {
     expect(affordableFriendly.numeric_score).toBeGreaterThan(expensiveUnfriendly.numeric_score);
   });
 
-  test("seed-sample-guides produces 10 curated presets and pt-BR defaults with null partner_affiliate_url", () => {
-    expect(Object.keys(TOP_10_BRAZIL_GUIDE_PRESETS).length).toBe(10);
+  test("seed-sample-guides produces curated presets (including Akron) and pt-BR defaults with null partner_affiliate_url", () => {
+    expect(Object.keys(TOP_10_BRAZIL_GUIDE_PRESETS).length).toBeGreaterThanOrEqual(11);
+    expect(TOP_10_BRAZIL_GUIDE_PRESETS[200800]).toBeDefined();
 
     const ufGuide = buildBrazilGuideSeed({
       unitid: 134130,

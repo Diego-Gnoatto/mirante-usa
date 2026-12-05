@@ -56,7 +56,7 @@ export const CURATED_MVP_UNITIDS: number[] = [
   227757, // Rice University
   228787, // The University of Texas at Dallas
 
-  // Other Major US Hubs: IL, GA, PA, NC, WA, AZ (8)
+  // Other Major US Hubs: IL, GA, PA, NC, WA, AZ, OH (9)
   145637, // University of Illinois Urbana-Champaign
   144050, // University of Chicago
   139755, // Georgia Institute of Technology-Main Campus
@@ -65,4 +65,5 @@ export const CURATED_MVP_UNITIDS: number[] = [
   198419, // Duke University
   236948, // University of Washington-Seattle Campus
   104151, // Arizona State University Campus Immersion
+  200800, // University of Akron Main Campus
 ];

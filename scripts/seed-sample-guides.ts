@@ -188,6 +188,22 @@ export const TOP_10_BRAZIL_GUIDE_PRESETS: Record<number, BrazilGuidePreset> = {
     curator_notes_pt:
       "Referência em tecnologia e negócios em Austin. Atenção: não aceita Duolingo para comprovação de inglês na graduação.",
   },
+  200800: {
+    min_toefl_ibt: 71,
+    min_ielts: 6.0,
+    duolingo_accepted: true,
+    duolingo_min_score: 95,
+    english_waiver_available: true,
+    recommended_gpa_us: 2.8,
+    requires_wes_evaluation: false,
+    accepts_enem: false,
+    intl_scholarships_available: true,
+    scholarship_notes_pt:
+      "Bolsas de mérito internacionais (como Akron Guarantee Scholarship e Akron Advantage Award) com renovação anual e redução expressiva de anuidade para perfis qualificados.",
+    application_deadline_fall: "2027-06-01",
+    curator_notes_pt:
+      "Universidade pública em Ohio com forte tradição em Engenharia, Ciência de Polímeros e programas de Co-op remunerados. Taxa de inscrição gratuita (US$ 0) para internacionais e opção de English Language Institute (ELI) no campus para admissão condicional.",
+  },
 };
 
 /**

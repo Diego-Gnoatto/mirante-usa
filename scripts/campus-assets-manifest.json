@@ -615,6 +615,21 @@
     "media_name": "6185b4f8-4c38-4442-be17-77b0f93244a3"
   },
   {
+    "unitid": 200800,
+    "slug": "university-of-akron-main-campus",
+    "inst_name": "University of Akron Main Campus",
+    "city": "Akron",
+    "state_abbr": "OH",
+    "website_url": "https://www.uakron.edu/",
+    "status": "done",
+    "ref_path": "tmp/campus-refs/university-of-akron-main-campus.jpg",
+    "ref_source": "https://commons.wikimedia.org/wiki/File:Buchtel_Hall.jpg",
+    "landmark": "Buchtel Hall",
+    "output_path": "public/images/universities/university-of-akron-main-campus.jpg",
+    "error": null,
+    "media_name": null
+  },
+  {
     "unitid": 211440,
     "slug": "carnegie-mellon-university",
     "inst_name": "Carnegie Mellon University",
