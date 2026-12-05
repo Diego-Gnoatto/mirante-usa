@@ -6,6 +6,12 @@ import CompareDrawer from "../../components/directory/CompareDrawer.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
 import { SORT_OPTIONS, US_STATE_NAMES } from "../../lib/directory-ui";
+import { serializeJsonLd } from "../../lib/institution-profile";
+import {
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildWebPageJsonLd,
+} from "../../lib/seo";
 import {
   parseDirectoryQuery,
   searchInstitutions,
@@ -47,9 +53,33 @@ const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
 const pageTitle = "Diretório de Universidades nos EUA | MiranteUSA";
 const pageDescription =
   "Filtre universidades americanas por estado, anuidade em USD e BRL, taxa de aceitação, Duolingo, isenção de inglês e bolsas para brasileiros.";
+const canonicalUrl = buildCanonicalUrl("/universidades");
+const hasFilterQuery = Astro.url.search.length > 0;
+const directoryCollectionJsonLd = serializeJsonLd(
+  buildWebPageJsonLd({
+    type: "CollectionPage",
+    name: pageTitle,
+    description: pageDescription,
+    path: "/universidades",
+  })
+);
+const directoryBreadcrumbJsonLd = serializeJsonLd(
+  buildBreadcrumbJsonLd([
+    { name: "Início", path: "/" },
+    { name: "Universidades", path: "/universidades" },
+  ])
+);
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} fxRate={fxResult.rate}>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalUrl={canonicalUrl}
+  robots={hasFilterQuery ? "noindex, follow" : undefined}
+  fxRate={fxResult.rate}
+>
+  <script slot="head" type="application/ld+json" set:html={directoryCollectionJsonLd} />
+  <script slot="head" type="application/ld+json" set:html={directoryBreadcrumbJsonLd} />
   <section class="directory-hero">
     <div class="container directory-hero-inner">
       <div>

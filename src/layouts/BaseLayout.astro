@@ -3,12 +3,18 @@ import "../styles/tokens.css";
 import "../styles/global.css";
 import { getDb } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
+import { buildCanonicalUrl, resolveAbsoluteAssetUrl } from "../lib/seo";
 
 interface Props {
   title?: string;
   description?: string;
   canonicalUrl?: string;
   fxRate?: number;
+  robots?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  ogImageAlt?: string;
+  ogType?: "website" | "article";
 }
 
 const {
@@ -16,6 +22,11 @@ const {
   description = "Dados oficiais do governo americano, custos em USD e BRL, notas de A+ a D- e requisitos para estudantes brasileiros.",
   canonicalUrl,
   fxRate: providedFxRate,
+  robots,
+  noindex = false,
+  ogImage,
+  ogImageAlt,
+  ogType = "website",
 } = Astro.props;
 
 let resolvedFxRate = providedFxRate;
@@ -45,6 +56,10 @@ const isUniv = pathname.startsWith("/universidade");
 const isRankings = pathname.startsWith("/rankings");
 const isCompare = pathname.startsWith("/comparar");
 const isCalc = pathname.startsWith("/calculadora");
+const resolvedCanonical = canonicalUrl ?? (!noindex ? buildCanonicalUrl(pathname) : undefined);
+const resolvedOgImage = resolveAbsoluteAssetUrl(ogImage);
+const resolvedOgImageAlt = ogImageAlt ?? title;
+const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-snippet:-1";
 ---
 
 <!doctype html>
@@ -54,14 +69,23 @@ const isCalc = pathname.startsWith("/calculadora");
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="noindex, nofollow" />
+    {!noindex && <meta name="robots" content={resolvedRobots} />}
+    {resolvedCanonical && <link rel="canonical" href={resolvedCanonical} />}
+    <meta property="og:site_name" content="MiranteUSA" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:locale" content="pt_BR" />
-    <meta property="og:image" content="/logo-mirante-usa.svg" />
+    {resolvedCanonical && <meta property="og:url" content={resolvedCanonical} />}
+    <meta property="og:image" content={resolvedOgImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="670" />
+    <meta property="og:image:alt" content={resolvedOgImageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
     <link rel="icon" type="image/svg+xml" href="/logo-mirante-usa.svg" />
-    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
 
     <!-- Fraunces (Soft Optical Variable Serif Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono (Tabular) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -271,7 +295,7 @@ const isCalc = pathname.startsWith("/calculadora");
           <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
           <a href="/comparar">Comparador</a> ·
           <a href="/calculadora">Calculadora</a> ·
-          <a href="/admin">Curadoria</a>
+          <a href="/admin" rel="nofollow">Curadoria</a>
         </div>
       </div>
     </footer>

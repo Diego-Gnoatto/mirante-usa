@@ -2,6 +2,8 @@
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
+import { serializeJsonLd } from "../../lib/institution-profile";
+import { buildBreadcrumbJsonLd, buildCanonicalUrl } from "../../lib/seo";
 import {
   buildComparisonInstitution,
   getComparedInstitutions,
@@ -66,9 +68,23 @@ const pageTitle =
 
 const pageDescription =
   "Compare de 2 a 4 universidades americanas lado a lado: notas, anuidade em USD e BRL, custo líquido estimado para visto F-1, SAT/ACT, TOEFL/Duolingo, WES e ENEM.";
+const canonicalUrl = buildCanonicalUrl("/comparar");
+const compareBreadcrumbJsonLd = serializeJsonLd(
+  buildBreadcrumbJsonLd([
+    { name: "Início", path: "/" },
+    { name: "Comparar", path: "/comparar" },
+  ])
+);
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription}>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalUrl={canonicalUrl}
+  robots={requestedIds.length > 0 ? "noindex, follow" : undefined}
+  fxRate={fxResult.rate}
+>
+  <script slot="head" type="application/ld+json" set:html={compareBreadcrumbJsonLd} />
   <div
     id="comparator-app"
     class="container compare-page"

@@ -4,7 +4,9 @@ import UniversityCard from "../../components/directory/UniversityCard.astro";
 import CompareDrawer from "../../components/directory/CompareDrawer.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate, type UsdBrlRateResult } from "../../lib/currency";
+import { SITE_URL } from "../../lib/canonical-host";
 import { serializeJsonLd } from "../../lib/institution-profile";
+import { buildBreadcrumbJsonLd } from "../../lib/seo";
 import {
   buildRankingItemListJsonLd,
   getRankingDefinition,
@@ -62,7 +64,7 @@ const isErrorResponse =
 
 const canonicalUrl =
   !isErrorResponse && definition
-    ? new URL(definition.canonicalPath, Astro.url.origin).toString()
+    ? new URL(definition.canonicalPath, SITE_URL).toString()
     : undefined;
 
 const serializedJsonLd =
@@ -72,8 +74,19 @@ const serializedJsonLd =
           definition,
           pageData.institutions,
           canonicalUrl,
-          Astro.url.origin
+          SITE_URL
         )
+      )
+    : null;
+
+const serializedBreadcrumbJsonLd =
+  definition && canonicalUrl && !serviceError
+    ? serializeJsonLd(
+        buildBreadcrumbJsonLd([
+          { name: "Início", path: "/" },
+          { name: "Rankings", path: "/rankings/melhores-universidades-eua" },
+          { name: definition.shortLabel, path: definition.canonicalPath },
+        ])
       )
     : null;
 
@@ -93,10 +106,22 @@ const formattedRate = fxResult
 const allCategories = Object.values(RANKING_CATEGORIES);
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl} fxRate={fxResult?.rate}>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalUrl={canonicalUrl}
+  noindex={isErrorResponse}
+  fxRate={fxResult?.rate}
+>
   {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
   {canonicalUrl && (
-    <meta slot="head" property="og:url" content={canonicalUrl} />
+    serializedBreadcrumbJsonLd && (
+      <script
+        slot="head"
+        type="application/ld+json"
+        set:html={serializedBreadcrumbJsonLd}
+      />
+    )
   )}
   {serializedJsonLd && (
     <script

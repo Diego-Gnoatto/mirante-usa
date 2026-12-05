@@ -14,6 +14,7 @@ import {
   serializeJsonLd,
   type InstitutionProfileData,
 } from "../../lib/institution-profile";
+import { buildBreadcrumbJsonLd, buildCanonicalUrl } from "../../lib/seo";
 
 const rawSlug = Astro.params.slug ?? "";
 
@@ -51,12 +52,25 @@ const isErrorResponse =
   Astro.response.status === 503 ||
   !institution ||
   Boolean(serviceError);
-const pageUrl = new URL(Astro.url.pathname, Astro.url.origin).toString();
+const pageUrl =
+  institution && !isErrorResponse
+    ? buildCanonicalUrl(`/universidade/${institution.slug}`)
+    : "";
 const canonicalUrl = isErrorResponse ? undefined : pageUrl;
 const fxResult = institution ? await getUsdBrlRate(sql) : null;
 const jsonLd =
   institution && !isErrorResponse ? buildCollegeJsonLd(institution, canonicalUrl) : null;
 const serializedJsonLd = jsonLd ? serializeJsonLd(jsonLd) : null;
+const serializedBreadcrumbJsonLd =
+  institution && !isErrorResponse
+    ? serializeJsonLd(
+        buildBreadcrumbJsonLd([
+          { name: "Início", path: "/" },
+          { name: "Universidades", path: "/universidades" },
+          { name: institution.inst_name, path: `/universidade/${institution.slug}` },
+        ])
+      )
+    : null;
 
 const pageTitle = institution
   ? `${institution.inst_name} (${institution.city}, ${institution.state_abbr}) — Custos em BRL e Admissão | MiranteUSA`
@@ -67,15 +81,37 @@ const pageTitle = institution
 const pageDescription = institution
   ? `Veja nota geral (${institution.overall_grade ?? "N/D"}), anuidade em USD e BRL, taxa de aceitação e requisitos para brasileiros na ${institution.inst_name}.`
   : "Explore universidades americanas com dados oficiais dos EUA e conversão em BRL no MiranteUSA.";
+
+const ogImage =
+  institution && !isErrorResponse ? `/images/universities/${institution.slug}.jpg` : undefined;
+const ogImageAlt =
+  institution && !isErrorResponse
+    ? `Campus da ${institution.inst_name} em ${institution.city}, ${institution.state_abbr}`
+    : undefined;
 ---
 
-<BaseLayout title={pageTitle} description={pageDescription} canonicalUrl={canonicalUrl} fxRate={fxResult?.rate}>
+<BaseLayout
+  title={pageTitle}
+  description={pageDescription}
+  canonicalUrl={canonicalUrl}
+  noindex={isErrorResponse}
+  ogImage={ogImage}
+  ogImageAlt={ogImageAlt}
+  fxRate={fxResult?.rate}
+>
   {isErrorResponse && <meta name="robots" content="noindex" slot="head" />}
   {serializedJsonLd && (
     <script
       slot="head"
       type="application/ld+json"
       set:html={serializedJsonLd}
+    />
+  )}
+  {serializedBreadcrumbJsonLd && (
+    <script
+      slot="head"
+      type="application/ld+json"
+      set:html={serializedBreadcrumbJsonLd}
     />
   )}
 

@@ -1,4 +1,5 @@
 import type postgres from "postgres";
+import { SITE_URL } from "./canonical-host";
 import { formatBrl, formatUsd, usdToBrl } from "./currency";
 import { getDb, type InstitutionFull, type IntlAidEstimatesUsd } from "./db";
 
@@ -290,6 +291,9 @@ export function buildCollegeJsonLd(
     },
   };
 
+  if (inst.slug) {
+    payload.image = `${SITE_URL}/images/universities/${inst.slug}.jpg`;
+  }
   if (primaryUrl) {
     payload.url = primaryUrl;
   }

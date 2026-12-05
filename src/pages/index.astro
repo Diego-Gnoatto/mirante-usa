@@ -14,7 +14,8 @@ import {
 import heroCampusImg from "../assets/hero-campus.webp";
 import { getDb } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
-import { getInstitutionBySlug } from "../lib/institution-profile";
+import { getInstitutionBySlug, serializeJsonLd } from "../lib/institution-profile";
+import { buildCanonicalUrl, buildOrganizationAndWebsiteJsonLd } from "../lib/seo";
 import type { MatchCandidate } from "../lib/matching";
 import { loadMatchCandidates } from "../lib/matching-server";
 import { searchInstitutions, type DirectorySearchResult } from "../lib/search";
@@ -152,9 +153,23 @@ const featuredCard: FeaturedReportCard = akronHero
 const heroCampusPhoto = featuredCard.slug
   ? `/images/universities/${featuredCard.slug}.jpg`
   : heroCampusImg.src;
+
+const homeTitle = "MiranteUSA: Universidades nos EUA com Custos em Reais";
+const homeDescription =
+  "Compare 51+ universidades nos EUA com custos reais em USD e BRL, notas A+ a D-, bolsas, TOEFL/Duolingo e calculadora de chances para brasileiros.";
+const homeCanonicalUrl = buildCanonicalUrl("/");
+const homeJsonLd = serializeJsonLd(buildOrganizationAndWebsiteJsonLd());
 ---
 
-<BaseLayout fxRate={fxResult.rate}>
+<BaseLayout
+  title={homeTitle}
+  description={homeDescription}
+  canonicalUrl={homeCanonicalUrl}
+  ogImage={heroCampusPhoto}
+  ogImageAlt={`Campus da ${featuredCard.name} — MiranteUSA`}
+  fxRate={fxResult.rate}
+>
+  <script slot="head" type="application/ld+json" set:html={homeJsonLd} />
   <!-- Attention: Deep Collegiate Navy Hero with Live Search & Frosted Report Card -->
   <HeroShowcase
     client:load

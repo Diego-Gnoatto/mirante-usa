@@ -3,8 +3,14 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 import MatchWizard from "../../components/calculator/MatchWizard.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
+import { serializeJsonLd } from "../../lib/institution-profile";
 import { type MatchCandidate } from "../../lib/matching";
 import { loadMatchCandidates } from "../../lib/matching-server";
+import {
+  buildBreadcrumbJsonLd,
+  buildCanonicalUrl,
+  buildWebPageJsonLd,
+} from "../../lib/seo";
 
 const rawUnitid = Astro.url.searchParams.get("unitid");
 const parsedUnitid = rawUnitid ? Number(rawUnitid) : NaN;
@@ -42,14 +48,34 @@ const preferredCandidate =
     ? candidates.find((item) => item.unitid === preferredUnitid) ?? null
     : null;
 
-const canonicalUrl = new URL("/calculadora", Astro.url.origin).toString();
+const canonicalUrl = buildCanonicalUrl("/calculadora");
+const calcTitle = "Calculadora de Custo Líquido e Chances de Admissão | MiranteUSA";
+const calcDescription =
+  "Converta sua média escolar brasileira para a escala americana 4.0, estime custos líquidos em dólar e real e descubra universidades nos perfis Safety, Target e Reach.";
+const calcWebAppJsonLd = serializeJsonLd(
+  buildWebPageJsonLd({
+    type: "WebApplication",
+    name: calcTitle,
+    description: calcDescription,
+    path: "/calculadora",
+  })
+);
+const calcBreadcrumbJsonLd = serializeJsonLd(
+  buildBreadcrumbJsonLd([
+    { name: "Início", path: "/" },
+    { name: "Calculadora", path: "/calculadora" },
+  ])
+);
 ---
 
 <BaseLayout
-  title="Calculadora de Custo Líquido e Chances de Admissão | MiranteUSA"
-  description="Converta sua média escolar brasileira para a escala americana 4.0, estime custos líquidos em dólar e real e descubra universidades nos perfis Safety, Target e Reach."
+  title={calcTitle}
+  description={calcDescription}
   canonicalUrl={canonicalUrl}
+  fxRate={fxResult.rate}
 >
+  <script slot="head" type="application/ld+json" set:html={calcWebAppJsonLd} />
+  <script slot="head" type="application/ld+json" set:html={calcBreadcrumbJsonLd} />
   <div class="container calc-page">
     <header class="calc-hero card">
       <span class="pill calc-eyebrow">Match Inteligente · Dados Oficiais</span>
