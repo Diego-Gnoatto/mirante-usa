@@ -80,17 +80,21 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
     () => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-      gsap.to(".scrub-word", {
-        opacity: 1,
-        stagger: 0.05,
-        ease: "none",
-        scrollTrigger: {
-          trigger: ".scrub-narrative",
-          start: "top 82%",
-          end: "bottom 54%",
-          scrub: true,
-        },
-      });
+      gsap.fromTo(
+        ".scrub-narrative",
+        { opacity: 0, y: 12 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.5,
+          ease: "power2.out",
+          scrollTrigger: {
+            trigger: ".scrub-narrative",
+            start: "top 85%",
+            once: true,
+          },
+        }
+      );
 
       gsap.to(".bento-reveal-item", {
         scale: 1,
@@ -124,18 +128,14 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
 
   return (
     <div ref={sectionRef}>
-      {/* Scrubbed Text Reveal (GSAP ScrollTrigger + Lenis) */}
+      {/* Editorial Narrative Reveal (GPU transform/opacity) */}
       <section className="container py-20 md:py-28">
         <div className="scrub-narrative max-w-5xl">
           <p
             style={{ fontOpticalSizing: "auto", fontVariationSettings: '"SOFT" 100, "WONK" 0' }}
-            className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.018em] text-[#0B1F3A] md:text-[38px]"
+            className="font-display text-2xl font-semibold leading-[1.2] tracking-[-0.018em] text-navy md:text-[38px]"
           >
-            {SCRUB_WORDS.map((word, idx) => (
-              <span key={idx} className="scrub-word inline-block mr-[0.26em]">
-                {word}
-              </span>
-            ))}
+            {SCRUB_WORDS.join(" ")}
           </p>
         </div>
       </section>

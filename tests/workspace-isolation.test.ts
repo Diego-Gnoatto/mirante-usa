@@ -23,7 +23,7 @@ describe("workspace isolation and project scaffold", () => {
     const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
     expect(pkg.dependencies.astro).toBeDefined();
     expect(pkg.dependencies.postgres).toBeDefined();
-    expect(pkg.dependencies.meilisearch).toBeDefined();
+    expect(pkg.dependencies.zod).toBeDefined();
     expect(pkg.dependencies.zod).toBeDefined();
   });
 });

@@ -2,11 +2,14 @@ import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 
 export const TRACKED_EVENT_NAMES = [
+  "page_view",
   "university_view",
   "directory_filter",
   "calculator_start",
   "calculator_complete",
+  "diagnostico_submit",
   "lead_submit",
+  "chat_open",
   "outbound_university_click",
   "compare_universities",
   "whatsapp_parent_share",
@@ -25,6 +28,7 @@ export const trackEventPayloadSchema = z.object({
   utm_source: z.string().trim().max(200).nullable().optional(),
   utm_medium: z.string().trim().max(200).nullable().optional(),
   utm_campaign: z.string().trim().max(200).nullable().optional(),
+  utm_content: z.string().trim().max(200).nullable().optional(),
   properties: z
     .record(z.union([z.string().max(300), z.number(), z.boolean(), z.null()]))
     .optional()
@@ -65,7 +69,10 @@ export function parseCookies(cookieHeader: string | null): Record<string, string
 export function createClickToken(slug: string, unitid: number | null): string {
   const nonce = randomBytes(6).toString("hex");
   const ts = Date.now().toString(36);
-  const secret = process.env.ADMIN_PASSWORD || "miranteusa-click-attribution";
+  const secret =
+    process.env.ATTRIBUTION_HMAC_SECRET ||
+    process.env.ADMIN_PASSWORD ||
+    "miranteusa-click-attribution";
   const sig = createHmac("sha256", secret)
     .update(`${slug}:${unitid ?? 0}:${ts}:${nonce}`)
     .digest("hex")

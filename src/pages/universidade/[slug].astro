@@ -17,6 +17,7 @@ import {
 import { buildBreadcrumbJsonLd, buildCanonicalUrl } from "../../lib/seo";
 
 const rawSlug = Astro.params.slug ?? "";
+const activeLens = Astro.url.searchParams.get("lens") === "parent" ? "parent" : "student";
 
 let sql: ReturnType<typeof getDb> | undefined;
 try {
@@ -156,16 +157,59 @@ const ogImageAlt =
         </div>
       </section>
     ) : (
-      <div class="profile-stack">
+      <div class="profile-stack" data-lens-container data-active-lens={activeLens}>
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gold-hairline bg-paper-elevated px-4 py-3">
+          <div class="text-xs font-semibold uppercase tracking-wider text-gold-ink">
+            Modo de Leitura: {activeLens === "parent" ? "Visão dos Pais (Custos & ROI)" : "Visão do Estudante (Admissão & Campus)"}
+          </div>
+          <div class="inline-flex rounded-lg border border-border-mirante bg-paper p-1" role="tablist" aria-label="Alternar lente do dossiê">
+            <a
+              href={`/universidade/${institution.slug}`}
+              role="tab"
+              aria-selected={activeLens === "student"}
+              class={`min-h-[44px] inline-flex items-center px-4 rounded-md text-xs font-bold transition-colors ${
+                activeLens === "student" ? "bg-navy text-paper" : "text-navy hover:bg-paper-muted"
+              }`}
+            >
+              Sou Estudante
+            </a>
+            <a
+              href={`/universidade/${institution.slug}?lens=parent`}
+              role="tab"
+              aria-selected={activeLens === "parent"}
+              class={`min-h-[44px] inline-flex items-center px-4 rounded-md text-xs font-bold transition-colors ${
+                activeLens === "parent" ? "bg-navy text-paper" : "text-navy hover:bg-paper-muted"
+              }`}
+            >
+              Sou Pai / Mãe
+            </a>
+          </div>
+        </div>
+
+        {(institution as unknown as { partner_program_notes?: string | null }).partner_program_notes && (
+          <div class="rounded-xl border border-gold-hairline bg-paper-elevated p-4 text-sm text-navy">
+            <strong class="text-gold-ink">Aviso de Elegibilidade F-1:</strong>{" "}
+            {(institution as unknown as { partner_program_notes?: string | null }).partner_program_notes}
+          </div>
+        )}
+
         <ReportCardHeader institution={institution} />
 
-        <MiranteGradesGrid institution={institution} />
-
-        <CostBreakdownCard institution={institution} fxResult={fxResult} />
-
-        <AdmissionsScatterGauge institution={institution} />
-
-        <BrazilRequirementsSection institution={institution} />
+        {activeLens === "parent" ? (
+          <>
+            <CostBreakdownCard institution={institution} fxResult={fxResult} />
+            <MiranteGradesGrid institution={institution} />
+            <BrazilRequirementsSection institution={institution} />
+            <AdmissionsScatterGauge institution={institution} />
+          </>
+        ) : (
+          <>
+            <MiranteGradesGrid institution={institution} />
+            <AdmissionsScatterGauge institution={institution} />
+            <CostBreakdownCard institution={institution} fxResult={fxResult} />
+            <BrazilRequirementsSection institution={institution} />
+          </>
+        )}
 
         {(institution.majors.length > 0 || institution.top_majors_pt.length > 0) && (
           <section class="profile-section card" aria-labelledby="majors-heading">
@@ -202,6 +246,17 @@ const ogImageAlt =
             )}
           </section>
         )}
+        <details class="rounded-xl border border-border-mirante bg-paper-elevated p-5">
+          <summary class="cursor-pointer font-bold text-navy text-sm">
+            Fontes Oficiais &amp; Metodologia F-1 (Layer 3)
+          </summary>
+          <p class="text-xs text-slate mt-3 leading-relaxed">
+            Os dados acadêmicos, taxas de graduação e retornos salariais em 10 anos são extraídos do{" "}
+            <strong>IPEDS (Urban Institute)</strong> e do <strong>U.S. Department of Education College Scorecard</strong>.
+            Os custos exibidos refletem integralmente a realidade de estudante internacional (<em>out-of-state tuition</em>,
+            moradia e alimentação), excluindo subsídios federais domésticos (Pell Grant) aos quais portadores de visto F-1 não têm acesso.
+          </p>
+        </details>
       </div>
     )}
   </div>

@@ -164,11 +164,6 @@ export function resolveEstimatedNetUsd(candidate: MatchCandidate): number | null
     return Math.round(aid.avg_grant);
   }
 
-  const avgNet = toFiniteNumber(candidate.avg_net_price_usd);
-  if (avgNet !== null && avgNet >= 0) {
-    return Math.round(avgNet);
-  }
-
   const tuition = toFiniteNumber(candidate.out_of_state_tuition_usd);
   if (tuition !== null && tuition >= 0) {
     const room = toFiniteNumber(candidate.room_and_board_usd) ?? 0;

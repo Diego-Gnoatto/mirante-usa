@@ -33,6 +33,10 @@ export interface StudentLeadInsertInput {
   last_touch_utm_source?: string | null;
   last_touch_utm_medium?: string | null;
   last_touch_utm_campaign?: string | null;
+  utm_content?: string | null;
+  lgpd_consent?: boolean;
+  lgpd_consent_at?: string | null;
+  lgpd_policy_version?: string | null;
 }
 
 export interface LeadRouteDeps {
@@ -89,7 +93,11 @@ export async function insertStudentLeadDb(
           partner_contact_consent,
           last_touch_utm_source,
           last_touch_utm_medium,
-          last_touch_utm_campaign
+          last_touch_utm_campaign,
+          utm_content,
+          lgpd_consent,
+          lgpd_consent_at,
+          lgpd_policy_version
         ) VALUES (
           ${record.full_name},
           ${record.whatsapp},
@@ -108,7 +116,11 @@ export async function insertStudentLeadDb(
           ${record.partner_contact_consent ?? false},
           ${record.last_touch_utm_source ?? null},
           ${record.last_touch_utm_medium ?? null},
-          ${record.last_touch_utm_campaign ?? null}
+          ${record.last_touch_utm_campaign ?? null},
+          ${record.utm_content ?? null},
+          ${record.lgpd_consent ?? false},
+          ${record.lgpd_consent_at ?? null},
+          ${record.lgpd_policy_version ?? null}
         )
         RETURNING id, created_at
       `
@@ -146,8 +158,57 @@ export async function insertStudentLeadDb(
     throw new Error("Falha ao registrar lead no banco de dados.");
   }
 
-  // Non-blocking attribution rollups when running against real DB
+  // Non-blocking attribution & GHL outbox rollups when running against real DB
   if (!sql) {
+    const ghlUrl = process.env.GHL_WEBHOOK_URL?.trim();
+    const outboxPayload = {
+      lead_id: created.id,
+      full_name: record.full_name,
+      whatsapp: record.whatsapp,
+      email: record.email,
+      gpa_brazil: record.gpa_brazil,
+      annual_budget_brl: record.annual_budget_brl,
+      english_level: record.english_level,
+      matched_unitids: record.matched_unitids.slice(0, 5),
+      utm_content: record.utm_content ?? null,
+      lgpd_consent: record.lgpd_consent ?? false,
+    };
+    (async () => {
+      let status = "skipped_unconfigured";
+      let lastError: string | null = null;
+      let attempts = 0;
+      if (ghlUrl) {
+        attempts = 1;
+        try {
+          const res = await fetch(ghlUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(outboxPayload),
+            signal: AbortSignal.timeout(4000),
+          });
+          status = res.ok ? "sent" : "failed";
+          if (!res.ok) lastError = `HTTP ${res.status}`;
+        } catch (err) {
+          status = "failed";
+          lastError = err instanceof Error ? err.message : String(err);
+        }
+      }
+      await db`
+        INSERT INTO crm_outbox (lead_id, destination, payload, status, attempts, last_error, sent_at)
+        VALUES (
+          ${created.id},
+          'gohighlevel',
+          ${db.json(outboxPayload)},
+          ${status},
+          ${attempts},
+          ${lastError},
+          ${status === "sent" ? new Date().toISOString() : null}
+        )
+      `;
+    })().catch((err) => {
+      console.warn("[api/lead] crm_outbox write skipped:", err);
+    });
+
     const referralUnitids = Array.from(
       new Set(
         [
@@ -303,6 +364,13 @@ export async function handleLeadPost(
         payload.last_touch_utm_medium ?? cookies.mirante_lt_med ?? null;
       baseInsertInput.last_touch_utm_campaign =
         payload.last_touch_utm_campaign ?? cookies.mirante_lt_cmp ?? null;
+      baseInsertInput.utm_content =
+        payload.utm_content ?? cookies.mirante_lt_cnt ?? cookies.mirante_ft_cnt ?? null;
+      baseInsertInput.lgpd_consent = payload.lgpd_consent ?? false;
+      baseInsertInput.lgpd_consent_at = payload.lgpd_consent ? new Date().toISOString() : null;
+      baseInsertInput.lgpd_policy_version = payload.lgpd_consent
+        ? payload.lgpd_policy_version ?? "2026-12-14-v2.1"
+        : null;
     }
 
     const created = await insertLeadFn(baseInsertInput);

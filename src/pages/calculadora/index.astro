@@ -1,5 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { DiagnosticWizard } from "../../components/calculator/DiagnosticWizard";
 import MatchWizard from "../../components/calculator/MatchWizard.astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
@@ -87,13 +88,22 @@ const calcBreadcrumbJsonLd = serializeJsonLd(
       </p>
     </header>
 
-    <MatchWizard
-      candidates={candidates}
-      fxRate={fxResult.rate}
-      preferredUnitid={preferredUnitid}
-      preferredInstitutionName={preferredCandidate?.inst_name ?? null}
-      dbError={dbError}
-    />
+    <DiagnosticWizard client:load initialFxRate={fxResult.rate} />
+
+    <details class="rounded-xl border border-border-mirante bg-paper-elevated p-4">
+      <summary class="cursor-pointer text-sm font-semibold text-navy">
+        Simulador Clássico por Faculdade (Modo Avançado)
+      </summary>
+      <div class="mt-4">
+        <MatchWizard
+          candidates={candidates}
+          fxRate={fxResult.rate}
+          preferredUnitid={preferredUnitid}
+          preferredInstitutionName={preferredCandidate?.inst_name ?? null}
+          dbError={dbError}
+        />
+      </div>
+    </details>
   </div>
 </BaseLayout>
 

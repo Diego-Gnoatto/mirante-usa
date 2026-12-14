@@ -59,7 +59,14 @@ const isCalc = pathname.startsWith("/calculadora");
 const resolvedCanonical = canonicalUrl ?? (!noindex ? buildCanonicalUrl(pathname) : undefined);
 const resolvedOgImage = resolveAbsoluteAssetUrl(ogImage);
 const resolvedOgImageAlt = ogImageAlt ?? title;
-const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-snippet:-1";
+const isPreviewEnv = process.env.VERCEL_ENV === "preview";
+if (isPreviewEnv) {
+  Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+}
+const effectiveNoindex = noindex || isPreviewEnv;
+const resolvedRobots = effectiveNoindex
+  ? "noindex, nofollow"
+  : (robots ?? "index, follow, max-image-preview:large, max-snippet:-1");
 ---
 
 <!doctype html>
@@ -69,7 +76,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    {!noindex && <meta name="robots" content={resolvedRobots} />}
+    <meta name="robots" content={resolvedRobots} />
     {resolvedCanonical && <link rel="canonical" href={resolvedCanonical} />}
     <meta property="og:site_name" content="MiranteUSA" />
     <meta property="og:title" content={title} />
@@ -85,7 +92,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
-    <link rel="icon" type="image/svg+xml" href="/logo-mirante-usa.svg" />
+    <link rel="icon" type="image/svg+xml" href="/logo-mirante-monogram.svg" />
 
     <!-- Fraunces (Soft Optical Variable Serif Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono (Tabular) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -114,7 +121,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
       <div class="container site-header-inner">
         <a href="/" class="brand-mark" aria-label="MiranteUSA — Início">
           <img
-            src="/logo-mirante-usa.svg"
+            src="/logo-mirante-monogram.svg"
             alt=""
             width="36"
             height="36"
@@ -267,7 +274,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
             <span
               class="fx-live-pill mobile-drawer-fx"
               data-fx-live-pill
-              title={`Cotação comercial USD/BRL (${fxSourceLabel}) atualizada automaticamente`}
+              title={`Cotação comercial USD/BRL (${fxSourceLabel}) — referência BCB/PTAX`}
             >
               <span class="fx-pulse-dot" aria-hidden="true"></span>
               <span data-fx-live-text>US$ 1 = R$ {formattedHeaderRate}</span>
@@ -295,6 +302,8 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
           <a href="/rankings/melhores-universidades-eua">Rankings</a> ·
           <a href="/comparar">Comparador</a> ·
           <a href="/calculadora">Calculadora</a> ·
+          <a href="/privacidade">Privacidade</a> ·
+          <a href="/termos">Termos</a> ·
           <a href="/admin" rel="nofollow">Curadoria</a>
         </div>
       </div>
@@ -304,7 +313,6 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
     <slot name="floating" />
 
     <script>
-      import Lenis from "lenis";
       import gsap from "gsap";
       import { ScrollTrigger } from "gsap/ScrollTrigger";
       import { ScrollToPlugin } from "gsap/ScrollToPlugin";
@@ -313,30 +321,12 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
       (window as unknown as { __miranteAnimReady?: boolean }).__miranteAnimReady = true;
 
       const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let lenisInstance: Lenis | null = null;
-
-      if (!reduceMotion) {
-        lenisInstance = new Lenis({
-          lerp: 0.1,
-          smoothWheel: true,
-          wheelMultiplier: 0.95,
-        });
-
-        lenisInstance.on("scroll", ScrollTrigger.update);
-
-        gsap.ticker.add((time) => {
-          lenisInstance?.raf(time * 1000);
-        });
-        gsap.ticker.lagSmoothing(0);
-      }
 
       function scrollToTarget(target: string | number) {
         if (typeof target === "string" && target.startsWith("#")) {
           const el = document.querySelector<HTMLElement>(target);
           if (!el) return;
-          if (lenisInstance) {
-            lenisInstance.scrollTo(el, { offset: -76, duration: 1.05 });
-          } else if (reduceMotion) {
+          if (reduceMotion) {
             el.scrollIntoView();
           } else {
             gsap.to(window, {
@@ -430,9 +420,11 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
         if (firstTouch.utm_source) setCookie("mirante_ft_src", firstTouch.utm_source);
         if (firstTouch.utm_medium) setCookie("mirante_ft_med", firstTouch.utm_medium);
         if (firstTouch.utm_campaign) setCookie("mirante_ft_cmp", firstTouch.utm_campaign);
+        if (firstTouch.utm_content) setCookie("mirante_ft_cnt", firstTouch.utm_content);
         if (lastTouch.utm_source) setCookie("mirante_lt_src", lastTouch.utm_source);
         if (lastTouch.utm_medium) setCookie("mirante_lt_med", lastTouch.utm_medium);
         if (lastTouch.utm_campaign) setCookie("mirante_lt_cmp", lastTouch.utm_campaign);
+        if (lastTouch.utm_content) setCookie("mirante_lt_cnt", lastTouch.utm_content);
 
         return { visitorId: vid, firstTouch, lastTouch };
       }
@@ -464,6 +456,10 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
             utm_source: attributionState.firstTouch.utm_source ?? null,
             utm_medium: attributionState.firstTouch.utm_medium ?? null,
             utm_campaign: attributionState.firstTouch.utm_campaign ?? null,
+            utm_content:
+              attributionState.lastTouch.utm_content ??
+              attributionState.firstTouch.utm_content ??
+              null,
             properties: payload?.properties ?? {},
           });
           if (typeof navigator.sendBeacon === "function") {
@@ -479,6 +475,7 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
           }
         } catch {}
       };
+      mWin.miranteTrack("page_view");
 
       // Only fetch /api/fx.json if SSR did not already embed a valid FX rate
       if (!document.body.dataset.fxRate) {

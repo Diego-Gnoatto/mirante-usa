@@ -22,7 +22,11 @@ const tuitionBrl =
   tuitionUsd !== null && Number.isFinite(tuitionUsd)
     ? usdToBrl(tuitionUsd, fxRate)
     : null;
-const netPriceUsd = institution.avg_net_price_usd;
+const aidMap = (institution.intl_aid_estimates_usd ?? {}) as { avg_grant?: number | null };
+const netPriceUsd =
+  typeof aidMap.avg_grant === "number" && Number.isFinite(aidMap.avg_grant)
+    ? aidMap.avg_grant
+    : institution.out_of_state_tuition_usd;
 const netPriceBrl =
   netPriceUsd !== null && Number.isFinite(netPriceUsd)
     ? usdToBrl(netPriceUsd, fxRate)

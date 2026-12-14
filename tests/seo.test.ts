@@ -45,7 +45,8 @@ describe("SEO release, crawlability, and structured data contracts", () => {
   test("BaseLayout enables indexing by default with canonical, OG raster image, and Twitter tags", () => {
     const layout = readFileSync("src/layouts/BaseLayout.astro", "utf-8");
     expect(layout).not.toContain('<meta name="robots" content="noindex, nofollow" />');
-    expect(layout).toContain('{!noindex && <meta name="robots" content={resolvedRobots} />}');
+    expect(layout).toContain('<meta name="robots" content={resolvedRobots} />');
+    expect(layout).toContain('process.env.VERCEL_ENV === "preview"');
     expect(layout).toContain('<link rel="canonical" href={resolvedCanonical} />');
     expect(layout).toContain('name="twitter:card" content="summary_large_image"');
     expect(layout).toContain('property="og:image" content={resolvedOgImage}');

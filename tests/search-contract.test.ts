@@ -8,7 +8,6 @@ import {
   syncInstitutionToSearch,
   toMeiliDocument,
 } from "../src/lib/search";
-import { syncAllInstitutionsToSearch } from "../scripts/sync-meilisearch";
 import type { InstitutionFull } from "../src/lib/db";
 
 function makeSampleInstitution(overrides: Partial<InstitutionFull> = {}): InstitutionFull {
@@ -201,151 +200,9 @@ describe("Meilisearch contract and SQL fallback", () => {
     expect(capturedValues[0]).toContain(35000.5);
   });
 
-  test("syncInstitutionToSearch indexes a single institution without partner_affiliate_url", async () => {
-    const sample = makeSampleInstitution();
-    const indexedDocs: Record<string, unknown>[][] = [];
-    const waitedTaskUids: number[] = [];
-
-    const mockSql = (() => Promise.resolve([sample])) as unknown as NonNullable<
-      Parameters<typeof syncInstitutionToSearch>[1]
-    >["sql"];
-
-    const mockMeiliClient = {
-      index: (uid: string) => {
-        expect(uid).toBe(INSTITUTIONS_INDEX);
-        return {
-          addDocuments: async (docs: Record<string, unknown>[]) => {
-            indexedDocs.push(docs);
-            return { taskUid: 42 };
-          },
-          waitForTask: async (taskUid: number) => {
-            waitedTaskUids.push(taskUid);
-            return { status: "succeeded" };
-          },
-        };
-      },
-    } as unknown as NonNullable<Parameters<typeof syncInstitutionToSearch>[1]>["meiliClient"];
-
-    await syncInstitutionToSearch(134130, {
-      sql: mockSql,
-      meiliClient: mockMeiliClient,
-    });
-
-    expect(indexedDocs).toHaveLength(1);
-    expect(indexedDocs[0]).toHaveLength(1);
-    expect(indexedDocs[0]?.[0]?.unitid).toBe(134130);
-    expect("partner_affiliate_url" in (indexedDocs[0]?.[0] ?? {})).toBe(false);
-    expect(waitedTaskUids).toEqual([42]);
-  });
-
-  test("searchInstitutions queries Meilisearch with facets, filters, and sort when reachable", async () => {
-    const sample = makeSampleInstitution();
-    let capturedQuery: string | undefined;
-    let capturedOptions: Record<string, unknown> | undefined;
-
-    const mockMeiliClient = {
-      index: (uid: string) => {
-        expect(uid).toBe(INSTITUTIONS_INDEX);
-        return {
-          search: async (query: string, options: Record<string, unknown>) => {
-            capturedQuery = query;
-            capturedOptions = options;
-            return {
-              hits: [sample],
-              totalHits: 1,
-              page: 1,
-              totalPages: 1,
-              hitsPerPage: 12,
-              facetDistribution: { state_abbr: { FL: 1 } },
-            };
-          },
-        };
-      },
-    } as unknown as NonNullable<Parameters<typeof searchInstitutions>[1]>["meiliClient"];
-
-    const result = await searchInstitutions(
-      { q: "Florida", state: "FL", sort: "out_of_state_tuition_usd:asc", page: 1, limit: 12 },
-      { meiliClient: mockMeiliClient }
-    );
-
-    expect(result.engine).toBe("meilisearch");
-    expect(result.totalHits).toBe(1);
-    expect(result.hits[0]?.unitid).toBe(134130);
-    expect(result.facetDistribution.state_abbr?.FL).toBe(1);
-    expect(capturedQuery).toBe("Florida");
-    expect(capturedOptions?.sort).toEqual(["out_of_state_tuition_usd:asc"]);
-    expect(capturedOptions?.filter).toEqual(['state_abbr = "FL"']);
-  });
-
-  test("syncAllInstitutionsToSearch configures INDEX_SETTINGS and pushes sanitized docs", async () => {
-    const sample = {
-      ...makeSampleInstitution(),
-      partner_affiliate_url: "https://affiliate.example.com/secret",
-    } as InstitutionFull;
-
-    const events: string[] = [];
-    let pushedDocs: Record<string, unknown>[] = [];
-    let appliedSettings: unknown;
-
-    const mockSql = (() => Promise.resolve([sample])) as unknown as NonNullable<
-      Parameters<typeof syncAllInstitutionsToSearch>[0]
-    >["sql"];
-
-    const mockMeiliClient = {
-      getRawIndex: async () => {
-        events.push("getRawIndex");
-        throw { cause: { code: "index_not_found" }, message: "Index not found" };
-      },
-      createIndex: async (uid: string, opts: { primaryKey: string }) => {
-        events.push(`createIndex:${uid}:${opts.primaryKey}`);
-        return { taskUid: 1 };
-      },
-      tasks: {
-        waitForTask: async (uid: number) => {
-          events.push(`clientWait:${uid}`);
-          return { status: "succeeded" };
-        },
-      },
-      index: (uid: string) => {
-        expect(uid).toBe(INSTITUTIONS_INDEX);
-        return {
-          updateSettings: async (settings: unknown) => {
-            appliedSettings = settings;
-            events.push("updateSettings");
-            return { taskUid: 2 };
-          },
-          addDocumentsInBatches: async (docs: Record<string, unknown>[]) => {
-            pushedDocs = docs;
-            events.push("addDocumentsInBatches");
-            return [{ taskUid: 3 }];
-          },
-          waitForTask: async (uid: number) => {
-            events.push(`indexWait:${uid}`);
-            return { status: "succeeded" };
-          },
-        };
-      },
-    } as unknown as NonNullable<
-      Parameters<typeof syncAllInstitutionsToSearch>[0]
-    >["meiliClient"];
-
-    const summary = await syncAllInstitutionsToSearch({
-      sql: mockSql,
-      meiliClient: mockMeiliClient,
-    });
-
-    expect(summary).toEqual({ indexed: 1, batches: 1 });
-    expect(appliedSettings).toEqual(INDEX_SETTINGS);
-    expect(events).toEqual([
-      "getRawIndex",
-      "createIndex:institutions_index:unitid",
-      "clientWait:1",
-      "updateSettings",
-      "indexWait:2",
-      "addDocumentsInBatches",
-      "indexWait:3",
-    ]);
-    expect(pushedDocs).toHaveLength(1);
-    expect("partner_affiliate_url" in (pushedDocs[0] ?? {})).toBe(false);
+  test("syncInstitutionToSearch completes cleanly as PostgreSQL-direct no-op", async () => {
+    await expect(syncInstitutionToSearch(134130)).resolves.toBeUndefined();
+    const doc = toMeiliDocument(makeSampleInstitution());
+    expect("partner_affiliate_url" in doc).toBe(false);
   });
 });

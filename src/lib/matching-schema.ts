@@ -55,6 +55,9 @@ export const leadPayloadSchema = z
     last_touch_utm_source: z.string().trim().max(200).nullable().optional(),
     last_touch_utm_medium: z.string().trim().max(200).nullable().optional(),
     last_touch_utm_campaign: z.string().trim().max(200).nullable().optional(),
+    utm_content: z.string().trim().max(200).nullable().optional(),
+    lgpd_consent: z.boolean().optional().default(false),
+    lgpd_policy_version: z.string().trim().max(40).nullable().optional(),
   })
   .superRefine((data, ctx) => {
     if (

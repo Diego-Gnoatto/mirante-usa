@@ -634,6 +634,20 @@ export async function fetchIpedsBundlesForUnitids(
   unitids: number[]
 ): Promise<RawIpedsRecords[]> {
   if (unitids.length === 0) return [];
+  const BATCH_SIZE = 25;
+  const all: RawIpedsRecords[] = [];
+  for (let i = 0; i < unitids.length; i += BATCH_SIZE) {
+    const chunk = unitids.slice(i, i + BATCH_SIZE);
+    const partial = await fetchIpedsBundlesChunk(chunk);
+    all.push(...partial);
+  }
+  return all;
+}
+
+async function fetchIpedsBundlesChunk(
+  unitids: number[]
+): Promise<RawIpedsRecords[]> {
+  if (unitids.length === 0) return [];
 
   const unitidParam = `unitid=${unitids.join(",")}&limit=1000`;
 

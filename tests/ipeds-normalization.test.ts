@@ -8,9 +8,9 @@ import {
 } from "../scripts/ipeds-client";
 
 describe("IPEDS ingestion normalization", () => {
-  test("curated MVP batch contains 51 unique valid UNITIDs", () => {
-    expect(CURATED_MVP_UNITIDS.length).toBe(51);
-    expect(new Set(CURATED_MVP_UNITIDS).size).toBe(51);
+  test("curated MVP batch contains 68 unique valid UNITIDs", () => {
+    expect(CURATED_MVP_UNITIDS.length).toBe(68);
+    expect(new Set(CURATED_MVP_UNITIDS).size).toBe(68);
     expect(CURATED_MVP_UNITIDS).toContain(200800);
     for (const unitid of CURATED_MVP_UNITIDS) {
       expect(Number.isInteger(unitid)).toBe(true);

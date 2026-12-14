@@ -11,8 +11,8 @@ export async function persistCapturedLead(params: {
   if (!contact) return false;
 
   const isEmail = contact.includes("@");
-  const email = isEmail ? contact : `chatbot-${sessionId.slice(0, 8)}@lead.miranteusa.com.br`;
-  const whatsapp = !isEmail ? contact : "(11) 99999-0000";
+  const email = isEmail ? contact : null;
+  const whatsapp = !isEmail ? contact : null;
   const fullName = lead.name?.trim() || "Visitante Chatbot";
 
   // 1. Persist directly into Supabase `student_leads` via PostgREST when configured
@@ -46,7 +46,6 @@ export async function persistCapturedLead(params: {
             tenant_id: tenant.tenant_id,
             study_goal: lead.study_goal ?? "",
           },
-          espocrm_lead_id: null,
         }),
       });
       if (res.ok) return true;
@@ -68,11 +67,11 @@ export async function persistCapturedLead(params: {
           whatsapp,
           email,
           target_degree: "undergrad",
-          gpa_brazil: lead.gpa_brazil ?? 8.0,
+          gpa_brazil: lead.gpa_brazil ?? null,
           english_level: "intermediate",
           annual_budget_brl: lead.annual_budget_brl
             ? Math.round(lead.annual_budget_brl)
-            : 180000,
+            : null,
           visitor_id: sessionId,
           utm_params: {
             utm_source: "chatbot_demo",

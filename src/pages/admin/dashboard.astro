@@ -23,6 +23,13 @@ interface ChannelRow {
   outbound_clicks: number;
 }
 
+interface PodcastRollupRow {
+  episode: string;
+  format: string;
+  events_count: number;
+  leads_count: number;
+}
+
 interface SchoolDemandRow {
   unitid: number;
   slug: string;
@@ -61,6 +68,7 @@ let kpis: KpiSummary = {
   outbound_clicks_30d: 0,
 };
 let channels: ChannelRow[] = [];
+let podcastRollups: PodcastRollupRow[] = [];
 let schoolLeaderboard: SchoolDemandRow[] = [];
 let leads: LeadCrmRow[] = [];
 let instNameById = new Map<number, { name: string; slug: string; state: string }>();
@@ -69,7 +77,7 @@ let dbError: string | null = null;
 if (isAuthenticated) {
   try {
     const sql = getDb();
-    const [kpiRows, channelRows, schoolRows, leadRows, allInsts] = await Promise.all([
+    const [kpiRows, channelRows, podcastRows, schoolRows, leadRows, allInsts] = await Promise.all([
       sql<KpiSummary[]>`
         SELECT
           (
@@ -129,6 +137,24 @@ if (isAuthenticated) {
         ORDER BY leads_count DESC, outbound_clicks DESC, events_count DESC
         LIMIT 10
       `,
+      sql<PodcastRollupRow[]>`
+        SELECT
+          COALESCE(NULLIF(utm_campaign, ''), 'sem-episodio') AS episode,
+          COALESCE(NULLIF(utm_content, ''), 'padrao') AS format,
+          COUNT(*)::int AS events_count,
+          (
+            SELECT COUNT(*)::int FROM student_leads l
+            WHERE l.utm_params->>'utm_source' = 'podcast'
+              AND COALESCE(NULLIF(l.utm_params->>'utm_campaign', ''), 'sem-episodio') = COALESCE(NULLIF(e.utm_campaign, ''), 'sem-episodio')
+              AND COALESCE(NULLIF(l.utm_content, ''), 'padrao') = COALESCE(NULLIF(e.utm_content, ''), 'padrao')
+          ) AS leads_count
+        FROM product_events e
+        WHERE e.utm_source = 'podcast'
+          AND e.created_at >= NOW() - INTERVAL '30 days'
+        GROUP BY 1, 2
+        ORDER BY events_count DESC
+        LIMIT 20
+      `,
       sql<SchoolDemandRow[]>`
         SELECT
           i.unitid,
@@ -182,6 +208,7 @@ if (isAuthenticated) {
 
     if (kpiRows[0]) kpis = kpiRows[0];
     channels = channelRows;
+    podcastRollups = podcastRows;
     schoolLeaderboard = schoolRows;
     leads = leadRows;
     for (const row of allInsts) {
@@ -491,20 +518,61 @@ const LEAD_STATUS_OPTIONS = [
                           </select>
                         </td>
                         <td>
-                          {waUrl && (
-                            <a
-                              href={waUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              class="btn btn-primary btn-xs"
+                          <div class="flex flex-wrap gap-2">
+                            {waUrl && (
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                class="btn btn-primary btn-xs"
+                              >
+                                WhatsApp ↗
+                              </a>
+                            )}
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-xs copy-packet-btn"
+                              data-packet={`*Pacote MiranteUSA — ${lead.full_name}*\n• WhatsApp: ${lead.whatsapp}\n• E-mail: ${lead.email}\n• GPA: ${lead.gpa_us_converted ? Number(lead.gpa_us_converted).toFixed(2) : "N/D"} | Orçamento: ${formatBrlShort(lead.annual_budget_brl)}\n• Origem: ${utmSrc}\n• Top Matches: ${topMatchedNames.join(", ") || "Orientação"}`}
                             >
-                              WhatsApp ↗
-                            </a>
-                          )}
+                              Copiar Pacote do Aluno
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
                   })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section class="card p-6 space-y-3" aria-labelledby="podcast-rollup-heading">
+          <h2 id="podcast-rollup-heading" class="text-lg font-bold text-navy">
+            Atribuição Podcast (Episódio × Formato)
+          </h2>
+          {podcastRollups.length === 0 ? (
+            <p class="text-sm text-slate">Nenhum evento com <code>utm_source=podcast</code> nos últimos 30 dias.</p>
+          ) : (
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead>
+                  <tr class="border-b border-border-mirante text-xs uppercase text-muted">
+                    <th class="py-2 pr-4">Episódio (utm_campaign)</th>
+                    <th class="py-2 pr-4">Formato / Hook (utm_content)</th>
+                    <th class="py-2 pr-4">Eventos</th>
+                    <th class="py-2">Leads</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {podcastRollups.map((row) => (
+                    <tr class="border-b border-border-mirante">
+                      <td class="py-2 pr-4 font-semibold text-navy">{row.episode}</td>
+                      <td class="py-2 pr-4 text-slate">{row.format}</td>
+                      <td class="py-2 pr-4 tabular-nums">{row.events_count}</td>
+                      <td class="py-2 tabular-nums font-bold text-navy">{row.leads_count}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -516,6 +584,18 @@ const LEAD_STATUS_OPTIONS = [
 </BaseLayout>
 
 <script>
+  document.querySelectorAll<HTMLButtonElement>(".copy-packet-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const text = btn.dataset.packet || "";
+      try {
+        await navigator.clipboard.writeText(text);
+        const prev = btn.textContent;
+        btn.textContent = "Copiado ✓";
+        setTimeout(() => { btn.textContent = prev; }, 2000);
+      } catch {}
+    });
+  });
+
   document.querySelectorAll<HTMLSelectElement>(".lead-status-select").forEach((sel) => {
     sel.addEventListener("change", async () => {
       const leadId = sel.dataset.leadId;

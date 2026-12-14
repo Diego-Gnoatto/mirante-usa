@@ -1,4 +1,3 @@
-import { MeiliSearch } from "meilisearch";
 import type postgres from "postgres";
 import { getDb, type InstitutionFull, type IntlAidEstimatesUsd } from "./db";
 
@@ -146,7 +145,7 @@ export interface InstitutionSearchDocument {
 export interface SearchInstitutionsOptions {
   meiliHost?: string;
   meiliApiKey?: string;
-  meiliClient?: MeiliSearch;
+  meiliClient?: unknown;
   sql?: postgres.Sql;
   sqlFallback?: (
     params: NormalizedDirectoryParams
@@ -157,7 +156,7 @@ export interface SearchInstitutionsOptions {
 export interface SyncSearchOptions {
   meiliHost?: string;
   meiliApiKey?: string;
-  meiliClient?: MeiliSearch;
+  meiliClient?: unknown;
   sql?: postgres.Sql;
   timeoutMs?: number;
 }
@@ -402,32 +401,13 @@ export function toMeiliDocument(
   };
 }
 
-export function createMeiliClient(options?: {
+export function createMeiliClient(_options?: {
   meiliHost?: string;
   meiliApiKey?: string;
-  meiliClient?: MeiliSearch;
+  meiliClient?: unknown;
   timeoutMs?: number;
-}): MeiliSearch {
-  if (options?.meiliClient) {
-    return options.meiliClient;
-  }
-  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
-  const host =
-    options?.meiliHost?.trim() ||
-    process.env.MEILISEARCH_HOST?.trim() ||
-    (typeof viteEnv?.MEILISEARCH_HOST === "string" ? viteEnv.MEILISEARCH_HOST.trim() : "") ||
-    DEFAULT_MEILI_HOST;
-  const rawApiKey =
-    options?.meiliApiKey ??
-    (process.env.MEILISEARCH_API_KEY?.trim() ||
-      (typeof viteEnv?.MEILISEARCH_API_KEY === "string" ? viteEnv.MEILISEARCH_API_KEY.trim() : undefined));
-  const apiKey = rawApiKey;
-
-  return new MeiliSearch({
-    host,
-    apiKey: apiKey || undefined,
-    timeout: options?.timeoutMs ?? 2000,
-  });
+}): null {
+  return null;
 }
 
 function escapeSqlLikePattern(term: string): string {
@@ -597,91 +577,34 @@ export async function searchInstitutionsInPostgres(
   };
 }
 
-export function hasExplicitMeilisearchConfig(options?: {
-  meiliClient?: MeiliSearch;
+export function hasExplicitMeilisearchConfig(_options?: {
+  meiliClient?: unknown;
   meiliHost?: string;
 }): boolean {
-  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
-  const envHost =
-    process.env.MEILISEARCH_HOST?.trim() ||
-    (typeof viteEnv?.MEILISEARCH_HOST === "string" ? viteEnv.MEILISEARCH_HOST.trim() : "");
-  return Boolean(options?.meiliClient) || Boolean(options?.meiliHost?.trim()) || Boolean(envHost);
+  return false;
 }
 
 /**
- * Queries Meilisearch `institutions_index` with Spec 04 facets and sorting,
- * falling back automatically to PostgreSQL `v_institutions_current` when
- * Meilisearch is unreachable or fails.
+ * Queries PostgreSQL `v_institutions_current` with Spec 04 facets and sorting.
  */
 export async function searchInstitutions(
   params: DirectoryFilterParams,
   options?: SearchInstitutionsOptions
 ): Promise<DirectorySearchResult> {
   const normalized = normalizeDirectoryParams(params);
-  const filters = buildMeiliFilterArray(normalized);
+  const fallback = options?.sqlFallback
+    ? await options.sqlFallback(normalized)
+    : await searchInstitutionsInPostgres(normalized, options?.sql ?? getDb());
 
-  const hasExplicitMeili = hasExplicitMeilisearchConfig(options);
-
-  if (!hasExplicitMeili) {
-    const fallback = options?.sqlFallback
-      ? await options.sqlFallback(normalized)
-      : await searchInstitutionsInPostgres(normalized, options?.sql ?? getDb());
-
-    return {
-      hits: fallback.hits,
-      totalHits: fallback.totalHits,
-      facetDistribution: fallback.facetDistribution,
-      engine: "postgres-fallback",
-      page: normalized.page,
-      limit: normalized.limit,
-      totalPages: Math.max(1, Math.ceil(fallback.totalHits / normalized.limit)),
-    };
-  }
-
-  try {
-    const client = createMeiliClient(options);
-    const index = client.index<InstitutionFull>(INSTITUTIONS_INDEX);
-    const response = await index.search(normalized.q ?? "", {
-      filter: filters.length > 0 ? filters : undefined,
-      sort: [normalized.sort],
-      facets: [...DIRECTORY_FACETS],
-      hitsPerPage: normalized.limit,
-      page: normalized.page,
-    });
-
-    const totalHits = response.totalHits ?? response.hits.length;
-    const totalPages =
-      response.totalPages ?? Math.max(1, Math.ceil(totalHits / normalized.limit));
-
-    return {
-      hits: response.hits,
-      totalHits,
-      facetDistribution: response.facetDistribution ?? {},
-      engine: "meilisearch",
-      page: response.page ?? normalized.page,
-      limit: normalized.limit,
-      totalPages,
-    };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.warn(
-      `[search] Meilisearch unavailable (${message}); falling back to PostgreSQL.`
-    );
-
-    const fallback = options?.sqlFallback
-      ? await options.sqlFallback(normalized)
-      : await searchInstitutionsInPostgres(normalized, options?.sql ?? getDb());
-
-    return {
-      hits: fallback.hits,
-      totalHits: fallback.totalHits,
-      facetDistribution: fallback.facetDistribution,
-      engine: "postgres-fallback",
-      page: normalized.page,
-      limit: normalized.limit,
-      totalPages: Math.max(1, Math.ceil(fallback.totalHits / normalized.limit)),
-    };
-  }
+  return {
+    hits: fallback.hits,
+    totalHits: fallback.totalHits,
+    facetDistribution: fallback.facetDistribution,
+    engine: "postgres-fallback",
+    page: normalized.page,
+    limit: normalized.limit,
+    totalPages: Math.max(1, Math.ceil(fallback.totalHits / normalized.limit)),
+  };
 }
 
 function isIndexNotFoundError(err: unknown): boolean {
@@ -700,80 +623,20 @@ function isIndexNotFoundError(err: unknown): boolean {
  * Spec 04 `INDEX_SETTINGS`.
  */
 export async function ensureMeiliIndexConfigured(
-  client: MeiliSearch
+  _client: unknown
 ): Promise<void> {
-  try {
-    await client.getRawIndex(INSTITUTIONS_INDEX);
-  } catch (err) {
-    if (!isIndexNotFoundError(err)) {
-      throw err;
-    }
-    const createTask = await client.createIndex(INSTITUTIONS_INDEX, {
-      primaryKey: "unitid",
-    });
-    const created = await client.tasks.waitForTask(createTask.taskUid);
-    if (created.status === "failed") {
-      throw new Error(
-        `Failed to create Meilisearch index '${INSTITUTIONS_INDEX}': ${
-          created.error?.message ?? "unknown error"
-        }`
-      );
-    }
-  }
-
-  const index = client.index(INSTITUTIONS_INDEX);
-  const settingsTask = await index.updateSettings(INDEX_SETTINGS);
-  const completed = await index.waitForTask(settingsTask.taskUid);
-  if (completed.status === "failed") {
-    throw new Error(
-      `Failed to update Meilisearch settings for '${INSTITUTIONS_INDEX}': ${
-        completed.error?.message ?? "unknown error"
-      }`
-    );
-  }
+  return;
 }
 
 /**
- * Re-indexes a single institution from `v_institutions_current` into
- * Meilisearch (used after `/admin` Brazil guide edits).
- * Skips network attempt immediately in production when `MEILISEARCH_HOST` is unset.
+ * Search sync is a no-op since directory queries run directly on PostgreSQL.
  */
 export async function syncInstitutionToSearch(
   unitid: number,
-  options?: SyncSearchOptions
+  _options?: SyncSearchOptions
 ): Promise<void> {
   if (!Number.isInteger(unitid) || unitid <= 0) {
     throw new Error(`Invalid unitid for search sync: ${unitid}`);
   }
-
-  if (!hasExplicitMeilisearchConfig(options)) {
-    return;
-  }
-
-  const sql = options?.sql ?? getDb();
-  const rows = await sql<InstitutionFull[]>`
-    SELECT *
-    FROM v_institutions_current
-    WHERE unitid = ${unitid}
-    LIMIT 1
-  `;
-
-  const row = rows[0];
-  if (!row) {
-    return;
-  }
-
-  const client = createMeiliClient(options);
-  const index = client.index<InstitutionSearchDocument>(INSTITUTIONS_INDEX);
-  const task = await index.addDocuments([toMeiliDocument(row)], {
-    primaryKey: "unitid",
-  });
-  const completed = await index.waitForTask(task.taskUid);
-  if (completed.status === "failed") {
-    throw new Error(
-      `Failed to sync unitid ${unitid} to Meilisearch: ${
-        completed.error?.message ?? "unknown error"
-      }`
-    );
-  }
+  return;
 }

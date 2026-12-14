@@ -128,21 +128,14 @@ export function computeInstitutionGrades(input: GradeInput): ComputedGrades {
     NEUTRAL_SCORE
   );
 
-  const netPriceScore = scoreAnnualCostUsd(input.avg_net_price_usd);
   const tuitionScore = scoreAnnualCostUsd(input.out_of_state_tuition_usd);
-  const hasValueData = netPriceScore !== null || tuitionScore !== null;
+  const hasValueData = tuitionScore !== null;
 
   let valueScore: number;
   if (!hasValueData) {
     valueScore = input.intl_scholarships_available ? 70 : NEUTRAL_SCORE;
   } else {
-    const baseCostScore = normalizeWeighted(
-      [
-        { score: netPriceScore, weight: 0.65 },
-        { score: tuitionScore, weight: 0.35 },
-      ],
-      NEUTRAL_SCORE
-    );
+    const baseCostScore = tuitionScore ?? NEUTRAL_SCORE;
     valueScore = clamp(
       baseCostScore + (input.intl_scholarships_available ? 6 : 0),
       0,

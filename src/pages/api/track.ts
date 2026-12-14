@@ -35,6 +35,7 @@ export async function recordProductEventDb(
       utm_source,
       utm_medium,
       utm_campaign,
+      utm_content,
       properties
     ) VALUES (
       ${payload.event_name},
@@ -45,6 +46,7 @@ export async function recordProductEventDb(
       ${payload.utm_source ?? null},
       ${payload.utm_medium ?? null},
       ${payload.utm_campaign ?? null},
+      ${payload.utm_content ?? null},
       ${sql.json(payload.properties ?? {})}
     )
   `;
@@ -106,6 +108,11 @@ export async function handleTrackPost(
     utm_source: parsed.data.utm_source || cookies.mirante_ft_src || null,
     utm_medium: parsed.data.utm_medium || cookies.mirante_ft_med || null,
     utm_campaign: parsed.data.utm_campaign || cookies.mirante_ft_cmp || null,
+    utm_content:
+      parsed.data.utm_content ||
+      cookies.mirante_lt_cnt ||
+      cookies.mirante_ft_cnt ||
+      null,
   };
 
   const recordFn = deps?.recordEvent ?? ((p: TrackEventPayload) => recordProductEventDb(p));

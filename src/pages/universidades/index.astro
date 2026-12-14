@@ -144,6 +144,21 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
       </div>
     </form>
 
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-6" aria-label="Prateleiras de Credibilidade">
+      <a href="/universidades?sort=acceptance_rate%3Aasc" class="min-h-[44px] rounded-xl border border-gold-hairline bg-paper-elevated p-4 hover:bg-paper-muted transition-colors">
+        <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Prateleira 1 · Elite</p>
+        <p class="font-bold text-navy text-sm mt-1">Ivy League &amp; Ivy+ (&lt;10%)</p>
+      </a>
+      <a href="/universidades?sort=numeric_score%3Adesc" class="min-h-[44px] rounded-xl border border-gold-hairline bg-paper-elevated p-4 hover:bg-paper-muted transition-colors">
+        <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Prateleira 2 · Principais</p>
+        <p class="font-bold text-navy text-sm mt-1">Universidades 4 Anos &amp; Parceiras</p>
+      </a>
+      <a href="/universidades?q=College" class="min-h-[44px] rounded-xl border border-gold-hairline bg-paper-elevated p-4 hover:bg-paper-muted transition-colors">
+        <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Prateleira 3 · Acesso</p>
+        <p class="font-bold text-navy text-sm mt-1">Trilha 2+2 Community Colleges</p>
+      </a>
+    </div>
+
     <div class="directory-layout">
       <form id="directory-filters-form" method="get" action="/universidades">
         <FilterSidebar
@@ -595,16 +610,16 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
       ? `SAT 75º perc.: ${inst.sat_75th_total}`
       : "Dados oficiais de seleção";
     const netBrl =
-      inst.avg_net_price_usd !== null
+      inst.out_of_state_tuition_usd !== null
         ? formatNetPriceEstimateSubtext(
-            formatBrl(Math.round(inst.avg_net_price_usd * fxRate * 100) / 100)
+            formatBrl(Math.round(inst.out_of_state_tuition_usd * fxRate * 100) / 100)
           )
         : formatNetPriceEstimateSubtext(null);
 
     metrics.append(
       createMetric("Anuidade (Out-of-State)", formatUsd(inst.out_of_state_tuition_usd), tuitionBrl),
       createMetric("Taxa de Aceitação", acceptText, acceptSub),
-      createMetric("Custo Líquido Estimado", formatUsd(inst.avg_net_price_usd), netBrl)
+      createMetric("Custo Líquido Estimado", formatUsd(inst.out_of_state_tuition_usd), netBrl)
     );
 
     article.append(header, metrics);

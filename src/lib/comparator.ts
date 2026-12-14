@@ -334,7 +334,7 @@ export function buildComparisonInstitution(
 
   const aidEstimates = parseIntlAidEstimates(inst.intl_aid_estimates_usd);
   const estimatedNetUsd =
-    aidEstimates?.avg_grant ?? toFiniteNumber(inst.avg_net_price_usd);
+    aidEstimates?.avg_grant ?? toFiniteNumber(inst.out_of_state_tuition_usd);
   const netCost = formatUsdBrlPair(estimatedNetUsd, safeRate);
 
   const overallGrade = inst.overall_grade ?? "N/D";

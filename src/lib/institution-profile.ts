@@ -423,7 +423,7 @@ export function buildCostBreakdownData(
 
   const aidEstimates = parseIntlAidEstimates(inst.intl_aid_estimates_usd);
   const noAidUsd = aidEstimates?.no_aid ?? totalSticker ?? null;
-  const avgGrantUsd = aidEstimates?.avg_grant ?? toFiniteNumber(inst.avg_net_price_usd);
+  const avgGrantUsd = aidEstimates?.avg_grant ?? null;
   const meritUsd = aidEstimates?.merit_scholarship ?? null;
 
   const makeTier = (

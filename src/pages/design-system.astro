@@ -1,0 +1,87 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="Design System — Editorial Atelier | MiranteUSA"
+  description="Tokens de design, tipografia, contraste WCAG e os 5 estados obrigatórios de UI do MiranteUSA V2.1."
+>
+  <section class="bg-paper py-12">
+    <div class="container mx-auto max-w-5xl px-4 space-y-10">
+      <header class="border-b border-gold-hairline pb-6 flex items-center gap-4">
+        <img src="/logo-mirante-monogram.svg" alt="MiranteUSA" class="w-12 h-12 shrink-0" />
+        <div>
+          <p class="text-xs font-bold uppercase tracking-widest text-gold-ink">Editorial Atelier · V2.1</p>
+          <h1 class="text-3xl font-bold text-navy mt-1">Sistema de Design MiranteUSA</h1>
+          <p class="text-slate text-sm mt-1">Paleta diurna de alto contraste, alvos táteis ≥ 44px e 5 estados de interface.</p>
+        </div>
+      </header>
+
+      <div class="space-y-4">
+        <h2 class="text-xl font-bold text-navy">1. Paleta &amp; Contraste WCAG AA</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg bg-paper border border-border-mirante mb-3"></div>
+            <p class="font-bold text-navy text-sm">Paper Surface · #F7F5F0</p>
+            <p class="text-xs text-muted">Superfície principal editorial</p>
+          </div>
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg bg-navy mb-3"></div>
+            <p class="font-bold text-navy text-sm">Ink Navy · #0B1F3A</p>
+            <p class="text-xs text-muted">Títulos, CTAs e texto principal (&gt;12:1)</p>
+          </div>
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg bg-gold-ink mb-3"></div>
+            <p class="font-bold text-gold-ink text-sm">Gold Ink · #7A5600</p>
+            <p class="text-xs text-muted">Texto e selos dourados (WCAG AA ≥ 4.5:1)</p>
+          </div>
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg border-2 border-gold-hairline bg-paper mb-3"></div>
+            <p class="font-bold text-navy text-sm">Gold Hairline · #B8860B</p>
+            <p class="text-xs text-muted">Apenas bordas 1px–2px e anéis de foco</p>
+          </div>
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg bg-emerald mb-3"></div>
+            <p class="font-bold text-emerald text-sm">Forest · #166534</p>
+            <p class="text-xs text-muted">Indicadores positivos e STEM OPT</p>
+          </div>
+          <div class="bg-paper-elevated border border-gold-hairline rounded-xl p-4">
+            <div class="h-12 rounded-lg bg-crimson mb-3"></div>
+            <p class="font-bold text-crimson text-sm">Crimson · #991B1B</p>
+            <p class="text-xs text-muted">Alertas e estados de erro</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="space-y-4">
+        <h2 class="text-xl font-bold text-navy">2. Os 5 Estados Obrigatórios de UI (Alvos ≥ 44×44px)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-paper-elevated border border-border-mirante rounded-xl p-5 space-y-3">
+            <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Default &amp; Hover / Focus</p>
+            <div class="flex flex-wrap gap-3">
+              <button type="button" class="min-h-[44px] min-w-[44px] px-5 rounded-lg bg-navy text-paper font-semibold text-sm hover:bg-navy-deep transition-colors">
+                Botão Primário
+              </button>
+              <button type="button" class="min-h-[44px] min-w-[44px] px-5 rounded-lg border border-gold-hairline text-navy font-semibold text-sm hover:bg-paper-muted transition-colors">
+                Botão Secundário
+              </button>
+            </div>
+          </div>
+          <div class="bg-paper-elevated border border-border-mirante rounded-xl p-5 space-y-2" aria-busy="true">
+            <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Loading (Skeleton)</p>
+            <div class="h-4 w-2/3 rounded bg-paper-muted animate-pulse"></div>
+            <div class="h-4 w-1/2 rounded bg-paper-muted animate-pulse"></div>
+          </div>
+          <div class="bg-paper-elevated border border-border-mirante rounded-xl p-5 space-y-2">
+            <p class="text-xs font-bold uppercase tracking-wider text-gold-ink">Empty State</p>
+            <p class="text-sm text-slate">Nenhuma universidade encontrada com esses filtros. Ajuste o orçamento para ampliar os resultados.</p>
+          </div>
+          <div class="bg-paper-elevated border border-crimson rounded-xl p-5 space-y-2" role="alert">
+            <p class="text-xs font-bold uppercase tracking-wider text-crimson">Error State</p>
+            <p class="text-sm text-navy">Não foi possível carregar os dados agora. Tente novamente em instantes.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

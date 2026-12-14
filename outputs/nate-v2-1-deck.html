@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MiranteUSA V2.1 — Executive Alignment & Financial Roadmap</title>
+  <style>
+    :root {
+      --paper: #F7F5F0;
+      --elevated: #FFFFFF;
+      --muted-surface: #EFECE4;
+      --navy: #0B1F3A;
+      --slate: #334155;
+      --muted: #5A6577;
+      --gold-ink: #7A5600;
+      --gold-hairline: #B8860B;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--paper);
+      color: var(--navy);
+      line-height: 1.5;
+    }
+    .deck-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--navy);
+      color: var(--paper);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--gold-hairline);
+    }
+    .deck-bar .brand { font-family: Georgia, serif; font-size: 18px; letter-spacing: 0.02em; }
+    .deck-bar .controls { display: flex; gap: 10px; align-items: center; }
+    .deck-bar button {
+      background: transparent;
+      color: var(--paper);
+      border: 1px solid var(--gold-hairline);
+      padding: 8px 14px;
+      min-height: 40px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .deck-bar button:hover { background: rgba(255,255,255,0.1); }
+    main { max-width: 1120px; margin: 28px auto 64px; padding: 0 20px; }
+    .slide {
+      display: none;
+      background: var(--elevated);
+      border: 1px solid var(--gold-hairline);
+      border-radius: 12px;
+      padding: 36px 40px;
+      box-shadow: 0 10px 30px rgba(11, 31, 58, 0.06);
+    }
+    .slide.active { display: block; }
+    .kicker {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-ink);
+      margin-bottom: 6px;
+    }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 30px;
+      line-height: 1.2;
+      margin: 0 0 8px;
+      color: var(--navy);
+    }
+    .subtitle { color: var(--slate); font-size: 16px; margin: 0 0 24px; border-bottom: 1px solid var(--muted-surface); padding-bottom: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--muted-surface);
+      border-top: 2px solid var(--gold-hairline);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; color: var(--navy); }
+    .card p, .card li { font-size: 14px; color: var(--slate); margin: 4px 0; }
+    .strip {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      background: var(--navy);
+      color: var(--paper);
+      padding: 14px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+    }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--muted-surface); vertical-align: top; }
+    th { background: var(--muted-surface); color: var(--navy); font-weight: 700; }
+    .badge { display: inline-block; padding: 2px 8px; border: 1px solid var(--gold-hairline); border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--gold-ink); }
+    ul.checklist { list-style: none; padding: 0; margin: 12px 0 0; }
+    ul.checklist li { padding: 8px 12px; border-bottom: 1px solid var(--muted-surface); font-size: 14px; }
+    @media print {
+      .deck-bar { display: none; }
+      .slide { display: block !important; page-break-after: always; box-shadow: none; margin-bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="deck-bar">
+    <div class="brand">MiranteUSA V2.1 — Executive Deck (CEO Nate Carden)</div>
+    <div class="controls">
+      <button id="prevBtn" type="button">← Prev</button>
+      <span id="counter">Slide 1 / 12</span>
+      <button id="nextBtn" type="button">Next →</button>
+    </div>
+  </header>
+  <main>
+    <section class="slide active">
+      <div class="kicker">Slide 01 · Strategic Foundation</div>
+      <h1>MiranteUSA V2.1: From Data Directory to Brazil's Premier U.S. Admissions Platform</h1>
+      <p class="subtitle">Pure B2C Free Access, Trust-First Family Guidance, and High-Margin Placement Economics</p>
+      <div class="grid-2">
+        <div class="card"><h3>1. 100% Free B2C Access</h3><p>Zero monthly student subscriptions. Brazilian families access every dossier, cost calculator, and AI mentor free.</p></div>
+        <div class="card"><h3>2. Trust First, Conversion Second</h3><p>Win parent confidence with verified federal and campus cost data before inviting families into 1-on-1 consultations.</p></div>
+        <div class="card"><h3>3. Built for Brazil, Fluent for Everyone</h3><p>UI in natural Brazilian Portuguese; bilingual "Older Brother" AI Concierge switches seamlessly between PT-BR and EN.</p></div>
+        <div class="card"><h3>4. Zero-Risk Parallel Rollout</h3><p>Live V1 (`miranteusa.com.br`) stays untouched while V2.1 stages cleanly on Vercel Preview (`noindex`).</p></div>
+      </div>
+      <div class="strip"><div>68 Tier-1 Schools (12/12 InUni)</div><div>$0 Student Monthly Fee</div><div>Bilingual AI Concierge</div><div>Podcast UTM Attribution</div></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 02 · Family UX</div>
+      <h1>Solving Data Overload: The Editorial "Family Dossier"</h1>
+      <p class="subtitle">Transforming dense U.S. higher-ed research into calm, parent-ready clarity</p>
+      <div class="grid-2">
+        <div class="card"><h3>Dual-Lens Switch ([ I'm a Student | I'm a Parent ])</h3><ul><li><strong>Student Lens:</strong> GPA match, Duolingo/TOEFL acceptance, 36-mo STEM OPT, campus life.</li><li><strong>Parent Lens:</strong> True monthly cost in R$, scholarships, 10-yr ROI, safety, BRASA community.</li></ul></div>
+        <div class="card"><h3>3-Layer Progressive Disclosure</h3><ul><li><strong>Layer 1:</strong> 5-second executive verdict (Mirante Grade + R$/mo + next step).</li><li><strong>Layer 2:</strong> Pinned chapters (Costs &amp; Aid, Brazil Entry, Career Outcomes).</li><li><strong>Layer 3:</strong> On-demand Methodology &amp; Sources drawer.</li></ul></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 03 · Conversion Loop</div>
+      <h1>The 3-Stage Diagnostic Journey &amp; Reciprocity Loop</h1>
+      <p class="subtitle">Deliver unmistakable financial clarity in 30 seconds before asking for contact details</p>
+      <div class="grid-3">
+        <div class="card"><h3>Stage 1 · 30s Profile</h3><p>0–10 Brazilian grade average (auto-calibrated to 4.0), monthly/annual R$ budget, English level.</p></div>
+        <div class="card"><h3>Stage 2 · Free Value</h3><p>Top matched schools, true monthly R$ vs. SP private, I-20 bank proof thermometer, STEM ROI, 2+2 ladder.</p></div>
+        <div class="card"><h3>Stage 3 · LGPD Unlock</h3><p>Unchecked-by-default LGPD consent to unlock full Family Dossier, 1-tap WhatsApp summary, and 1-on-1 booking.</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 04 · Curated Supply</div>
+      <h1>Expanded Catalog &amp; 3-Shelf Credibility Architecture</h1>
+      <p class="subtitle">Tier-1 Demo launches 68 curated U.S. destinations—including all 12 InUni partners, 8/8 Ivies, and 3 Alabama campuses</p>
+      <div class="grid-3">
+        <div class="card"><h3>Shelf 1 · Ivy &amp; Ivy+ Elite</h3><p>Isolates &lt;10% admit-rate schools (8/8 Ivies + MIT, Stanford, etc.) so lottery odds never skew realistic matches.</p></div>
+        <div class="card"><h3>Shelf 2 · Core 4-Year Destinations</h3><p>Includes all 12 InUni partners (SDSU, Akron, RPI, Penn State PSDL [F-1 check], LIM, MCNY, etc.) + 3 Alabama flagships.</p></div>
+        <div class="card"><h3>Shelf 3 · 2+2 Transfer Ladder</h3><p>Dedicated community-college pathways for budget-focused or developing-GPA families.</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 05 · Grading Integrity</div>
+      <h1>One Clear Mirante Grade</h1>
+      <p class="subtitle">Replacing competing report cards with one public verdict backed by honest F-1 cost integrity</p>
+      <div class="grid-2">
+        <div class="card"><h3>Pillar 1 · U.S. Academic &amp; Career Quality</h3><p>6-year graduation rate, academic strength, and 10-year post-graduation earnings.</p></div>
+        <div class="card"><h3>Pillar 2 · Brazil Access &amp; Real Affordability</h3><p>Verified international aid, realistic R$ net cost (strictly excluding domestic-only U.S. Pell grants), and English exam flexibility.</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 06 · AI Co-Pilot</div>
+      <h1>The "Older Brother" Bilingual AI Concierge</h1>
+      <p class="subtitle">Guiding anxious families 24/7 through the five hardest Brazilian admissions objections</p>
+      <table>
+        <thead><tr><th>Family Friction</th><th>"Older Brother" Pivot</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Tight Monthly Budget</strong></td><td>Merit-scholarship flagships and 2+2 transfer pathways.</td></tr>
+          <tr><td><strong>2. Lower High School Grades</strong></td><td>Holistic admissions, pathway programs, and GPA reset options.</td></tr>
+          <tr><td><strong>3. No TOEFL Score Yet</strong></td><td>Duolingo-friendly schools, waivers, and conditional entry.</td></tr>
+          <tr><td><strong>4. Ivy Dream vs. Odds</strong></td><td>Realistic Reach / Target / Safety portfolio coaching.</td></tr>
+          <tr><td><strong>5. Dollar Anxiety</strong></td><td>Instant Parent ROI &amp; Dollar Stress-Test card ready for WhatsApp.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 07 · Organic Flywheel</div>
+      <h1>Nate's 2-Phase Podcast Flywheel + UTM Attribution</h1>
+      <p class="subtitle">Every YouTube, Instagram, TikTok, and QR touchpoint tracked end-to-end by Episode and Hook Format</p>
+      <div class="grid-2">
+        <div class="card"><h3>Phase 1 &amp; 2 Content Flywheel</h3><p>English interviews with U.S. Admissions Directors + Brazilian student/alumni trust clips embedded on university pages.</p></div>
+        <div class="card"><h3>Structured Podcast Attribution</h3><p>Links (`utm_source=podcast`, `utm_campaign=ep-001`, `utm_content=hook-a`) + QR SVGs feed `/admin/dashboard` Episode × Format rollups and 1-click "Copiar Pacote do Aluno".</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 08 · Operations</div>
+      <h1>Lead Pipeline &amp; Data Sovereignty (GoHighLevel Mirror)</h1>
+      <p class="subtitle">MiranteUSA owns 100% of student profiles, AI logs, and attribution while mirroring qualified leads to GoHighLevel</p>
+      <div class="grid-3">
+        <div class="card"><h3>1. Cloud Source of Record</h3><p>Stores diagnostic profiles, matched portfolios, LGPD consent timestamps, AI transcripts, and UTMs.</p></div>
+        <div class="card"><h3>2. Graceful GHL Outbox</h3><p>`crm_outbox` mirrors qualified leads to GoHighLevel for WhatsApp follow-up with zero dropped leads.</p></div>
+        <div class="card"><h3>3. Leadership Dashboard</h3><p>Inspect any student dossier, copy WhatsApp packets, and measure partner demand.</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 09 · Unit Economics</div>
+      <h1>Mutually Exclusive 3-Tier Revenue Model</h1>
+      <p class="subtitle">Zero double-counting: each student or counseling client maps to exactly one clean monetization path</p>
+      <table>
+        <thead><tr><th>Tier</th><th>Applicability</th><th>Revenue Event</th><th>Student Agency Fee</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Tier 1 · InUni Partner Placement</strong></td><td>12 InUni partners (expanding with new agreements)</td><td><span class="badge">US$ 6,000 commission</span></td><td>$0 (waived)</td></tr>
+          <tr><td><strong>Tier 2 · Non-Partner 1-on-1</strong></td><td>Non-partner schools (30–60 min decision lock-in)</td><td><span class="badge">R$ 500 session</span></td><td>R$ 500 one-time</td></tr>
+          <tr><td><strong>Tier 3 · Referral Agency Split</strong></td><td>Non-partner placements routed via allied agency</td><td><span class="badge">Commission Split</span></td><td>$0 direct fee</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 10 · Delivery</div>
+      <h1>6-Sprint Execution Roadmap</h1>
+      <p class="subtitle">Staggered delivery from Dec 15 staging demo to full 100-school production</p>
+      <div class="grid-3">
+        <div class="card"><h3>Sprint 1 · Tier-1 Demo</h3><p>68 schools (12/12 InUni), Editorial Atelier UI, Wizard, Concierge, Podcast UTMs &amp; LGPD.</p></div>
+        <div class="card"><h3>Sprint 2 · Diagnostic Ops</h3><p>GoHighLevel live webhook + counselor WhatsApp playbooks.</p></div>
+        <div class="card"><h3>Sprint 3 · Top 100</h3><p>Remaining 32 high-ROI destinations + 2+2 community college shelves.</p></div>
+        <div class="card"><h3>Sprint 4 · Podcast Launch</h3><p>Episodes 1–4 QR &amp; `utm_content` campaigns live.</p></div>
+        <div class="card"><h3>Sprint 5 · Partner Reports</h3><p>Automated demand &amp; referral dossiers for admissions directors.</p></div>
+        <div class="card"><h3>Sprint 6 · Production</h3><p>Promote `feat/v2-1-staging` -&gt; `main` (`miranteusa.com.br`).</p></div>
+      </div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 11 · Governance Options</div>
+      <h1>Legal &amp; Financial Structure Options (Neutral 3-Path Comparison)</h1>
+      <p class="subtitle">Three clear operating models so leadership can choose the right structure as revenue scales</p>
+      <table>
+        <thead><tr><th>Dimension</th><th>Option A · Contractor</th><th>Option B · BR Entity Fusion (LTDA)</th><th>Option C · Nate Standalone Entity</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Structure</strong></td><td>Diego as independent Tech &amp; Ops contractor</td><td>Existing BR entity transitions to LTDA housing MiranteUSA + InUni channel</td><td>Nate opens BR CNPJ or US LLC and contracts Diego</td></tr>
+          <tr><td><strong>Partner Access</strong></td><td>Requires new direct uni contracts</td><td>Immediate access to <strong>12 InUni partners</strong> (US$ 6k/student)</td><td>New entity must onboard &amp; await approvals</td></tr>
+          <tr><td><strong>Tax &amp; Accounting</strong></td><td>Contractor invoicing</td><td>Company-side <em>Exportação de Serviços</em> (~7.7%–11%) + ~R$ 1.2k/mo <em>contador</em></td><td>Entity setup + cross-border accounting</td></tr>
+          <tr><td><strong>Roles</strong></td><td>Employer–contractor</td><td>Co-founder split (Diego: Tech/Ops; Nate: Podcast/Network)</td><td>Employer–employee / retainer</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">Slide 12 · Budget &amp; Sign-Off</div>
+      <h1>Monthly Cost Transparency, Wise Transfer &amp; Sign-Off</h1>
+      <p class="subtitle">Predictable monthly cap until Student #1 commission cash settles — then self-funded 50/50 split</p>
+      <div class="grid-2">
+        <div class="card">
+          <h3>US$ 2,070/mo via Wise (Pre-Commission Cap)</h3>
+          <ul>
+            <li><strong>Diego Tech &amp; Ops Retainer:</strong> US$ 1,750/mo</li>
+            <li><strong>Commercial Stack Buffer:</strong> ~US$ 320/mo (~R$ 1,790 — Supabase Pro $25, Vercel Pro $20, GHL $97 + WA $12, Workspace $7, Podcast $24, AI ~$15, BR Contador/Admin ~$120)</li>
+            <li><strong>Flip Rule:</strong> Once Student #1's US$ 6,000 cash settles -&gt; self-funded <strong>50/50 InUni split</strong> + <strong>[20%–30% TBD]</strong> platform-wide %.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>7 Executive Sign-Off Items</h3>
+          <ul class="checklist">
+            <li>[ ] 1. Choose Legal Path (Option A, B, or C)</li>
+            <li>[ ] 2. Approve US$ 2,070/mo Wise cap until Student #1 settles</li>
+            <li>[ ] 3. Confirm 50/50 InUni split + platform-wide % (20%–30%)</li>
+            <li>[ ] 4. Confirm R$ 500 non-partner 1-on-1 fee</li>
+            <li>[ ] 5. Confirm GoHighLevel account &amp; WhatsApp ownership</li>
+            <li>[ ] 6. Approve single public Mirante Grade</li>
+            <li>[ ] 7. Confirm Penn State (PSDL) F-1 residential check flag</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    let idx = 0;
+    const counter = document.getElementById('counter');
+    function show(n) {
+      idx = (n + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
+      counter.textContent = `Slide ${idx + 1} / ${slides.length}`;
+    }
+    document.getElementById('prevBtn').onclick = () => show(idx - 1);
+    document.getElementById('nextBtn').onclick = () => show(idx + 1);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') show(idx + 1);
+      if (e.key === 'ArrowLeft') show(idx - 1);
+    });
+  </script>
+</body>
+</html>
