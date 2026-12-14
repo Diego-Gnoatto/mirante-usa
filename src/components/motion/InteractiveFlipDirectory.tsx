@@ -1,7 +1,10 @@
 import * as React from "react";
 import gsap from "gsap";
 import * as gsapFlipModule from "gsap/Flip";
-import { MapPin, ArrowRight, Plus, Check } from "@phosphor-icons/react";
+import { MapPin } from "@phosphor-icons/react/dist/csr/MapPin";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { Plus } from "@phosphor-icons/react/dist/csr/Plus";
+import { Check } from "@phosphor-icons/react/dist/csr/Check";
 import { SpotlightCard } from "@/components/ui/spotlight-card";
 import { GradeBadge, Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";

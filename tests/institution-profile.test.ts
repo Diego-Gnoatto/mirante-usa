@@ -112,7 +112,8 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
     const routeSource = readFileSync("src/pages/universidade/[slug].astro", "utf-8");
     expect(routeSource).toContain("serializeJsonLd");
     expect(routeSource).not.toContain("JSON.stringify(jsonLd)");
-    expect(routeSource).toContain("institution ? await getUsdBrlRate(sql) : null");
+    expect(routeSource).toContain("Promise.all");
+    expect(routeSource).toContain("getUsdBrlRate(sql)");
     expect(routeSource).toContain("Astro.response.status === 404");
     expect(routeSource).toContain("Astro.response.status === 503");
     expect(routeSource).toContain("const canonicalUrl = isErrorResponse ? undefined : pageUrl;");
@@ -180,7 +181,7 @@ describe("institution profile helper and Schema.org JSON-LD", () => {
         return Promise.resolve([row]);
       }
       if (query.includes("institution_majors")) {
-        expect(values[0]).toBe(134130);
+        expect(values[0]).toBe("university-of-florida");
         return Promise.resolve([
           {
             cipcode: 110701,

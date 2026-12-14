@@ -1,5 +1,5 @@
 -- 001_initial_schema.sql
--- Portable PostgreSQL / Supabase schema for Niche-Style US Higher-Ed Discovery Platform (Brazil MVP)
+-- Portable PostgreSQL / Supabase schema for MiranteUSA US Higher-Ed Discovery Platform (Brazil MVP)
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS institution_majors (
   UNIQUE(unitid, academic_year, cipcode, award_level)
 );
 
--- 4. Proprietary Niche-Style Grades (Computed via scripts/compute-grades.ts)
+-- 4. Proprietary Mirante Report-Card Grades (Computed via scripts/compute-grades.ts)
 CREATE TABLE IF NOT EXISTS institution_grades (
   unitid INTEGER PRIMARY KEY REFERENCES institutions(unitid) ON DELETE CASCADE,
   overall_grade VARCHAR(2) NOT NULL,       -- A+, A, A-, B+, etc.

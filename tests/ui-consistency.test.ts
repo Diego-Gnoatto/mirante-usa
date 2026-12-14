@@ -5,18 +5,21 @@ import { join } from "node:path";
 function listAllFiles(dir: string): string[] {
   const files: string[] = [];
   for (const entry of readdirSync(dir)) {
+    if (entry === "__pycache__" || entry === ".temp" || entry === "node_modules") continue;
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) {
       files.push(...listAllFiles(full));
-    } else if (!/\.(jpg|jpeg|png|webp|avif|woff2?|ico)$/i.test(entry)) {
+    } else if (!/\.(jpg|jpeg|png|webp|avif|woff2?|ico|pyc)$/i.test(entry)) {
       files.push(full);
     }
   }
   return files;
 }
 
+const FORBIDDEN_COMPETITOR_TERMS = ["niche", "shorelight", "commonapp", "common app"] as const;
+
 describe("UI consistency, branding, comparator, and animation contracts", () => {
-  test("public UI templates do not leak NicheEdu, Niche, or IPEDS strings", () => {
+  test("public UI templates do not leak forbidden competitor brands or raw IPEDS strings", () => {
     const publicFiles = [
       "src/layouts/BaseLayout.astro",
       "src/components/profile/ReportCardHeader.astro",
@@ -32,12 +35,11 @@ describe("UI consistency, branding, comparator, and animation contracts", () => 
 
     for (const file of publicFiles) {
       const content = readFileSync(file, "utf-8");
-      expect(content).not.toContain("NicheEdu");
       expect(content).not.toContain("IPEDS");
-      expect(content).not.toContain("Niche Report Card");
-      expect(content).not.toContain("Niche Score");
-      expect(content).not.toMatch(/\bNiche\b/);
-      expect(content).not.toMatch(/niche\s+(report|score)/i);
+      const lower = content.toLowerCase();
+      for (const forbidden of FORBIDDEN_COMPETITOR_TERMS) {
+        expect(lower).not.toContain(forbidden);
+      }
     }
   });
 
@@ -74,10 +76,27 @@ describe("UI consistency, branding, comparator, and animation contracts", () => 
     expect(flipSrc).toContain("if (Flip && gridRef.current");
   });
 
-  test("zero niche references exist anywhere inside src/ or public/ text files", () => {
-    for (const file of [...listAllFiles("src"), ...listAllFiles("public")]) {
-      const content = readFileSync(file, "utf-8");
-      expect(content.toLowerCase()).not.toContain("niche");
+  test("zero competitor or reference website names exist across src/, public/, scripts/, supabase/, AGENTS.md, and docs/specs/", () => {
+    const scannedFiles = [
+      ...listAllFiles("src"),
+      ...listAllFiles("public"),
+      ...listAllFiles("scripts"),
+      ...listAllFiles("supabase"),
+      ...listAllFiles("docs/specs"),
+      "AGENTS.md",
+    ];
+
+    for (const file of scannedFiles) {
+      const lowerPath = file.toLowerCase();
+      const lowerContent = readFileSync(file, "utf-8").toLowerCase();
+      for (const term of FORBIDDEN_COMPETITOR_TERMS) {
+        if (lowerPath.includes(term)) {
+          throw new Error(`Forbidden reference '${term}' found in filename: ${file}`);
+        }
+        if (lowerContent.includes(term)) {
+          throw new Error(`Forbidden reference '${term}' found inside: ${file}`);
+        }
+      }
     }
   });
 });

@@ -363,34 +363,138 @@ const resolvedRobots = robots ?? "index, follow, max-image-preview:large, max-sn
         }
       });
 
-      // Hydrate live USD/BRL commercial exchange rate silently on load
-      async function refreshLiveFx() {
+      // First-party attribution (visitor_id + first-touch & last-touch UTMs) + beacon collector
+      type MiranteAttribution = {
+        visitorId: string;
+        firstTouch: Record<string, string>;
+        lastTouch: Record<string, string>;
+      };
+
+      function initFirstPartyAttribution(): MiranteAttribution {
+        const cookieOpts = "Path=/; Max-Age=7776000; SameSite=Lax";
+        const setCookie = (k: string, v: string) => {
+          document.cookie = `${k}=${encodeURIComponent(v)}; ${cookieOpts}`;
+        };
+
+        let vid = "";
         try {
-          const res = await fetch("/api/fx.json", { headers: { Accept: "application/json" } });
-          if (!res.ok) return;
-          const payload = (await res.json()) as {
-            rate?: number;
-            source?: string;
-            provider?: string;
-            fetchedAt?: string;
-          };
-          if (typeof payload.rate === "number" && Number.isFinite(payload.rate) && payload.rate > 0) {
-            document.body.dataset.fxRate = String(payload.rate);
-            const formatted = payload.rate.toFixed(2).replace(".", ",");
-            document.querySelectorAll<HTMLElement>("[data-fx-live-text]").forEach((node) => {
-              node.textContent = `US$ 1 = R$ ${formatted}`;
-            });
-            document.querySelectorAll<HTMLElement>("[data-fx-live-pill]").forEach((pill) => {
-              pill.title = `Cotação ao vivo USD/BRL (${payload.provider || payload.source || "API"})`;
-            });
-            window.dispatchEvent(new CustomEvent("mirante:fx-updated", { detail: payload }));
-          }
-        } catch {
-          // Non-blocking: SSR FX rate stays intact if client request is interrupted.
+          vid = localStorage.getItem("mirante_vid") || "";
+        } catch {}
+        if (!vid) {
+          vid =
+            typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+              ? crypto.randomUUID()
+              : `mv_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+          try {
+            localStorage.setItem("mirante_vid", vid);
+          } catch {}
         }
+        setCookie("mirante_vid", vid);
+
+        let firstTouch: Record<string, string> = {};
+        let lastTouch: Record<string, string> = {};
+        try {
+          firstTouch = JSON.parse(localStorage.getItem("mirante_ft_utm") || "{}") || {};
+          lastTouch = JSON.parse(localStorage.getItem("mirante_lt_utm") || "{}") || {};
+        } catch {}
+
+        const params = new URLSearchParams(window.location.search);
+        const utmKeys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
+        const incoming: Record<string, string> = {};
+        for (const key of utmKeys) {
+          const val = params.get(key)?.trim();
+          if (val) incoming[key] = val.slice(0, 200);
+        }
+
+        if (Object.keys(incoming).length > 0) {
+          lastTouch = { ...lastTouch, ...incoming };
+          try {
+            localStorage.setItem("mirante_lt_utm", JSON.stringify(lastTouch));
+          } catch {}
+          if (!firstTouch.utm_source) {
+            firstTouch = { ...incoming };
+            try {
+              localStorage.setItem("mirante_ft_utm", JSON.stringify(firstTouch));
+            } catch {}
+          }
+        } else if (!firstTouch.utm_source && document.referrer) {
+          try {
+            const refHost = new URL(document.referrer).hostname.toLowerCase();
+            if (refHost && !refHost.endsWith("miranteusa.com.br") && refHost !== window.location.hostname) {
+              firstTouch = { utm_source: refHost, utm_medium: "organic_referral" };
+              localStorage.setItem("mirante_ft_utm", JSON.stringify(firstTouch));
+            }
+          } catch {}
+        }
+
+        if (firstTouch.utm_source) setCookie("mirante_ft_src", firstTouch.utm_source);
+        if (firstTouch.utm_medium) setCookie("mirante_ft_med", firstTouch.utm_medium);
+        if (firstTouch.utm_campaign) setCookie("mirante_ft_cmp", firstTouch.utm_campaign);
+        if (lastTouch.utm_source) setCookie("mirante_lt_src", lastTouch.utm_source);
+        if (lastTouch.utm_medium) setCookie("mirante_lt_med", lastTouch.utm_medium);
+        if (lastTouch.utm_campaign) setCookie("mirante_lt_cmp", lastTouch.utm_campaign);
+
+        return { visitorId: vid, firstTouch, lastTouch };
       }
 
-      refreshLiveFx();
+      const attributionState = initFirstPartyAttribution();
+
+      type MiranteWindow = Window & {
+        __miranteGetAttribution?: () => MiranteAttribution;
+        miranteTrack?: (
+          eventName: string,
+          payload?: {
+            unitid?: number | null;
+            slug?: string | null;
+            properties?: Record<string, string | number | boolean | null>;
+          }
+        ) => void;
+      };
+
+      const mWin = window as MiranteWindow;
+      mWin.__miranteGetAttribution = () => attributionState;
+      mWin.miranteTrack = (eventName, payload) => {
+        try {
+          const body = JSON.stringify({
+            event_name: eventName,
+            visitor_id: attributionState.visitorId,
+            unitid: payload?.unitid ?? null,
+            slug: payload?.slug ?? null,
+            page_path: window.location.pathname,
+            utm_source: attributionState.firstTouch.utm_source ?? null,
+            utm_medium: attributionState.firstTouch.utm_medium ?? null,
+            utm_campaign: attributionState.firstTouch.utm_campaign ?? null,
+            properties: payload?.properties ?? {},
+          });
+          if (typeof navigator.sendBeacon === "function") {
+            const blob = new Blob([body], { type: "application/json" });
+            navigator.sendBeacon("/api/track", blob);
+          } else {
+            fetch("/api/track", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body,
+              keepalive: true,
+            }).catch(() => {});
+          }
+        } catch {}
+      };
+
+      // Only fetch /api/fx.json if SSR did not already embed a valid FX rate
+      if (!document.body.dataset.fxRate) {
+        fetch("/api/fx.json", { headers: { Accept: "application/json" } })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((payload) => {
+            if (payload && typeof payload.rate === "number" && payload.rate > 0) {
+              document.body.dataset.fxRate = String(payload.rate);
+              const formatted = payload.rate.toFixed(2).replace(".", ",");
+              document.querySelectorAll<HTMLElement>("[data-fx-live-text]").forEach((node) => {
+                node.textContent = `US$ 1 = R$ ${formatted}`;
+              });
+            }
+          })
+          .catch(() => {});
+      }
 
       // Accessible Apple-style frosted mobile sheet controller
       const mobileToggle = document.getElementById("mobile-menu-toggle") as HTMLButtonElement | null;

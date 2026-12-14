@@ -597,6 +597,17 @@ export async function searchInstitutionsInPostgres(
   };
 }
 
+export function hasExplicitMeilisearchConfig(options?: {
+  meiliClient?: MeiliSearch;
+  meiliHost?: string;
+}): boolean {
+  const viteEnv = (import.meta as { env?: Record<string, unknown> }).env;
+  const envHost =
+    process.env.MEILISEARCH_HOST?.trim() ||
+    (typeof viteEnv?.MEILISEARCH_HOST === "string" ? viteEnv.MEILISEARCH_HOST.trim() : "");
+  return Boolean(options?.meiliClient) || Boolean(options?.meiliHost?.trim()) || Boolean(envHost);
+}
+
 /**
  * Queries Meilisearch `institutions_index` with Spec 04 facets and sorting,
  * falling back automatically to PostgreSQL `v_institutions_current` when
@@ -609,10 +620,7 @@ export async function searchInstitutions(
   const normalized = normalizeDirectoryParams(params);
   const filters = buildMeiliFilterArray(normalized);
 
-  const hasExplicitMeili =
-    Boolean(options?.meiliClient) ||
-    Boolean(options?.meiliHost?.trim()) ||
-    Boolean(process.env.MEILISEARCH_HOST?.trim());
+  const hasExplicitMeili = hasExplicitMeilisearchConfig(options);
 
   if (!hasExplicitMeili) {
     const fallback = options?.sqlFallback
@@ -728,6 +736,7 @@ export async function ensureMeiliIndexConfigured(
 /**
  * Re-indexes a single institution from `v_institutions_current` into
  * Meilisearch (used after `/admin` Brazil guide edits).
+ * Skips network attempt immediately in production when `MEILISEARCH_HOST` is unset.
  */
 export async function syncInstitutionToSearch(
   unitid: number,
@@ -735,6 +744,10 @@ export async function syncInstitutionToSearch(
 ): Promise<void> {
   if (!Number.isInteger(unitid) || unitid <= 0) {
     throw new Error(`Invalid unitid for search sync: ${unitid}`);
+  }
+
+  if (!hasExplicitMeilisearchConfig(options)) {
+    return;
   }
 
   const sql = options?.sql ?? getDb();

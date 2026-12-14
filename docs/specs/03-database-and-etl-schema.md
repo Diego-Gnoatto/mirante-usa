@@ -45,7 +45,7 @@ CREATE TABLE institution_metrics (
   UNIQUE(unitid, academic_year)
 );
 
--- 3. Proprietary Niche-Style Grades (Computed via scripts/compute-grades.ts)
+-- 3. Proprietary Mirante Report-Card Grades (Computed via scripts/compute-grades.ts)
 CREATE TABLE institution_grades (
   unitid INTEGER PRIMARY KEY REFERENCES institutions(unitid) ON DELETE CASCADE,
   overall_grade VARCHAR(2) NOT NULL,       -- A+, A, A-, B+, etc.

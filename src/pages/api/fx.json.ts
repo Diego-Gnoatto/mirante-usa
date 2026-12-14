@@ -2,6 +2,8 @@ import type { APIRoute } from "astro";
 import { getDb } from "../../lib/db";
 import { getUsdBrlRate } from "../../lib/currency";
 
+export const FX_CDN_CACHE_CONTROL = "public, s-maxage=900, stale-while-revalidate=86400";
+
 export const GET: APIRoute = async ({ request }) => {
   const url = new URL(request.url);
   const forceRefresh = url.searchParams.get("refresh") === "1";
@@ -15,6 +17,17 @@ export const GET: APIRoute = async ({ request }) => {
 
   const fx = await getUsdBrlRate(sql, { forceRefresh });
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json; charset=utf-8",
+  };
+
+  if (forceRefresh) {
+    headers["Cache-Control"] = "private, no-store";
+  } else {
+    headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=86400";
+    headers["CDN-Cache-Control"] = FX_CDN_CACHE_CONTROL;
+  }
+
   return new Response(
     JSON.stringify({
       pair: "USD_BRL",
@@ -25,10 +38,7 @@ export const GET: APIRoute = async ({ request }) => {
     }),
     {
       status: 200,
-      headers: {
-        "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": "no-store",
-      },
+      headers,
     }
   );
 };

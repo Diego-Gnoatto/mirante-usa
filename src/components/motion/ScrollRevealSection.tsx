@@ -2,15 +2,13 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import {
-  Trophy,
-  CurrencyDollar,
-  MapPinLine,
-  GlobeHemisphereWest,
-  GraduationCap,
-  Scales,
-  AirplaneTilt,
-} from "@phosphor-icons/react";
+import { Trophy } from "@phosphor-icons/react/dist/csr/Trophy";
+import { CurrencyDollar } from "@phosphor-icons/react/dist/csr/CurrencyDollar";
+import { MapPinLine } from "@phosphor-icons/react/dist/csr/MapPinLine";
+import { GlobeHemisphereWest } from "@phosphor-icons/react/dist/csr/GlobeHemisphereWest";
+import { GraduationCap } from "@phosphor-icons/react/dist/csr/GraduationCap";
+import { Scales } from "@phosphor-icons/react/dist/csr/Scales";
+import { AirplaneTilt } from "@phosphor-icons/react/dist/csr/AirplaneTilt";
 import { BentoGrid, BentoGridItem } from "@/components/ui/bento-grid";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);

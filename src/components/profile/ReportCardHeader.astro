@@ -55,9 +55,10 @@ const controlText = controlLabelPt(institution.inst_control, false);
         <p class="report-hero-website">
           Site oficial:{" "}
           <a
-            href={institution.website_url}
+            href={`/r/${institution.slug}?from=profile`}
             target="_blank"
-            rel="noopener noreferrer"
+            rel="noopener"
+            data-outbound-official={institution.slug}
           >
             {institution.website_url.replace(/^https?:\/\//, "").replace(/\/$/, "")} ↗
           </a>

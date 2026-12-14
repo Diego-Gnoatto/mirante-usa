@@ -141,7 +141,7 @@ export function getDb(): postgres.Sql {
   cachedDatabaseUrl = databaseUrl;
   cachedSql = postgres(databaseUrl, {
     ssl: shouldUseSsl(databaseUrl),
-    max: 10,
+    max: 3,
     idle_timeout: 20,
     connect_timeout: 10,
     transform: {

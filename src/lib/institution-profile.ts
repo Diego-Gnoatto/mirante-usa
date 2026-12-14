@@ -185,72 +185,75 @@ export async function getInstitutionBySlug(
 
   const db = sql ?? getDb();
 
-  const rows = await db<Record<string, unknown>[]>`
-    SELECT
-      unitid,
-      slug,
-      inst_name,
-      city,
-      state_abbr,
-      inst_control,
-      website_url,
-      latitude,
-      longitude,
-      top_majors_pt,
-      is_curated_mvp,
-      updated_at,
-      academic_year,
-      out_of_state_tuition_usd,
-      room_and_board_usd,
-      books_supplies_usd,
-      avg_net_price_usd,
-      intl_aid_estimates_usd,
-      acceptance_rate,
-      sat_75th_total,
-      act_75th_composite,
-      retention_rate,
-      total_enrollment,
-      overall_grade,
-      academics_grade,
-      value_grade,
-      intl_friendliness_grade,
-      retention_grade,
-      numeric_score,
-      min_toefl_ibt,
-      min_ielts,
-      duolingo_accepted,
-      duolingo_min_score,
-      english_waiver_available,
-      recommended_gpa_us,
-      requires_wes_evaluation,
-      accepts_enem,
-      intl_scholarships_available,
-      scholarship_notes_pt,
-      application_deadline_fall,
-      curator_notes_pt
-    FROM v_institutions_current
-    WHERE slug = ${normalizedSlug}
-    LIMIT 1
-  `;
+  const [rows, rawMajors] = await Promise.all([
+    db<Record<string, unknown>[]>`
+      SELECT
+        unitid,
+        slug,
+        inst_name,
+        city,
+        state_abbr,
+        inst_control,
+        website_url,
+        latitude,
+        longitude,
+        top_majors_pt,
+        is_curated_mvp,
+        updated_at,
+        academic_year,
+        out_of_state_tuition_usd,
+        room_and_board_usd,
+        books_supplies_usd,
+        avg_net_price_usd,
+        intl_aid_estimates_usd,
+        acceptance_rate,
+        sat_75th_total,
+        act_75th_composite,
+        retention_rate,
+        total_enrollment,
+        overall_grade,
+        academics_grade,
+        value_grade,
+        intl_friendliness_grade,
+        retention_grade,
+        numeric_score,
+        min_toefl_ibt,
+        min_ielts,
+        duolingo_accepted,
+        duolingo_min_score,
+        english_waiver_available,
+        recommended_gpa_us,
+        requires_wes_evaluation,
+        accepts_enem,
+        intl_scholarships_available,
+        scholarship_notes_pt,
+        application_deadline_fall,
+        curator_notes_pt,
+        graduation_rate_6yr,
+        median_earnings_10yr_usd
+      FROM v_institutions_current
+      WHERE slug = ${normalizedSlug}
+      LIMIT 1
+    `,
+    db<Record<string, unknown>[]>`
+      SELECT
+        m.cipcode,
+        m.major_name_pt,
+        m.award_level,
+        m.awards_count,
+        m.academic_year
+      FROM institution_majors m
+      INNER JOIN institutions i ON i.unitid = m.unitid
+      WHERE i.slug = ${normalizedSlug}
+      ORDER BY m.academic_year DESC, m.awards_count DESC
+      LIMIT 12
+    `,
+  ]);
 
   const row = rows[0];
   if (!row) {
     return null;
   }
-
-  const unitid = Number(row.unitid);
-  const rawMajors = await db<Record<string, unknown>[]>`
-    SELECT
-      cipcode,
-      major_name_pt,
-      award_level,
-      awards_count,
-      academic_year
-    FROM institution_majors
-    WHERE unitid = ${unitid}
-    ORDER BY academic_year DESC, awards_count DESC
-    LIMIT 12
-  `;
 
   const parsedMajors: InstitutionMajorRow[] = rawMajors
     .map((m) => ({

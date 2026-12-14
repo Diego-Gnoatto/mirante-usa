@@ -1,0 +1,22 @@
+name = "multi-tenant-lead-bot"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "TENANT_CONFIG_KV"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[[kv_namespaces]]
+binding = "CHAT_SESSION_KV"
+id = "REPLACE_WITH_SESSION_KV_NAMESPACE_ID"
+
+[[analytics_engine_datasets]]
+binding = "BOT_METRICS"
+dataset = "chatbot_usage_metrics"
+
+[vars]
+ENVIRONMENT = "production"
+DEFAULT_REASONING_MODEL = "gemini-flash-latest"

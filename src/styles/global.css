@@ -681,13 +681,12 @@
    Respects prefers-reduced-motion.
    ──────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: no-preference) {
+  /* Above-the-fold hero elements stay at opacity: 1 so LCP paints immediately before JS hydrates */
   html.js .hero-stagger {
-    opacity: 0;
-    transform: translateY(18px);
+    opacity: 1;
   }
   html.js .hero-media-frame {
-    opacity: 0;
-    transform: scale(0.96);
+    opacity: 1;
   }
   html.js .bento-reveal-item {
     opacity: 0;

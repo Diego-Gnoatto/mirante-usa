@@ -86,7 +86,7 @@
 ### Estado da v1 (`main` · Produção `https://miranteusa.com.br`)
 - **Acesso & Domínio:** Trava de PIN removida; redirect `308` ativo para `http://` e `https://www.miranteusa.com.br` → `https://miranteusa.com.br`.
 - **SEO:** `robots.txt` liberado (`Allow: /`), `/sitemap.xml` dinâmico (59 URLs), tags `<link rel="canonical">`, OpenGraph/Twitter raster e Schema.org (`Organization`, `WebSite`, `CollegeOrUniversity`, `ItemList`, `CollectionPage`, `WebApplication`, `BreadcrumbList`). `/admin` e `/api/*` seguem com `X-Robots-Tag: noindex, nofollow`.
-- **Hero & Marca:** Removidas 100% das referências visíveis a `"Niche"` na UI pública (`HeroShowcase`, SVG e `miranteusa-leads.csv`, com trava anti-regressão em `tests/ui-consistency.test.ts`). No card em destaque da **University of Akron Main Campus** na Hero, **não é exibida nota/rating** por enquanto (`Universidade em Destaque`), aguardando o brainstorm do novo **Mirante Rating**.
+- **Hero & Marca:** Removidas 100% das referências legadas a portais terceiros na UI pública (`HeroShowcase`, SVG e `miranteusa-leads.csv`, com trava anti-regressão em `tests/ui-consistency.test.ts`). No card em destaque da **University of Akron Main Campus** na Hero, **não é exibida nota/rating** por enquanto (`Universidade em Destaque`), aguardando o brainstorm do novo **Mirante Rating**.
 - **Próximo passo imediato na v1:** Acompanhar a reunião de segunda-feira com a Akron, submeter o `sitemap.xml` no Google Search Console e avaliar instalação do PostHog.
 
 ### Estado da v2 (`Parking Lot` · Branches de Protótipo)

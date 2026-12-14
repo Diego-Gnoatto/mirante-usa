@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-Current NicheEdu header (`BaseLayout.astro`) has a desktop-only navigation that squishes on screens below 1400px. Need an elegant mobile side menu (drawer) that:
+Current MiranteUSA header (`BaseLayout.astro`) has a desktop-only navigation that squishes on screens below 1400px. Need an elegant mobile side menu (drawer) that:
 - Activates below 1400px breakpoint (tablet and mobile)
 - GSAP animated slide-in from left
 - Pauses Lenis smooth scroll when open
@@ -24,7 +24,7 @@ Current NicheEdu header (`BaseLayout.astro`) has a desktop-only navigation that 
 5. **Resize handler** to auto-close on desktop breakpoint
 6. **Morphing hamburger** CSS: 3 lines → X via transforms
 
-## Current NicheEdu Header Structure
+## Current MiranteUSA Header Structure
 
 ```astro
 <header class="site-header">

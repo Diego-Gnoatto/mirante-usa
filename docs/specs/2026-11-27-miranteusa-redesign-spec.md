@@ -1,7 +1,7 @@
-# NicheEdu Brasil — Design Redesign Spec
-**Branch:** `feat/niche-redesign`
+# MiranteUSA Brasil — Design Redesign Spec
+**Branch:** `feat/mirante-redesign`
 **Design lead:** emil-design-eng principles (Emil Kowalski)
-**Palette:** Niche Forest Green (#0a6c44) + Warm Canvas (#f7f9f8)
+**Palette:** Mirante Forest Green (#0a6c44) + Warm Canvas (#f7f9f8)
 **Font:** Inter via Bunny Fonts
 
 ## 1. Design Philosophy (Emil Kowalski)
@@ -38,7 +38,7 @@ Before writing animation code, answer:
 | University Card | directory/UniversityCard.astro | 🔄 Update: card press states |
 | Filter Sidebar | directory/FilterSidebar.astro | 🔄 Update: instant tooltip |
 | Report Hero | profile/ReportCardHeader.astro | 🔄 Update: grade badge spring |
-| Niche Grades | profile/NicheGradesGrid.astro | 🔄 Update: stagger entrance |
+| Mirante Grades | profile/MiranteGradesGrid.astro | 🔄 Update: stagger entrance |
 | Cost Breakdown | profile/CostBreakdownCard.astro | 🔄 Update: currency reveal |
 | Admissions Gauge | profile/AdmissionsScatterGauge.astro | 🔄 Update: gauge fill animation |
 | Brazil Req Section | profile/BrazilRequirementsSection.astro | 🔄 Update: accordion transitions |
@@ -46,7 +46,7 @@ Before writing animation code, answer:
 | Compare Drawer | directory/CompareDrawer.astro | 🔄 Update: drawer from trigger |
 
 ## 6. New Brand Identity (Brazilian)
-- **Logo:** "N" badge + NicheEdu wordmark (already in BaseLayout)
+- **Logo:** "N" badge + MiranteUSA wordmark (already in BaseLayout)
 - **Palette:** Forest green primary, warm canvas bg, blue accent for secondary actions
 - **Typography:** Inter (400-800), tight tracking on headings (-0.025em)
 - **Motion:** Restrained, purpose-driven. No decorative animations on high-frequency actions.
@@ -56,7 +56,7 @@ Before writing animation code, answer:
 2. global.css — header backdrop-blur, focus rings, reduced-motion
 3. UniversityCard.astro — press states, hover gating
 4. ReportCardHeader.astro — grade badge, action buttons
-5. NicheGradesGrid.astro — stagger entrance
+5. MiranteGradesGrid.astro — stagger entrance
 6. CostBreakdownCard.astro — currency reveal
 7. AdmissionsScatterGauge.astro — gauge fill
 8. MatchWizard.astro — step transitions

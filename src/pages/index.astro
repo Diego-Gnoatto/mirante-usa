@@ -11,14 +11,40 @@ import {
   ScrollRevealSection,
   type RankingBentoItem,
 } from "../components/motion/ScrollRevealSection";
-import heroCampusImg from "../assets/hero-campus.webp";
-import { getDb } from "../lib/db";
+import { getDb, type InstitutionFull, type IntlAidEstimatesUsd } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
-import { getInstitutionBySlug, serializeJsonLd } from "../lib/institution-profile";
+import { serializeJsonLd } from "../lib/institution-profile";
 import { buildCanonicalUrl, buildOrganizationAndWebsiteJsonLd } from "../lib/seo";
 import type { MatchCandidate } from "../lib/matching";
-import { loadMatchCandidates } from "../lib/matching-server";
-import { searchInstitutions, type DirectorySearchResult } from "../lib/search";
+
+Astro.response.headers.set(
+  "CDN-Cache-Control",
+  "public, s-maxage=300, stale-while-revalidate=86400"
+);
+
+function toFiniteNumber(val: unknown): number | null {
+  if (val === null || val === undefined || val === "") return null;
+  const num = Number(val);
+  return Number.isFinite(num) ? num : null;
+}
+
+function parseAidEstimates(rawVal: unknown): IntlAidEstimatesUsd | null {
+  let raw = rawVal;
+  if (typeof raw === "string") {
+    try {
+      raw = JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  if (!raw || typeof raw !== "object") return null;
+  const rec = raw as Record<string, unknown>;
+  const noAid = toFiniteNumber(rec.no_aid);
+  const avgGrant = toFiniteNumber(rec.avg_grant);
+  const meritScholarship = toFiniteNumber(rec.merit_scholarship);
+  if (noAid === null && avgGrant === null && meritScholarship === null) return null;
+  return { no_aid: noAid, avg_grant: avgGrant, merit_scholarship: meritScholarship };
+}
 
 let sql: ReturnType<typeof getDb> | undefined;
 try {
@@ -27,41 +53,57 @@ try {
   sql = undefined;
 }
 
-const fxResult = await getUsdBrlRate(sql);
-
 let featuredError: string | null = null;
-let featuredResult: DirectorySearchResult = {
-  hits: [],
-  totalHits: 0,
-  totalPages: 1,
-  page: 1,
-  limit: 8,
-  facetDistribution: {},
-  engine: "postgres-fallback",
-};
+let allRows: InstitutionFull[] = [];
 
-let simulatorCandidates: MatchCandidate[] = [];
+const [fxResult, loadedRows] = await Promise.all([
+  getUsdBrlRate(sql),
+  sql
+    ? sql<InstitutionFull[]>`
+        SELECT *
+        FROM v_institutions_current
+        ORDER BY numeric_score DESC NULLS LAST, acceptance_rate ASC NULLS LAST, inst_name ASC
+      `.catch((err) => {
+        const message = err instanceof Error ? err.message : String(err);
+        console.warn(`[home] Catalog lookup failed: ${message}`);
+        featuredError =
+          "Conecte o banco de dados PostgreSQL para visualizar as universidades em destaque.";
+        return [] as InstitutionFull[];
+      })
+    : Promise.resolve((() => {
+        featuredError =
+          "Conecte o banco de dados PostgreSQL para visualizar as universidades em destaque.";
+        return [] as InstitutionFull[];
+      })()),
+]);
 
-try {
-  featuredResult = await searchInstitutions(
-    { limit: 8, sort: "numeric_score:desc", page: 1 },
-    { sql }
-  );
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.warn(`[home] Featured universities lookup failed: ${message}`);
-  featuredError =
-    "Conecte o banco de dados PostgreSQL ou o Meilisearch para visualizar as universidades em destaque.";
-}
+allRows = loadedRows;
+const totalHits = allRows.length;
+const topFeaturedHits = allRows.slice(0, 8);
 
-if (sql) {
-  try {
-    simulatorCandidates = await loadMatchCandidates(sql);
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    console.warn(`[home] Simulator candidates lookup failed: ${message}`);
-  }
-}
+const simulatorCandidates: MatchCandidate[] = allRows.map((row) => ({
+  unitid: Number(row.unitid),
+  slug: String(row.slug ?? ""),
+  inst_name: String(row.inst_name ?? ""),
+  city: String(row.city ?? ""),
+  state_abbr: String(row.state_abbr ?? ""),
+  inst_control: toFiniteNumber(row.inst_control) ?? undefined,
+  acceptance_rate: toFiniteNumber(row.acceptance_rate),
+  recommended_gpa_us: toFiniteNumber(row.recommended_gpa_us),
+  out_of_state_tuition_usd: toFiniteNumber(row.out_of_state_tuition_usd),
+  room_and_board_usd: toFiniteNumber(row.room_and_board_usd),
+  books_supplies_usd: toFiniteNumber(row.books_supplies_usd),
+  avg_net_price_usd: toFiniteNumber(row.avg_net_price_usd),
+  intl_aid_estimates_usd: parseAidEstimates(row.intl_aid_estimates_usd),
+  duolingo_accepted: Boolean(row.duolingo_accepted),
+  english_waiver_available: Boolean(row.english_waiver_available),
+  intl_scholarships_available: Boolean(row.intl_scholarships_available),
+  min_toefl_ibt: toFiniteNumber(row.min_toefl_ibt),
+  min_ielts: toFiniteNumber(row.min_ielts),
+  duolingo_min_score: toFiniteNumber(row.duolingo_min_score),
+  overall_grade: typeof row.overall_grade === "string" ? row.overall_grade : null,
+  numeric_score: toFiniteNumber(row.numeric_score),
+}));
 
 const quickFilters = [
   { label: "Com Bolsas", href: "/universidades?scholarships=true" },
@@ -107,7 +149,7 @@ const rankingItems: RankingBentoItem[] = [
   },
 ];
 
-const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => ({
+const flipInstitutions: FlipInstitutionItem[] = topFeaturedHits.map((h) => ({
   unitid: h.unitid,
   slug: h.slug,
   inst_name: h.inst_name,
@@ -126,9 +168,7 @@ const flipInstitutions: FlipInstitutionItem[] = featuredResult.hits.map((h) => (
   top_majors_pt: Array.isArray(h.top_majors_pt) ? h.top_majors_pt : [],
 }));
 
-const akronHero = sql
-  ? await getInstitutionBySlug("university-of-akron-main-campus", sql).catch(() => null)
-  : null;
+const akronHero = allRows.find((r) => r.slug === "university-of-akron-main-campus") ?? null;
 
 const featuredCard: FeaturedReportCard = akronHero
   ? {
@@ -150,9 +190,7 @@ const featuredCard: FeaturedReportCard = akronHero
       tag: "Com Bolsas · EUA",
     };
 
-const heroCampusPhoto = featuredCard.slug
-  ? `/images/universities/${featuredCard.slug}.jpg`
-  : heroCampusImg.src;
+const heroCampusPhoto = `/images/universities/${featuredCard.slug || "university-of-akron-main-campus"}.jpg`;
 
 const homeTitle = "MiranteUSA: Universidades nos EUA com Custos em Reais";
 const homeDescription =
@@ -175,14 +213,14 @@ const homeJsonLd = serializeJsonLd(buildOrganizationAndWebsiteJsonLd());
     client:load
     heroImageSrc={heroCampusPhoto}
     fxRate={fxResult.rate}
-    totalHits={featuredResult.totalHits}
+    totalHits={totalHits}
     quickFilters={quickFilters}
     featuredCard={featuredCard}
   />
 
   <!-- Instant Utility: Live GPA BR->US & Budget Simulator directly below the fold -->
   <HomeLiveSimulator
-    client:load
+    client:visible
     candidates={simulatorCandidates}
     fxRate={fxResult.rate}
   />
@@ -195,8 +233,8 @@ const homeJsonLd = serializeJsonLd(buildOrganizationAndWebsiteJsonLd());
           Universidades em Destaque
         </h2>
         <p class="mt-1 text-sm text-[#475569]">
-          {featuredResult.totalHits > 0
-            ? `Mostrando ${featuredResult.hits.length} de ${featuredResult.totalHits} instituições indexadas com dados oficiais dos EUA. Clique em Comparar para adicionar à bandeja.`
+          {totalHits > 0
+            ? `Mostrando ${topFeaturedHits.length} de ${totalHits} instituições indexadas com dados oficiais dos EUA. Clique em Comparar para adicionar à bandeja.`
             : "Instituições ordenadas pela nota geral MiranteUSA."}
         </p>
       </div>

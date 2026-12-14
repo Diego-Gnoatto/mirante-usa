@@ -38,11 +38,17 @@ if (!definition) {
     Astro.response.status = 503;
   } else {
     try {
-      pageData = await getRankingPageData(definition.slug, { sql });
-      fxResult = await getUsdBrlRate(sql);
+      [pageData, fxResult] = await Promise.all([
+        getRankingPageData(definition.slug, { sql }),
+        getUsdBrlRate(sql),
+      ]);
       Astro.response.headers.set(
         "Cache-Control",
-        "public, s-maxage=86400, stale-while-revalidate=3600"
+        "public, s-maxage=86400, stale-while-revalidate=604800"
+      );
+      Astro.response.headers.set(
+        "CDN-Cache-Control",
+        "public, s-maxage=86400, stale-while-revalidate=604800"
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
@@ -254,6 +260,14 @@ const allCategories = Object.values(RANKING_CATEGORIES);
   </div>
 
   <CompareDrawer slot="floating" />
+
+  {definition && !isErrorResponse && (
+    <script is:inline define:vars={{ categorySlug: definition.slug }}>
+      if (typeof window !== "undefined" && typeof window.miranteTrack === "function") {
+        window.miranteTrack("ranking_view", { slug: categorySlug });
+      }
+    </script>
+  )}
 </BaseLayout>
 
 <style>

@@ -1,0 +1,709 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { isAdminRequest } from "../../lib/admin-auth";
+import { getDb } from "../../lib/db";
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const isAuthenticated = isAdminRequest(Astro.request);
+
+interface KpiSummary {
+  unique_visitors_30d: number;
+  profile_views_30d: number;
+  calculator_completions_30d: number;
+  total_leads: number;
+  leads_30d: number;
+  outbound_clicks_30d: number;
+}
+
+interface ChannelRow {
+  channel: string;
+  events_count: number;
+  leads_count: number;
+  outbound_clicks: number;
+}
+
+interface SchoolDemandRow {
+  unitid: number;
+  slug: string;
+  inst_name: string;
+  city: string;
+  state_abbr: string;
+  profile_views: number;
+  calculator_matches: number;
+  leads_count: number;
+  outbound_clicks: number;
+}
+
+interface LeadCrmRow {
+  id: string;
+  full_name: string;
+  whatsapp: string;
+  email: string;
+  gpa_brazil: string | number | null;
+  gpa_us_converted: string | number | null;
+  english_level: string | null;
+  annual_budget_brl: number | null;
+  target_degree: string;
+  preferred_unitid: number | null;
+  matched_unitids: number[] | null;
+  utm_params: Record<string, string> | null;
+  lead_status: string;
+  created_at: Date | string;
+}
+
+let kpis: KpiSummary = {
+  unique_visitors_30d: 0,
+  profile_views_30d: 0,
+  calculator_completions_30d: 0,
+  total_leads: 0,
+  leads_30d: 0,
+  outbound_clicks_30d: 0,
+};
+let channels: ChannelRow[] = [];
+let schoolLeaderboard: SchoolDemandRow[] = [];
+let leads: LeadCrmRow[] = [];
+let instNameById = new Map<number, { name: string; slug: string; state: string }>();
+let dbError: string | null = null;
+
+if (isAuthenticated) {
+  try {
+    const sql = getDb();
+    const [kpiRows, channelRows, schoolRows, leadRows, allInsts] = await Promise.all([
+      sql<KpiSummary[]>`
+        SELECT
+          (
+            SELECT COUNT(DISTINCT visitor_id)::int
+            FROM product_events
+            WHERE visitor_id IS NOT NULL AND created_at >= NOW() - INTERVAL '30 days'
+          ) AS unique_visitors_30d,
+          (
+            SELECT COALESCE(SUM(profile_views), 0)::int
+            FROM analytics_daily_institution_stats
+            WHERE stat_date >= CURRENT_DATE - 30
+          ) AS profile_views_30d,
+          (
+            SELECT COUNT(*)::int
+            FROM product_events
+            WHERE event_name IN ('calculator_complete', 'lead_submit')
+              AND created_at >= NOW() - INTERVAL '30 days'
+          ) AS calculator_completions_30d,
+          (SELECT COUNT(*)::int FROM student_leads) AS total_leads,
+          (
+            SELECT COUNT(*)::int
+            FROM student_leads
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+          ) AS leads_30d,
+          (
+            SELECT COUNT(*)::int
+            FROM outbound_referral_clicks
+            WHERE created_at >= NOW() - INTERVAL '30 days'
+          ) AS outbound_clicks_30d
+      `,
+      sql<ChannelRow[]>`
+        WITH src_list AS (
+          SELECT COALESCE(NULLIF(utm_source, ''), 'direct / organic') AS channel FROM product_events WHERE created_at >= NOW() - INTERVAL '30 days'
+          UNION
+          SELECT COALESCE(NULLIF(utm_params->>'utm_source', ''), 'direct / organic') AS channel FROM student_leads WHERE created_at >= NOW() - INTERVAL '30 days'
+          UNION
+          SELECT COALESCE(NULLIF(first_touch_utm_source, ''), 'direct / organic') AS channel FROM outbound_referral_clicks WHERE created_at >= NOW() - INTERVAL '30 days'
+        )
+        SELECT
+          s.channel,
+          (
+            SELECT COUNT(*)::int FROM product_events e
+            WHERE COALESCE(NULLIF(e.utm_source, ''), 'direct / organic') = s.channel
+              AND e.created_at >= NOW() - INTERVAL '30 days'
+          ) AS events_count,
+          (
+            SELECT COUNT(*)::int FROM student_leads l
+            WHERE COALESCE(NULLIF(l.utm_params->>'utm_source', ''), 'direct / organic') = s.channel
+              AND l.created_at >= NOW() - INTERVAL '30 days'
+          ) AS leads_count,
+          (
+            SELECT COUNT(*)::int FROM outbound_referral_clicks c
+            WHERE COALESCE(NULLIF(c.first_touch_utm_source, ''), 'direct / organic') = s.channel
+              AND c.created_at >= NOW() - INTERVAL '30 days'
+          ) AS outbound_clicks
+        FROM src_list s
+        ORDER BY leads_count DESC, outbound_clicks DESC, events_count DESC
+        LIMIT 10
+      `,
+      sql<SchoolDemandRow[]>`
+        SELECT
+          i.unitid,
+          i.slug,
+          i.inst_name,
+          i.city,
+          i.state_abbr,
+          COALESCE(SUM(d.profile_views), 0)::int AS profile_views,
+          COALESCE(SUM(d.calculator_matches), 0)::int AS calculator_matches,
+          (
+            SELECT COUNT(*)::int
+            FROM student_leads l
+            WHERE l.preferred_unitid = i.unitid OR i.unitid = ANY(l.matched_unitids)
+          ) AS leads_count,
+          COALESCE(SUM(d.outbound_clicks), 0)::int AS outbound_clicks
+        FROM institutions i
+        LEFT JOIN analytics_daily_institution_stats d
+          ON d.unitid = i.unitid AND d.stat_date >= CURRENT_DATE - 30
+        GROUP BY i.unitid, i.slug, i.inst_name, i.city, i.state_abbr
+        ORDER BY
+          (COALESCE(SUM(d.outbound_clicks), 0) * 5 + COALESCE(SUM(d.profile_views), 0)) DESC,
+          leads_count DESC,
+          (i.unitid = 200800) DESC,
+          i.inst_name ASC
+        LIMIT 25
+      `,
+      sql<LeadCrmRow[]>`
+        SELECT
+          id,
+          full_name,
+          whatsapp,
+          email,
+          gpa_brazil,
+          gpa_us_converted,
+          english_level,
+          annual_budget_brl,
+          target_degree,
+          preferred_unitid,
+          matched_unitids,
+          utm_params,
+          COALESCE(lead_status, 'new') AS lead_status,
+          created_at
+        FROM student_leads
+        ORDER BY created_at DESC
+        LIMIT 50
+      `,
+      sql<{ unitid: number; inst_name: string; slug: string; state_abbr: string }[]>`
+        SELECT unitid, inst_name, slug, state_abbr FROM institutions
+      `,
+    ]);
+
+    if (kpiRows[0]) kpis = kpiRows[0];
+    channels = channelRows;
+    schoolLeaderboard = schoolRows;
+    leads = leadRows;
+    for (const row of allInsts) {
+      instNameById.set(row.unitid, {
+        name: row.inst_name,
+        slug: row.slug,
+        state: row.state_abbr,
+      });
+    }
+  } catch (err) {
+    dbError = err instanceof Error ? err.message : String(err);
+  }
+}
+
+function cleanWhatsappDigits(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) return "";
+  return digits.startsWith("55") ? digits : `55${digits}`;
+}
+
+function formatBrlShort(val: number | null): string {
+  if (typeof val !== "number" || !Number.isFinite(val)) return "—";
+  return `R$ ${Math.round(val).toLocaleString("pt-BR")}/ano`;
+}
+
+function formatDatePt(raw: Date | string): string {
+  const d = raw instanceof Date ? raw : new Date(raw);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+const LEAD_STATUS_OPTIONS = [
+  { value: "new", label: "Novo" },
+  { value: "contacted", label: "Contatado" },
+  { value: "qualified", label: "Qualificado" },
+  { value: "referred", label: "Encaminhado à Univ." },
+  { value: "enrolled", label: "Matriculado" },
+  { value: "archived", label: "Arquivado" },
+];
+---
+
+<BaseLayout
+  title="Dashboard Executivo CEO — MiranteUSA"
+  description="Painel executivo restrito de atribuição, demanda por universidade e ROI de parcerias."
+  noindex={true}
+>
+  <meta name="robots" content="noindex, nofollow" slot="head" />
+
+  <section class="exec-shell container">
+    {!isAuthenticated ? (
+      <div class="card exec-locked-card">
+        <span class="pill">Área Executiva Restrita</span>
+        <h1>Autenticação Necessária</h1>
+        <p>
+          Faça login no portal administrativo para visualizar o Dashboard Executivo do CEO e os relatórios de ROI para universidades parceiras.
+        </p>
+        <a href="/admin" class="btn btn-primary">Ir para Login Administrativo →</a>
+      </div>
+    ) : (
+      <div class="exec-stack">
+        <header class="card exec-header">
+          <div>
+            <div class="exec-pills">
+              <span class="pill pill-brand">Executive BI · First-Party Attribution</span>
+              <span class="pill">Janela: Últimos 30 dias</span>
+            </div>
+            <h1>Dashboard Executivo — MiranteUSA</h1>
+            <p class="exec-subtitle">
+              Atribuição proprietária em tempo real: canais de aquisição, cliques verificados para sites oficiais de universidades e pipeline de estudantes brasileiros.
+            </p>
+          </div>
+          <div class="exec-header-actions">
+            <a href="/admin" class="btn btn-secondary">← Curadoria &amp; Guias</a>
+            <a href="/api/admin/leads.csv" class="btn btn-secondary">Exportar Leads CSV</a>
+            <a
+              href="/admin/partner-report/university-of-akron-main-campus"
+              class="btn btn-primary"
+            >
+              Partner ROI PDF (Akron) ↗
+            </a>
+          </div>
+        </header>
+
+        {dbError && (
+          <div class="card exec-error" role="alert">
+            <strong>Erro ao consultar métricas:</strong> {dbError}
+          </div>
+        )}
+
+        <div class="kpi-grid" aria-label="Indicadores executivos">
+          <article class="card kpi-card">
+            <span class="kpi-label">Visitantes Únicos (30d)</span>
+            <strong class="kpi-value">{kpis.unique_visitors_30d.toLocaleString("pt-BR")}</strong>
+            <span class="kpi-note">First-party IDs sem cookies de terceiros</span>
+          </article>
+
+          <article class="card kpi-card">
+            <span class="kpi-label">Visualizações de Perfis (30d)</span>
+            <strong class="kpi-value">{kpis.profile_views_30d.toLocaleString("pt-BR")}</strong>
+            <span class="kpi-note">Intenção direta por campus</span>
+          </article>
+
+          <article class="card kpi-card">
+            <span class="kpi-label">Leads Qualificados</span>
+            <strong class="kpi-value">{kpis.total_leads.toLocaleString("pt-BR")}</strong>
+            <span class="kpi-note">{kpis.leads_30d} capturados nos últimos 30 dias</span>
+          </article>
+
+          <article class="card kpi-card kpi-card-highlight">
+            <span class="kpi-label">Cliques Oficiais Verificados (30d)</span>
+            <strong class="kpi-value">{kpis.outbound_clicks_30d.toLocaleString("pt-BR")}</strong>
+            <span class="kpi-note">Redirecionamentos auditáveis via /r/[slug]</span>
+          </article>
+        </div>
+
+        <div class="exec-two-col">
+          <section class="card exec-panel" aria-labelledby="channels-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="channels-heading">Funil por Canal (First-Touch UTM)</h2>
+                <p>De onde vêm os estudantes e quais canais geram leads e cliques para universidades.</p>
+              </div>
+            </div>
+            {channels.length === 0 ? (
+              <p class="empty-note">Nenhum evento com UTM registrado nos últimos 30 dias ainda.</p>
+            ) : (
+              <div class="table-wrap">
+                <table class="exec-table">
+                  <thead>
+                    <tr>
+                      <th>Canal (utm_source)</th>
+                      <th>Eventos</th>
+                      <th>Leads</th>
+                      <th>Cliques Univ.</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {channels.map((ch) => (
+                      <tr>
+                        <td><strong>{ch.channel}</strong></td>
+                        <td>{ch.events_count}</td>
+                        <td>{ch.leads_count}</td>
+                        <td>{ch.outbound_clicks}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section class="card exec-panel" aria-labelledby="market-context-heading">
+            <div class="panel-head">
+              <div>
+                <h2 id="market-context-heading">Benchmark Brasil → EUA (Open Doors 2026)</h2>
+                <p>Dados oficiais IIE 2025/26 prontos para reuniões B2B com Diretores de Admissão.</p>
+              </div>
+            </div>
+            <ul class="benchmark-list">
+              <li>
+                <strong>#10 maior origem global:</strong> 17.934 brasileiros nos EUA (<strong>+3,8% YoY</strong>, recorde pós-pandemia, contra queda global de -2,7% nos EUA).
+              </li>
+              <li>
+                <strong>US$ 1,202 bilhão</strong> de impacto econômico anual de estudantes brasileiros nas universidades e cidades americanas.
+              </li>
+              <li>
+                <strong>45% das universidades dos EUA</strong> classificam o Brasil como prioridade Top-4 mundial de recrutamento em graduação (#4 global).
+              </li>
+              <li>
+                <strong>13,7% em Community Colleges</strong> (vs. 1,0% Índia e 1,4% China), validando rotas acessíveis 2+2 e universidades públicas regionais.
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <section class="card exec-panel" aria-labelledby="schools-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="schools-heading">Demanda &amp; Referrals por Universidade (Prova de ROI B2B)</h2>
+              <p>Gere em 1 clique o relatório executivo em inglês para apresentar ao Diretor de Admissão de cada campus.</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="exec-table">
+              <thead>
+                <tr>
+                  <th>Universidade</th>
+                  <th>UF</th>
+                  <th>Views (30d)</th>
+                  <th>Matches Calc.</th>
+                  <th>Leads Associados</th>
+                  <th>Cliques Site Oficial</th>
+                  <th>Relatório B2B (EN)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {schoolLeaderboard.map((school) => (
+                  <tr>
+                    <td>
+                      <a href={`/universidade/${school.slug}`} target="_blank" rel="noopener">
+                        <strong>{school.inst_name}</strong>
+                      </a>
+                    </td>
+                    <td>{school.state_abbr}</td>
+                    <td>{school.profile_views}</td>
+                    <td>{school.calculator_matches}</td>
+                    <td><strong>{school.leads_count}</strong></td>
+                    <td><strong>{school.outbound_clicks}</strong></td>
+                    <td>
+                      <a
+                        href={`/admin/partner-report/${school.slug}`}
+                        class="btn btn-secondary btn-xs"
+                      >
+                        Partner ROI PDF ↗
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card exec-panel" aria-labelledby="crm-heading">
+          <div class="panel-head">
+            <div>
+              <h2 id="crm-heading">CRM de Leads Capturados (Nomes Reais de Universidades)</h2>
+              <p>Atualize o status do funil comercial e acione o estudante ou família em 1 clique via WhatsApp.</p>
+            </div>
+          </div>
+          {leads.length === 0 ? (
+            <p class="empty-note">Nenhum lead capturado ainda.</p>
+          ) : (
+            <div class="table-wrap">
+              <table class="exec-table">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Estudante</th>
+                    <th>Perfil &amp; Orçamento</th>
+                    <th>Universidades (Preferida + Top Matches)</th>
+                    <th>Origem UTM</th>
+                    <th>Status</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leads.map((lead) => {
+                    const prefSchool = lead.preferred_unitid
+                      ? instNameById.get(lead.preferred_unitid)
+                      : undefined;
+                    const topMatchedNames = (lead.matched_unitids ?? [])
+                      .slice(0, 3)
+                      .map((uid) => instNameById.get(uid)?.name || `#${uid}`);
+                    const waDigits = cleanWhatsappDigits(lead.whatsapp);
+                    const firstName = lead.full_name.trim().split(/\s+/)[0] || "";
+                    const waUrl = waDigits
+                      ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                          `Olá ${firstName}, tudo bem? Aqui é da equipe MiranteUSA sobre o seu plano de estudos nos Estados Unidos!`
+                        )}`
+                      : null;
+                    const utmSrc =
+                      lead.utm_params?.utm_source || "direct";
+                    return (
+                      <tr>
+                        <td>{formatDatePt(lead.created_at)}</td>
+                        <td>
+                          <strong>{lead.full_name}</strong>
+                          <div class="cell-sub">{lead.email}</div>
+                        </td>
+                        <td>
+                          <span>{lead.target_degree.toUpperCase()}</span>
+                          {lead.gpa_us_converted && (
+                            <span> · GPA {Number(lead.gpa_us_converted).toFixed(2)}</span>
+                          )}
+                          <div class="cell-sub">{formatBrlShort(lead.annual_budget_brl)}</div>
+                        </td>
+                        <td>
+                          {prefSchool && (
+                            <div class="pref-pill">★ {prefSchool.name} ({prefSchool.state})</div>
+                          )}
+                          <div class="cell-sub">
+                            {topMatchedNames.length > 0
+                              ? topMatchedNames.join(", ")
+                              : "Orientação personalizada"}
+                          </div>
+                        </td>
+                        <td><span class="pill">{utmSrc}</span></td>
+                        <td>
+                          <select
+                            class="lead-status-select"
+                            data-lead-id={lead.id}
+                            aria-label={`Status de ${lead.full_name}`}
+                          >
+                            {LEAD_STATUS_OPTIONS.map((opt) => (
+                              <option
+                                value={opt.value}
+                                selected={lead.lead_status === opt.value}
+                              >
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td>
+                          {waUrl && (
+                            <a
+                              href={waUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              class="btn btn-primary btn-xs"
+                            >
+                              WhatsApp ↗
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  document.querySelectorAll<HTMLSelectElement>(".lead-status-select").forEach((sel) => {
+    sel.addEventListener("change", async () => {
+      const leadId = sel.dataset.leadId;
+      if (!leadId) return;
+      sel.disabled = true;
+      try {
+        await fetch(`/api/admin/leads/${encodeURIComponent(leadId)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ lead_status: sel.value }),
+        });
+      } finally {
+        sel.disabled = false;
+      }
+    });
+  });
+</script>
+
+<style>
+  .exec-shell {
+    padding-block: var(--space-8) var(--space-16);
+  }
+  .exec-locked-card {
+    max-width: 520px;
+    margin-inline: auto;
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+  .exec-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .exec-header {
+    padding: var(--space-6) var(--space-8);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-5);
+  }
+  .exec-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+  .exec-header h1 {
+    margin: 0 0 var(--space-1) 0;
+    font-size: var(--text-2xl);
+  }
+  .exec-subtitle {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: var(--text-sm);
+    max-width: 68ch;
+  }
+  .exec-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .kpi-card {
+    padding: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+  }
+  .kpi-card-highlight {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+  .kpi-label {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+  .kpi-value {
+    font-size: var(--text-3xl);
+    line-height: 1.1;
+    font-weight: 800;
+  }
+  .kpi-note {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+  .exec-two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5);
+  }
+  .exec-panel {
+    padding: var(--space-6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+  .panel-head h2 {
+    margin: 0 0 4px 0;
+    font-size: var(--text-lg);
+  }
+  .panel-head p {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+  .table-wrap {
+    overflow-x: auto;
+  }
+  .exec-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .exec-table th,
+  .exec-table td {
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+    vertical-align: top;
+  }
+  .exec-table th {
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--color-ink-muted);
+  }
+  .cell-sub {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+    margin-top: 2px;
+  }
+  .pref-pill {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-brand);
+  }
+  .benchmark-list {
+    margin: 0;
+    padding-left: var(--space-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+  }
+  .btn-xs {
+    padding: 6px 10px;
+    font-size: var(--text-xs);
+  }
+  .lead-status-select {
+    padding: 5px 8px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    font-size: var(--text-xs);
+  }
+  .empty-note {
+    margin: 0;
+    color: var(--color-ink-muted);
+    font-size: var(--text-sm);
+  }
+  .exec-error {
+    padding: var(--space-4);
+    border-color: #ef4444;
+    color: #b91c1c;
+  }
+  @media (max-width: 960px) {
+    .kpi-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .exec-two-col {
+      grid-template-columns: 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .kpi-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

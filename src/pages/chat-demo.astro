@@ -1,0 +1,16 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import MiranteAssistantChat from "../components/chat/MiranteAssistantChat";
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<BaseLayout
+  title="Concierge MiranteUSA — Demo Interativo"
+  description="Converse com o Concierge MiranteUSA para comparar universidades americanas, custos em BRL e bolsas."
+  noindex={true}
+>
+  <section class="container py-8">
+    <MiranteAssistantChat client:load />
+  </section>
+</BaseLayout>

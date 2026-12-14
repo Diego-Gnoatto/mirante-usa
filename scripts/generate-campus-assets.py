@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Resumable campus reference fetcher + gflow image i2i generator for NicheEdu Brasil.
+Resumable campus reference fetcher + gflow image i2i generator for MiranteUSA.
 Usage:
   python scripts/generate-campus-assets.py --refs-only
   python scripts/generate-campus-assets.py
@@ -25,7 +25,7 @@ OUT_DIR = ROOT / "public" / "images" / "universities"
 GFLOW_EXE = Path(os.environ.get("USERPROFILE", "")) / ".gflow-venv" / "Scripts" / "gflow.exe"
 
 HEADERS = {
-    "User-Agent": "NicheEduBrasilAssetPipeline/1.0 (contact@nicheedu.local)"
+    "User-Agent": "MiranteUSAAssetPipeline/1.0 (contact@miranteusa.com.br)"
 }
 
 BAD_NAME_TOKENS = (

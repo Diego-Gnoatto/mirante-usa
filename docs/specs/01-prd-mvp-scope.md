@@ -1,7 +1,7 @@
 # 01. Product Requirements Document (PRD) & MVP Scope
 
 ## 1. Product Vision & Positioning
-Build a **data-driven US higher-education discovery and matching platform** tailored exclusively for Brazilian students, modeled on **Niche.com’s** programmatic directory and student-matching architecture. The platform replaces opaque agency brochures with transparent US institutional metrics, localized cost-of-attendance calculators (USD to BRL), and automated profile-to-university matching.
+Build a **data-driven US higher-education discovery and matching platform** tailored exclusively for Brazilian students, built around MiranteUSA's programmatic directory and student-matching architecture. The platform replaces opaque agency brochures with transparent US institutional metrics, localized cost-of-attendance calculators (USD to BRL), and automated profile-to-university matching.
 
 ## 2. Core User Personas
 * **Prospective Brazilian Student / Parent (B2C):** Filters US universities by real out-of-state tuition, scholarships, TOEFL/IELTS minimums, and admission probability before sharing contact information.

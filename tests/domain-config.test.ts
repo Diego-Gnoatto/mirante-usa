@@ -36,6 +36,5 @@ describe("domain configuration and canonical host redirect", () => {
   test("AGENTS.md references H:\\miranteusa workspace path", () => {
     const agents = readFileSync("AGENTS.md", "utf-8");
     expect(agents).toContain("H:\\miranteusa");
-    expect(agents).not.toContain("H:\\niche agency");
   });
 });

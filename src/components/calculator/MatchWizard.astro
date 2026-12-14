@@ -336,6 +336,15 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
         <p id="unlocked-subtitle" class="report-subtitle"></p>
       </div>
       <div class="report-topbar-actions no-print">
+        <a
+          id="share-parents-whatsapp-btn"
+          href="https://wa.me/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="btn btn-secondary"
+        >
+          Enviar meu plano para meus pais no WhatsApp
+        </a>
         <button type="button" id="print-report-btn" class="btn btn-primary">
           Imprimir / Salvar PDF
         </button>
@@ -372,6 +381,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     type UniversityMatchResult,
   } from "../../lib/matching";
   import { formatBrl, formatUsd } from "../../lib/currency";
+  import { buildParentWhatsappShareText } from "../../lib/whatsapp-share";
 
   interface BootstrapData {
     candidates: MatchCandidate[];
@@ -405,13 +415,42 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
     }
   }
 
+  interface StoredAttribution {
+    visitorId: string | null;
+    firstTouch: Record<string, string>;
+    lastTouch: Record<string, string>;
+  }
+
+  function readStoredAttribution(): StoredAttribution {
+    const win = window as Window & {
+      __miranteGetAttribution?: () => {
+        visitorId: string;
+        firstTouch: Record<string, string>;
+        lastTouch: Record<string, string>;
+      };
+    };
+    if (typeof win.__miranteGetAttribution === "function") {
+      return win.__miranteGetAttribution();
+    }
+    let firstTouch: Record<string, string> = {};
+    let lastTouch: Record<string, string> = {};
+    let visitorId: string | null = null;
+    try {
+      visitorId = localStorage.getItem("mirante_vid");
+      firstTouch = JSON.parse(localStorage.getItem("mirante_ft_utm") || "{}") || {};
+      lastTouch = JSON.parse(localStorage.getItem("mirante_lt_utm") || "{}") || {};
+    } catch {}
+    return { visitorId, firstTouch, lastTouch };
+  }
+
   function extractUtmParams(): Record<string, string> {
+    const stored = readStoredAttribution();
     const params = new URLSearchParams(window.location.search);
-    const utm: Record<string, string> = {};
+    const utm: Record<string, string> = { ...stored.firstTouch };
     const keys = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"];
     for (const key of keys) {
       const val = params.get(key)?.trim();
-      if (val) {
+      if (val && !utm[key]) {
         utm[key] = val.slice(0, 200);
       }
     }
@@ -861,6 +900,7 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
       leadSubmitBtn.textContent = "Processando...";
 
       try {
+        const storedAttr = readStoredAttribution();
         const res = await fetch("/api/lead", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -875,6 +915,10 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
             matched_unitids: latestPreview?.matches.map((m) => m.unitid) ?? [],
             utm_params: extractUtmParams(),
             preferred_unitid: bootstrap.preferredUnitid,
+            visitor_id: storedAttr.visitorId,
+            last_touch_utm_source: storedAttr.lastTouch.utm_source ?? null,
+            last_touch_utm_medium: storedAttr.lastTouch.utm_medium ?? null,
+            last_touch_utm_campaign: storedAttr.lastTouch.utm_campaign ?? null,
           }),
         });
 
@@ -940,6 +984,32 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
           }
         }
 
+        const shareWhatsappLink = root.querySelector<HTMLAnchorElement>(
+          "#share-parents-whatsapp-btn"
+        );
+        if (shareWhatsappLink) {
+          const shareText = buildParentWhatsappShareText({
+            studentName: fullName,
+            gpaUs: typeof data.gpaUs === "number" ? data.gpaUs : null,
+            fxRate: data.fxRate ?? bootstrap.fxRate,
+            matches: effectiveMatches.map((m) => ({
+              inst_name: m.inst_name,
+              state_abbr: m.state_abbr,
+              tier: m.tier,
+              est_net_usd: m.estNetUsd ?? null,
+            })),
+          });
+          shareWhatsappLink.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+        }
+
+        const winTrack = window as Window & {
+          miranteTrack?: (name: string, payload?: Record<string, unknown>) => void;
+        };
+        winTrack.miranteTrack?.("lead_submit", {
+          unitid: bootstrap.preferredUnitid,
+          properties: { matches_count: effectiveMatches.length, degree },
+        });
+
         showStep(4);
       } catch {
         leadErrorEl.textContent =
@@ -953,6 +1023,15 @@ const formattedRate = fxRate.toFixed(2).replace(".", ",");
 
     root.querySelector("#print-report-btn")?.addEventListener("click", () => {
       window.print();
+    });
+
+    root.querySelector("#share-parents-whatsapp-btn")?.addEventListener("click", () => {
+      const winTrack = window as Window & {
+        miranteTrack?: (name: string, payload?: Record<string, unknown>) => void;
+      };
+      winTrack.miranteTrack?.("whatsapp_parent_share", {
+        unitid: bootstrap.preferredUnitid,
+      });
     });
 
     root.querySelector("#restart-wizard-btn")?.addEventListener("click", () => {

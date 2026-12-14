@@ -34,7 +34,7 @@ Click link
   → If external page: normal navigation
 ```
 - Use `DrawerClose` asChild wrapper or `onOpenChange` callback
-- Leverage existing `__nicheScrollTo` global for smooth scroll
+- Leverage existing `__miranteScrollTo` global for smooth scroll
 
 ### 5. Styling (Apple Design + Brand)
 - **Typography**: Fraunces (display), Plus Jakarta Sans (UI), JetBrains Mono (FX rate)

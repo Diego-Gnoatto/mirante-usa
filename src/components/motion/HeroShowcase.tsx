@@ -1,12 +1,10 @@
 ﻿import * as React from "react";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
-import {
-  MagnifyingGlass,
-  ArrowRight,
-  ShieldCheck,
-  SlidersHorizontal,
-} from "@phosphor-icons/react";
+import { MagnifyingGlass } from "@phosphor-icons/react/dist/csr/MagnifyingGlass";
+import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
+import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
+import { SlidersHorizontal } from "@phosphor-icons/react/dist/csr/SlidersHorizontal";
 import { Button } from "@/components/ui/button";
 
 gsap.registerPlugin(useGSAP);
@@ -72,19 +70,24 @@ export function HeroShowcase({
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
       const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-      tl.to(".hero-stagger", {
-        y: 0,
-        opacity: 1,
-        duration: 0.58,
-        stagger: 0.07,
-      }).to(
+      tl.fromTo(
+        ".hero-stagger",
+        { y: 8 },
+        {
+          y: 0,
+          duration: 0.48,
+          stagger: 0.06,
+          clearProps: "transform",
+        }
+      ).fromTo(
         ".hero-media-frame",
+        { scale: 0.985 },
         {
           scale: 1,
-          opacity: 1,
-          duration: 0.65,
+          duration: 0.55,
+          clearProps: "transform",
         },
-        "-=0.42"
+        "-=0.38"
       );
     },
     { scope: containerRef }
@@ -191,11 +194,29 @@ export function HeroShowcase({
           {/* Right campus photography + frosted MiranteUSA Rating */}
           <div className="relative lg:col-span-5">
             <div className="hero-media-frame group relative overflow-hidden rounded-[22px] border border-white/15 bg-[#071529] shadow-[0_24px_48px_-12px_rgba(0,0,0,0.5)]">
-              <img
-                src={heroImageSrc}
-                alt={`Campus da ${featuredCard.name}`}
-                className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-              />
+              <picture>
+                {heroImageSrc.endsWith(".jpg") && (
+                  <>
+                    <source
+                      srcSet={heroImageSrc.replace(/\.jpg$/i, ".avif")}
+                      type="image/avif"
+                    />
+                    <source
+                      srcSet={heroImageSrc.replace(/\.jpg$/i, ".webp")}
+                      type="image/webp"
+                    />
+                  </>
+                )}
+                <img
+                  src={heroImageSrc}
+                  alt={`Campus da ${featuredCard.name}`}
+                  width={1200}
+                  height={670}
+                  fetchPriority="high"
+                  decoding="async"
+                  className="aspect-[4/3] w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                />
+              </picture>
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071529]/65 via-transparent to-transparent"
@@ -214,6 +235,12 @@ export function HeroShowcase({
             <div className="hero-floating-wrap mt-4 sm:absolute sm:-bottom-5 sm:-left-6 sm:mt-0 sm:w-[310px]">
               <a
                 href={`/universidade/${featuredCard.slug}`}
+                onClick={() => {
+                  const tracker = (window as unknown as {
+                    miranteTrack?: (e: string, p?: Record<string, unknown>) => void;
+                  }).miranteTrack;
+                  tracker?.("hero_featured_click", { slug: featuredCard.slug });
+                }}
                 className="hero-floating-card block rounded-[20px] border border-white/75 bg-white/94 p-4 text-[#1D1D1F] shadow-[0_20px_42px_-10px_rgba(7,21,41,0.42)] backdrop-blur-md"
               >
                 <div className="mb-2.5 flex items-center justify-between">

@@ -3,9 +3,9 @@ import { readFileSync } from "node:fs";
 import {
   convertBrazilGpaToUs,
   computeUniversityMatches,
-  leadPayloadSchema,
   type MatchCandidate,
 } from "../src/lib/matching";
+import { leadPayloadSchema } from "../src/lib/matching-schema";
 import {
   handleLeadPost,
   insertStudentLeadDb,

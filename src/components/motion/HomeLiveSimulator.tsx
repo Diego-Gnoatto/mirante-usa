@@ -1,6 +1,8 @@
 import * as React from "react";
 import NumberFlow, { NumberFlowGroup, continuous } from "@number-flow/react";
-import { PlusIcon, CheckIcon, ArrowRightIcon } from "@phosphor-icons/react";
+import { Plus as PlusIcon } from "@phosphor-icons/react/dist/csr/Plus";
+import { Check as CheckIcon } from "@phosphor-icons/react/dist/csr/Check";
+import { ArrowRight as ArrowRightIcon } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { GradeBadge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import {

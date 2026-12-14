@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TenantBotConfig",
+  "type": "object",
+  "required": ["tenant_id", "active", "allowed_domains", "ui", "agent", "lead_capture", "quotas"],
+  "properties": {
+    "tenant_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "active": { "type": "boolean" },
+    "allowed_domains": {
+      "type": "array",
+      "items": { "type": "string", "format": "uri" },
+      "minItems": 1
+    },
+    "ui": {
+      "type": "object",
+      "required": ["brand_name", "primary_color", "position", "welcome_message"],
+      "properties": {
+        "brand_name": { "type": "string" },
+        "primary_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "accent_color": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+        "position": { "type": "string", "enum": ["bottom-right", "bottom-left"] },
+        "welcome_message": { "type": "string" },
+        "placeholder": { "type": "string" },
+        "quick_cards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["label", "payload"],
+            "properties": {
+              "label": { "type": "string" },
+              "payload": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "routing": {
+      "type": "object",
+      "properties": {
+        "enable_workers_ai_triage": { "type": "boolean", "default": true },
+        "edge_fast_model": { "type": "string" },
+        "complex_reasoning_model": { "type": "string", "default": "gemini-2.5-flash" }
+      }
+    },
+    "agent": {
+      "type": "object",
+      "required": ["tone", "objective"],
+      "properties": {
+        "temperature": { "type": "number", "minimum": 0, "maximum": 1 },
+        "max_output_tokens": { "type": "integer", "minimum": 100, "maximum": 2048 },
+        "tone": { "type": "string" },
+        "objective": { "type": "string" },
+        "knowledge_base_namespace": { "type": "string" },
+        "fallback_contact": { "type": "string" }
+      }
+    },
+    "lead_capture": {
+      "type": "object",
+      "required": ["required_fields"],
+      "properties": {
+        "required_fields": { "type": "array", "items": { "type": "string" } },
+        "webhook_url": { "type": "string", "format": "uri" }
+      }
+    },
+    "quotas": {
+      "type": "object",
+      "required": ["max_messages_per_session", "requests_per_minute_per_ip"],
+      "properties": {
+        "max_messages_per_session": { "type": "integer", "minimum": 5 },
+        "requests_per_minute_per_ip": { "type": "integer", "minimum": 1 }
+      }
+    }
+  }
+}

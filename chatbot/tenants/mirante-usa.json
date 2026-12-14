@@ -1,0 +1,46 @@
+{
+  "tenant_id": "mirante-usa",
+  "active": true,
+  "allowed_domains": [
+    "https://miranteusa.com.br",
+    "https://www.miranteusa.com.br",
+    "http://localhost:8787",
+    "http://127.0.0.1:8787",
+    "http://localhost:4323",
+    "http://localhost:4321"
+  ],
+  "ui": {
+    "brand_name": "Mirante USA",
+    "primary_color": "#0F4C81",
+    "accent_color": "#E63946",
+    "position": "bottom-right",
+    "welcome_message": "Olá! Quer descobrir quais universidades nos EUA combinam com seu perfil e orçamento?",
+    "placeholder": "Digite sua dúvida...",
+    "quick_cards": [
+      { "label": "Bolsas de Estudo", "payload": "INTENT_SCHOLARSHIPS" },
+      { "label": "Custos e Orçamento", "payload": "INTENT_COSTS" },
+      { "label": "Falar com Consultor", "payload": "INTENT_HUMAN_HANDOFF" }
+    ]
+  },
+  "routing": {
+    "enable_workers_ai_triage": true,
+    "edge_fast_model": "@cf/qwen/qwen1.5-7b-chat-awq",
+    "complex_reasoning_model": "gemini-flash-latest"
+  },
+  "agent": {
+    "temperature": 0.4,
+    "max_output_tokens": 500,
+    "tone": "Acolhedor, consultivo, direto e encorajador (Português do Brasil).",
+    "objective": "Qualificar estudantes interessados em estudar nos EUA e coletar Nome, WhatsApp/Email, Curso de interesse e Orçamento estimado.",
+    "knowledge_base_namespace": "mirante_v2",
+    "fallback_contact": "https://wa.me/5511999998888"
+  },
+  "lead_capture": {
+    "required_fields": ["name", "whatsapp_or_email", "study_goal"],
+    "webhook_url": "http://localhost:4323/api/lead"
+  },
+  "quotas": {
+    "max_messages_per_session": 30,
+    "requests_per_minute_per_ip": 15
+  }
+}

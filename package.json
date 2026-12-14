@@ -1,5 +1,5 @@
 {
-  "name": "niche-edu",
+  "name": "mirante-usa",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -16,6 +16,7 @@
     "sync:search": "bun run scripts/sync-meilisearch.ts"
   },
   "dependencies": {
+    "@assistant-ui/react": "^0.15.38",
     "@astrojs/node": "^9.0.0",
     "@astrojs/react": "^4.2.0",
     "@base-ui/react": "^1.9.0",

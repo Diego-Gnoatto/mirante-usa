@@ -10,16 +10,16 @@ describe("workspace isolation and project scaffold", () => {
     expect(rules).toContain("alw-paperclip");
   });
 
-  test("docker-compose defines isolated niche-edu meilisearch service", () => {
+  test("docker-compose defines isolated mirante-usa meilisearch service", () => {
     const compose = readFileSync("docker-compose.yml", "utf-8");
-    expect(compose).toContain("name: niche-edu");
-    expect(compose).toContain("niche-edu-meilisearch");
+    expect(compose).toContain("name: mirante-usa");
+    expect(compose).toContain("mirante-usa-meilisearch");
     expect(compose).toContain("getmeili/meilisearch");
   });
 
   test("normalized specs exist in docs/specs and package.json has astro + deps", () => {
     expect(existsSync("docs/specs/01-prd-mvp-scope.md")).toBe(true);
-    expect(existsSync("docs/specs/04-niche-clean-room-spec.md")).toBe(true);
+    expect(existsSync("docs/specs/04-clean-room-rating-spec.md")).toBe(true);
     const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
     expect(pkg.dependencies.astro).toBeDefined();
     expect(pkg.dependencies.postgres).toBeDefined();

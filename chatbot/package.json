@@ -1,0 +1,19 @@
+{
+  "name": "mirante-chatbot-edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun run server-local.ts",
+    "dev:wrangler": "bunx wrangler dev",
+    "deploy": "bunx wrangler deploy",
+    "build:widget": "bun build src/widget/loader.ts --outfile dist/widget.js --minify --target browser",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.widget.json --noEmit",
+    "test": "bun test"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250518.0",
+    "@types/bun": "^1.2.4",
+    "typescript": "^5.7.3"
+  }
+}

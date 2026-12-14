@@ -1,22 +1,22 @@
-# Niche-Style US Higher-Ed Discovery Platform (Brazil MVP) Implementation Plan
+# MiranteUSA US Higher-Ed Discovery Platform (Brazil MVP) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Build an isolated, clean-room Niche.com-style US higher-education discovery, comparison, and student-matching MVP for Brazilian students inside `H:\niche agency`, backed by a dedicated Supabase PostgreSQL project and a local isolated Meilisearch container.
+**Goal:** Build an isolated, clean-room MiranteUSA US higher-education discovery, comparison, and student-matching MVP for Brazilian students inside `H:\Miranteusa`, backed by a dedicated Supabase PostgreSQL project and a local isolated Meilisearch container.
 
 **Architecture:** Astro 5 SSR (`@astrojs/node` standalone) + TypeScript + Vanilla CSS frontend served against a dedicated Supabase PostgreSQL database (`postgres` driver via `DATABASE_URL`) and an isolated Kiri/Docker Meilisearch instance (`institutions_index`). Bun scripts ingest federal IPEDS data from the Urban Institute API, compute proprietary `A+`–`D-` grades, seed Brazil admissions guides, and sync Meilisearch; a password-protected `/admin` console manages Brazil guides (auto-syncing Meilisearch on save) and exports captured leads without touching Agência Local Web's infrastructure.
 
 **Tech Stack:** Astro 5, TypeScript, Vanilla CSS, Bun 1.4.5 (`bun test` + script runner), `postgres` (Postgres.js), `meilisearch`, `zod`, `@astrojs/node`, Docker Compose (Kiri engine).
 
-**Spec:** [2026-11-27-niche-edu-mvp-design.md](../../specs/2026-11-27-niche-edu-mvp-design.md)
+**Spec:** [2026-11-27-miranteusa-mvp-design.md](../../specs/2026-11-27-miranteusa-mvp-design.md)
 
 ## Global Constraints
 
-- **Strict Isolation:** Never connect to Agência Local Web's running `espocrm`, `espocrm-db`, `espocrm-whatsapp`, `alw-paperclip`, or shared Supabase project. All containers use Compose project `niche-edu` with dedicated network/volumes; all agent rules/skills/docs live strictly inside `H:\niche agency`.
+- **Strict Isolation:** Never connect to Agência Local Web's running `espocrm`, `espocrm-db`, `espocrm-whatsapp`, `alw-paperclip`, or shared Supabase project. All containers use Compose project `mirante-usa` with dedicated network/volumes; all agent rules/skills/docs live strictly inside `H:\Miranteusa`.
 - **No Hardcoded Mock Data in UI:** `/universidades`, `/universidade/[slug]`, `/comparar`, `/rankings/[category]`, and the Calculator must render dynamically from PostgreSQL / Meilisearch.
 - **No Phase 1 CRM or Affiliate UI:** No EspoCRM webhook calls and no outbound `partner_affiliate_url` links rendered in Phase 1 UI.
 - **IPEDS & International Accuracy:** Label approximated international net-price tiers clearly as estimates (`out_of_state_tuition_usd` minus institutional grant estimates, never US domestic Pell Grant figures). Bypass undergrad probability/cost scoring when `target_degree` is `'grad'` or `'english'`.
-- **Portuguese UX & Clean-Room Boundary:** User-facing copy in Brazilian Portuguese (`pt-BR`), clean-room Astro/Vanilla CSS components implementing Niche UX patterns without external UI frameworks.
+- **Portuguese UX & Clean-Room Boundary:** User-facing copy in Brazilian Portuguese (`pt-BR`), clean-room Astro/Vanilla CSS components implementing Mirante UX patterns without external UI frameworks.
 
 ## Review Focus
 
@@ -31,26 +31,26 @@
 ### Task 1: Workspace Isolation, Compose Setup, and Astro Project Scaffold
 
 **Files:**
-- Create: `H:\niche agency\AGENTS.md`
-- Create: `H:\niche agency\.agents\rules\project-isolation.md`
-- Create: `H:\niche agency\docs\specs\01-prd-mvp-scope.md`
-- Create: `H:\niche agency\docs\specs\02-system-architecture.md`
-- Create: `H:\niche agency\docs\specs\03-database-and-etl-schema.md`
-- Create: `H:\niche agency\docs\specs\04-niche-clean-room-spec.md`
-- Create: `H:\niche agency\docker-compose.yml`
-- Create: `H:\niche agency\.env.example`
-- Create: `H:\niche agency\.gitignore`
-- Create: `H:\niche agency\package.json`
-- Create: `H:\niche agency\tsconfig.json`
-- Create: `H:\niche agency\astro.config.mjs`
-- Create: `H:\niche agency\src\styles\tokens.css`
-- Create: `H:\niche agency\src\styles\global.css`
-- Create: `H:\niche agency\src\layouts\BaseLayout.astro`
-- Test: `H:\niche agency\tests\workspace-isolation.test.ts`
+- Create: `H:\Miranteusa\AGENTS.md`
+- Create: `H:\Miranteusa\.agents\rules\project-isolation.md`
+- Create: `H:\Miranteusa\docs\specs\01-prd-mvp-scope.md`
+- Create: `H:\Miranteusa\docs\specs\02-system-architecture.md`
+- Create: `H:\Miranteusa\docs\specs\03-database-and-etl-schema.md`
+- Create: `H:\Miranteusa\docs\specs\04-clean-room-rating-spec.md`
+- Create: `H:\Miranteusa\docker-compose.yml`
+- Create: `H:\Miranteusa\.env.example`
+- Create: `H:\Miranteusa\.gitignore`
+- Create: `H:\Miranteusa\package.json`
+- Create: `H:\Miranteusa\tsconfig.json`
+- Create: `H:\Miranteusa\astro.config.mjs`
+- Create: `H:\Miranteusa\src\styles\tokens.css`
+- Create: `H:\Miranteusa\src\styles\global.css`
+- Create: `H:\Miranteusa\src\layouts\BaseLayout.astro`
+- Test: `H:\Miranteusa\tests\workspace-isolation.test.ts`
 
 **Interfaces:**
-- Consumes: Existing 4 root spec files (`prd_and_mvp_scope.md`, `system_architecture_blueprint.md`, `database_and_ipeds_etl_schema.md`, `niche_clean_room_ui_spec.md`).
-- Produces: Project-isolated workspace rules, `docker-compose.yml` (`niche-edu-meilisearch` on port `7700`), Astro 5 SSR config (`@astrojs/node` standalone), and `BaseLayout.astro` + CSS design tokens.
+- Consumes: Existing 4 root spec files (`prd_and_mvp_scope.md`, `system_architecture_blueprint.md`, `database_and_ipeds_etl_schema.md`, `clean_room_rating_spec.md`).
+- Produces: Project-isolated workspace rules, `docker-compose.yml` (`mirante-usa-meilisearch` on port `7700`), Astro 5 SSR config (`@astrojs/node` standalone), and `BaseLayout.astro` + CSS design tokens.
 
 - [ ] **Step 1: Write the failing workspace & config smoke test**
 
@@ -67,16 +67,16 @@ describe("workspace isolation and project scaffold", () => {
     expect(rules).toContain("alw-paperclip");
   });
 
-  test("docker-compose defines isolated niche-edu meilisearch service", () => {
+  test("docker-compose defines isolated mirante-usa meilisearch service", () => {
     const compose = readFileSync("docker-compose.yml", "utf-8");
-    expect(compose).toContain("name: niche-edu");
-    expect(compose).toContain("niche-edu-meilisearch");
+    expect(compose).toContain("name: mirante-usa");
+    expect(compose).toContain("mirante-usa-meilisearch");
     expect(compose).toContain("getmeili/meilisearch");
   });
 
   test("normalized specs exist in docs/specs and package.json has astro + deps", () => {
     expect(existsSync("docs/specs/01-prd-mvp-scope.md")).toBe(true);
-    expect(existsSync("docs/specs/04-niche-clean-room-spec.md")).toBe(true);
+    expect(existsSync("docs/specs/04-clean-room-rating-spec.md")).toBe(true);
     const pkg = JSON.parse(readFileSync("package.json", "utf-8"));
     expect(pkg.dependencies.astro).toBeDefined();
     expect(pkg.dependencies.postgres).toBeDefined();
@@ -93,7 +93,7 @@ Expected: FAIL because `AGENTS.md`, `docker-compose.yml`, and `package.json` do 
 
 - [ ] **Step 3: Initialize git repo (if absent), create isolation rules, copy specs into `docs/specs/`, and scaffold Astro + `docker-compose.yml`**
 
-Create `AGENTS.md` and `.agents/rules/project-isolation.md` (strictly forbidding connection to Agência Local Web's `espocrm*`, `alw-paperclip`, or shared Supabase/MCPs). Copy the 4 root specs into `docs/specs/01-prd-mvp-scope.md` through `04-niche-clean-room-spec.md`. Create `docker-compose.yml` (`name: niche-edu`, service `meilisearch`, container `niche-edu-meilisearch`, image `getmeili/meilisearch:v1.12`, port `${MEILISEARCH_PORT:-7700}:7700`, volume `niche_edu_meili_data`, isolated network `niche_edu_net`), `.env.example` (`DATABASE_URL`, `MEILISEARCH_HOST`, `MEILISEARCH_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`), `.gitignore` (ignoring `node_modules/`, `.env`, `dist/`, `.astro/`), `package.json`, `tsconfig.json`, `astro.config.mjs` (`output: 'server'`, `adapter: node({ mode: 'standalone' })`), `src/styles/tokens.css` (Niche-inspired clean editorial palette, typography, grade badge colors `A+`..`D-`), `src/styles/global.css`, and `src/layouts/BaseLayout.astro`. Install dependencies with `bun install`.
+Create `AGENTS.md` and `.agents/rules/project-isolation.md` (strictly forbidding connection to Agência Local Web's `espocrm*`, `alw-paperclip`, or shared Supabase/MCPs). Copy the 4 root specs into `docs/specs/01-prd-mvp-scope.md` through `04-clean-room-rating-spec.md`. Create `docker-compose.yml` (`name: mirante-usa`, service `meilisearch`, container `mirante-usa-meilisearch`, image `getmeili/meilisearch:v1.12`, port `${MEILISEARCH_PORT:-7700}:7700`, volume `mirante_usa_meili_data`, isolated network `mirante_usa_net`), `.env.example` (`DATABASE_URL`, `MEILISEARCH_HOST`, `MEILISEARCH_API_KEY`, `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`), `.gitignore` (ignoring `node_modules/`, `.env`, `dist/`, `.astro/`), `package.json`, `tsconfig.json`, `astro.config.mjs` (`output: 'server'`, `adapter: node({ mode: 'standalone' })`), `src/styles/tokens.css` (Mirante-inspired clean editorial palette, typography, grade badge colors `A+`..`D-`), `src/styles/global.css`, and `src/layouts/BaseLayout.astro`. Install dependencies with `bun install`.
 
 - [ ] **Step 4: Run test and Astro check to verify scaffold passes**
 
@@ -111,11 +111,11 @@ git init && git add .gitignore AGENTS.md .agents docs/specs docker-compose.yml .
 ### Task 2: Database Migration, SQL Views, and Core DB/Currency Helpers
 
 **Files:**
-- Create: `H:\niche agency\supabase\migrations\001_initial_schema.sql`
-- Create: `H:\niche agency\scripts\migrate.ts`
-- Create: `H:\niche agency\src\lib\db.ts`
-- Create: `H:\niche agency\src\lib\currency.ts`
-- Test: `H:\niche agency\tests\schema-and-currency.test.ts`
+- Create: `H:\Miranteusa\supabase\migrations\001_initial_schema.sql`
+- Create: `H:\Miranteusa\scripts\migrate.ts`
+- Create: `H:\Miranteusa\src\lib\db.ts`
+- Create: `H:\Miranteusa\src\lib\currency.ts`
+- Test: `H:\Miranteusa\tests\schema-and-currency.test.ts`
 
 **Interfaces:**
 - Consumes: `DATABASE_URL` from `.env` (pointing to dedicated Supabase project).
@@ -190,10 +190,10 @@ git add supabase/migrations/001_initial_schema.sql scripts/migrate.ts src/lib/db
 ### Task 3: Urban Institute IPEDS Ingestion Pipeline (`scripts/sync-ipeds.ts`)
 
 **Files:**
-- Create: `H:\niche agency\scripts\ipeds-client.ts`
-- Create: `H:\niche agency\scripts\curated-unitids.ts`
-- Create: `H:\niche agency\scripts\sync-ipeds.ts`
-- Test: `H:\niche agency\tests\ipeds-normalization.test.ts`
+- Create: `H:\Miranteusa\scripts\ipeds-client.ts`
+- Create: `H:\Miranteusa\scripts\curated-unitids.ts`
+- Create: `H:\Miranteusa\scripts\sync-ipeds.ts`
+- Test: `H:\Miranteusa\tests\ipeds-normalization.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`.
@@ -267,10 +267,10 @@ git add scripts/curated-unitids.ts scripts/ipeds-client.ts scripts/sync-ipeds.ts
 ### Task 4: Proprietary Grading Algorithm & Sample Brazil Guides Seeder
 
 **Files:**
-- Create: `H:\niche agency\src\lib\grading.ts`
-- Create: `H:\niche agency\scripts\compute-grades.ts`
-- Create: `H:\niche agency\scripts\seed-sample-guides.ts`
-- Test: `H:\niche agency\tests\grading.test.ts`
+- Create: `H:\Miranteusa\src\lib\grading.ts`
+- Create: `H:\Miranteusa\scripts\compute-grades.ts`
+- Create: `H:\Miranteusa\scripts\seed-sample-guides.ts`
+- Test: `H:\Miranteusa\tests\grading.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`.
@@ -286,7 +286,7 @@ import { describe, expect, test } from "bun:test";
 import { computeInstitutionGrades, scoreToLetterGrade } from "../src/lib/grading";
 
 describe("proprietary A+ to D- grading engine", () => {
-  test("maps numeric scores to Niche letter grades", () => {
+  test("maps numeric scores to Mirante letter grades", () => {
     expect(scoreToLetterGrade(95)).toBe("A+");
     expect(scoreToLetterGrade(85)).toBe("A-");
     expect(scoreToLetterGrade(72)).toBe("B-");
@@ -340,9 +340,9 @@ git add src/lib/grading.ts scripts/compute-grades.ts scripts/seed-sample-guides.
 ### Task 5: Meilisearch Indexing Contract & Sync (`src/lib/search.ts`, `scripts/sync-meilisearch.ts`)
 
 **Files:**
-- Create: `H:\niche agency\src\lib\search.ts`
-- Create: `H:\niche agency\scripts\sync-meilisearch.ts`
-- Test: `H:\niche agency\tests\search-contract.test.ts`
+- Create: `H:\Miranteusa\src\lib\search.ts`
+- Create: `H:\Miranteusa\scripts\sync-meilisearch.ts`
+- Test: `H:\Miranteusa\tests\search-contract.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`, `MEILISEARCH_HOST` and `MEILISEARCH_API_KEY` from env.
@@ -415,17 +415,17 @@ git add src/lib/search.ts scripts/sync-meilisearch.ts tests/search-contract.test
 ### Task 6: Faceted Search Directory (`/universidades`) & Home Entry (`/`)
 
 **Files:**
-- Create: `H:\niche agency\src\components\directory\FilterSidebar.astro`
-- Create: `H:\niche agency\src\components\directory\UniversityCard.astro`
-- Create: `H:\niche agency\src\components\directory\CompareDrawer.astro`
-- Create: `H:\niche agency\src\pages\api\search.ts`
-- Create: `H:\niche agency\src\pages\universidades\index.astro`
-- Create: `H:\niche agency\src\pages\index.astro`
-- Test: `H:\niche agency\tests\api-search.test.ts`
+- Create: `H:\Miranteusa\src\components\directory\FilterSidebar.astro`
+- Create: `H:\Miranteusa\src\components\directory\UniversityCard.astro`
+- Create: `H:\Miranteusa\src\components\directory\CompareDrawer.astro`
+- Create: `H:\Miranteusa\src\pages\api\search.ts`
+- Create: `H:\Miranteusa\src\pages\universidades\index.astro`
+- Create: `H:\Miranteusa\src\pages\index.astro`
+- Test: `H:\Miranteusa\tests\api-search.test.ts`
 
 **Interfaces:**
 - Consumes: `searchInstitutions`, `parseDirectoryQuery` from `src/lib/search.ts`; `getUsdBrlRate`, `formatUsd`, `formatBrl` from `src/lib/currency.ts`.
-- Produces: `GET /api/search` JSON endpoint (for instant client-side filter updates), `/universidades` SSR page with bidirectional URL query-param sync and `localStorage` compare drawer (`niche_compare_ids`), and `/` homepage entry.
+- Produces: `GET /api/search` JSON endpoint (for instant client-side filter updates), `/universidades` SSR page with bidirectional URL query-param sync and `localStorage` compare drawer (`mirante_compare_ids`), and `/` homepage entry.
 
 - [ ] **Step 1: Write the failing `/api/search` handler test**
 
@@ -458,7 +458,7 @@ Expected: FAIL with missing `src/pages/api/search.ts`.
 
 - [ ] **Step 3: Implement `/api/search.ts`, directory components, `/universidades/index.astro`, and `/index.astro`**
 
-Build clean-room Niche-style `FilterSidebar.astro` (state, control, max tuition slider/input in USD/BRL, acceptance rate, Duolingo, English waiver, scholarships, grade), `UniversityCard.astro` (Overall Grade badge, location, control pill, USD/BRL tuition, acceptance rate, `"+ Comparar"` button), and sticky `CompareDrawer.astro` (syncing up to 4 IDs via `localStorage` + linking to `/comparar?ids=...`). Wire client-side progressive enhancement on `/universidades` so filter changes update `history.replaceState` URL params and fetch `/api/search` without full reloads while remaining 100% SSR-rendered on initial load.
+Build clean-room MiranteUSA `FilterSidebar.astro` (state, control, max tuition slider/input in USD/BRL, acceptance rate, Duolingo, English waiver, scholarships, grade), `UniversityCard.astro` (Overall Grade badge, location, control pill, USD/BRL tuition, acceptance rate, `"+ Comparar"` button), and sticky `CompareDrawer.astro` (syncing up to 4 IDs via `localStorage` + linking to `/comparar?ids=...`). Wire client-side progressive enhancement on `/universidades` so filter changes update `history.replaceState` URL params and fetch `/api/search` without full reloads while remaining 100% SSR-rendered on initial load.
 
 - [ ] **Step 4: Run test and Astro typecheck to verify**
 
@@ -476,14 +476,14 @@ git add src/components/directory src/pages/api/search.ts src/pages/universidades
 ### Task 7: Programmatic Institution Profile (`/universidade/[slug]`) & Clean-Room Components
 
 **Files:**
-- Create: `H:\niche agency\src\lib\institution-profile.ts`
-- Create: `H:\niche agency\src\components\profile\ReportCardHeader.astro`
-- Create: `H:\niche agency\src\components\profile\NicheGradesGrid.astro`
-- Create: `H:\niche agency\src\components\profile\CostBreakdownCard.astro`
-- Create: `H:\niche agency\src\components\profile\AdmissionsScatterGauge.astro`
-- Create: `H:\niche agency\src\components\profile\BrazilRequirementsSection.astro`
-- Create: `H:\niche agency\src\pages\universidade\[slug].astro`
-- Test: `H:\niche agency\tests\institution-profile.test.ts`
+- Create: `H:\Miranteusa\src\lib\institution-profile.ts`
+- Create: `H:\Miranteusa\src\components\profile\ReportCardHeader.astro`
+- Create: `H:\Miranteusa\src\components\profile\MiranteGradesGrid.astro`
+- Create: `H:\Miranteusa\src\components\profile\CostBreakdownCard.astro`
+- Create: `H:\Miranteusa\src\components\profile\AdmissionsScatterGauge.astro`
+- Create: `H:\Miranteusa\src\components\profile\BrazilRequirementsSection.astro`
+- Create: `H:\Miranteusa\src\pages\universidade\[slug].astro`
+- Test: `H:\Miranteusa\tests\institution-profile.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`, `getUsdBrlRate`, `formatUsd`, `formatBrl` from `src/lib/currency.ts`.
@@ -531,7 +531,7 @@ Expected: FAIL with missing `src/lib/institution-profile.ts`.
 
 Implement all 5 Spec 04 components in Vanilla CSS:
 1. `<ReportCardHeader/>`: Name, `City, State`, `Pública`/`Privada`, Overall Grade badge, `"Calcular Minhas Chances"` CTA (linking to `/calculadora?unitid=...`), and `"+ Comparar"` toggle.
-2. `<NicheGradesGrid/>`: 2x2 grid (`Acadêmico`, `Custo-Benefício`, `Suporte Internacional`, `Retenção`) with 1-line tooltip explanations.
+2. `<MiranteGradesGrid/>`: 2x2 grid (`Acadêmico`, `Custo-Benefício`, `Suporte Internacional`, `Retenção`) with 1-line tooltip explanations.
 3. `<CostBreakdownCard/>`: Out-of-State Tuition, Room & Board, Books, and approximated International Net Cost tiers (`Sem bolsa`, `Bolsa média estimada`, `Mérito competitivo`) in **USD** and **BRL** with exchange-rate timestamp + clear F-1 estimate disclaimer.
 4. `<AdmissionsScatterGauge/>`: Acceptance rate bar, SAT/ACT 75th percentile (with `"Não informado"` fallback), and Brazilian GPA equivalence badge.
 5. `<BrazilRequirementsSection/>`: TOEFL/IELTS/Duolingo badges, English waiver flag, WES evaluation indicator, ENEM acceptance flag, Fall deadline countdown, and scholarship/curator notes (`pt-BR`). No `partner_affiliate_url` rendered.
@@ -544,7 +544,7 @@ Expected: PASS, 0 Astro check errors.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/lib/institution-profile.ts src/components/profile src/pages/universidade tests/institution-profile.test.ts && git commit -m "feat: add programmatic /universidade/[slug] profile page and Niche clean-room components"
+git add src/lib/institution-profile.ts src/components/profile src/pages/universidade tests/institution-profile.test.ts && git commit -m "feat: add programmatic /universidade/[slug] profile page and Mirante clean-room components"
 ```
 
 ---
@@ -552,13 +552,13 @@ git add src/lib/institution-profile.ts src/components/profile src/pages/universi
 ### Task 8: Side-by-Side Comparator (`/comparar`)
 
 **Files:**
-- Create: `H:\niche agency\src\lib\comparator.ts`
-- Create: `H:\niche agency\src\pages\comparar\index.astro`
-- Test: `H:\niche agency\tests\comparator.test.ts`
+- Create: `H:\Miranteusa\src\lib\comparator.ts`
+- Create: `H:\Miranteusa\src\pages\comparar\index.astro`
+- Test: `H:\Miranteusa\tests\comparator.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`, `formatUsd`/`formatBrl`/`getUsdBrlRate` from `src/lib/currency.ts`.
-- Produces: `parseCompareIds(rawIds: string | null): number[]` (sanitizes, deduplicates, caps at 4), `getComparedInstitutions(ids: number[]): Promise<InstitutionFull[]>`, and `/comparar` SSR page persisting `?ids=` and `localStorage` (`niche_compare_ids`).
+- Produces: `parseCompareIds(rawIds: string | null): number[]` (sanitizes, deduplicates, caps at 4), `getComparedInstitutions(ids: number[]): Promise<InstitutionFull[]>`, and `/comparar` SSR page persisting `?ids=` and `localStorage` (`mirante_compare_ids`).
 
 - [ ] **Step 1: Write the failing comparator ID parsing test**
 
@@ -602,9 +602,9 @@ git add src/lib/comparator.ts src/pages/comparar tests/comparator.test.ts && git
 ### Task 9: Programmatic SEO Ranking Pages (`/rankings/[category]`)
 
 **Files:**
-- Create: `H:\niche agency\src\lib\rankings.ts`
-- Create: `H:\niche agency\src\pages\rankings\[category].astro`
-- Test: `H:\niche agency\tests\rankings.test.ts`
+- Create: `H:\Miranteusa\src\lib\rankings.ts`
+- Create: `H:\Miranteusa\src\pages\rankings\[category].astro`
+- Test: `H:\Miranteusa\tests\rankings.test.ts`
 
 **Interfaces:**
 - Consumes: SQL views (`v_ranking_best_overall`, `v_ranking_most_affordable`, `v_ranking_florida`, `v_ranking_english_waiver`) via `getDb()`.
@@ -653,11 +653,11 @@ git add src/lib/rankings.ts src/pages/rankings tests/rankings.test.ts && git com
 ### Task 10: Net Price & Admission Probability Calculator (`/calculadora` + `/api/lead`)
 
 **Files:**
-- Create: `H:\niche agency\src\lib\matching.ts`
-- Create: `H:\niche agency\src\components\calculator\MatchWizard.astro`
-- Create: `H:\niche agency\src\pages\calculadora\index.astro`
-- Create: `H:\niche agency\src\pages\api\lead.ts`
-- Test: `H:\niche agency\tests\matching-and-lead.test.ts`
+- Create: `H:\Miranteusa\src\lib\matching.ts`
+- Create: `H:\Miranteusa\src\components\calculator\MatchWizard.astro`
+- Create: `H:\Miranteusa\src\pages\calculadora\index.astro`
+- Create: `H:\Miranteusa\src\pages\api\lead.ts`
+- Test: `H:\Miranteusa\tests\matching-and-lead.test.ts`
 
 **Interfaces:**
 - Consumes: `getDb()` from `src/lib/db.ts`, `getUsdBrlRate`, `usdToBrl` from `src/lib/currency.ts`.
@@ -734,14 +734,14 @@ git add src/lib/matching.ts src/components/calculator src/pages/calculadora src/
 ### Task 11: Password-Protected Admin Console (`/admin` + `/api/admin/*`)
 
 **Files:**
-- Create: `H:\niche agency\src\lib\admin-auth.ts`
-- Create: `H:\niche agency\src\pages\api\admin\login.ts`
-- Create: `H:\niche agency\src\pages\api\admin\logout.ts`
-- Create: `H:\niche agency\src\pages\api\admin\guides\[unitid].ts`
-- Create: `H:\niche agency\src\pages\api\admin\leads.ts`
-- Create: `H:\niche agency\src\pages\api\admin\leads.csv.ts`
-- Create: `H:\niche agency\src\pages\admin\index.astro`
-- Test: `H:\niche agency\tests\admin-auth-and-guides.test.ts`
+- Create: `H:\Miranteusa\src\lib\admin-auth.ts`
+- Create: `H:\Miranteusa\src\pages\api\admin\login.ts`
+- Create: `H:\Miranteusa\src\pages\api\admin\logout.ts`
+- Create: `H:\Miranteusa\src\pages\api\admin\guides\[unitid].ts`
+- Create: `H:\Miranteusa\src\pages\api\admin\leads.ts`
+- Create: `H:\Miranteusa\src\pages\api\admin\leads.csv.ts`
+- Create: `H:\Miranteusa\src\pages\admin\index.astro`
+- Test: `H:\Miranteusa\tests\admin-auth-and-guides.test.ts`
 
 **Interfaces:**
 - Consumes: `ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET` from env; `getDb()` from `src/lib/db.ts`; `syncInstitutionToSearch(unitid)` from `src/lib/search.ts`.
@@ -821,7 +821,7 @@ git add src/lib/admin-auth.ts src/pages/admin src/pages/api/admin tests/admin-au
 ### Task 12: End-to-End Local Runtime Verification Runbook
 
 **Files:**
-- Modify: `H:\niche agency\package.json` (verify scripts `migrate`, `sync:ipeds`, `compute:grades`, `seed:guides`, `sync:search`, `test`, `build`)
+- Modify: `H:\Miranteusa\package.json` (verify scripts `migrate`, `sync:ipeds`, `compute:grades`, `seed:guides`, `sync:search`, `test`, `build`)
 
 **Interfaces:**
 - Consumes: User-supplied `.env` (`DATABASE_URL` from dedicated Supabase project, `MEILISEARCH_HOST`, `MEILISEARCH_API_KEY`, `ADMIN_PASSWORD`), Kiri Docker daemon (`tcp://localhost:2375`).

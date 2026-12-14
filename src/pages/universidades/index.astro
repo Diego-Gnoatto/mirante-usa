@@ -27,7 +27,10 @@ try {
   sql = undefined;
 }
 
-const fxResult = await getUsdBrlRate(sql);
+Astro.response.headers.set(
+  "CDN-Cache-Control",
+  "public, s-maxage=300, stale-while-revalidate=3600"
+);
 
 let searchError: string | null = null;
 let searchResult: DirectorySearchResult = {
@@ -40,13 +43,19 @@ let searchResult: DirectorySearchResult = {
   engine: "postgres-fallback",
 };
 
-try {
-  searchResult = await searchInstitutions(params, { sql });
-} catch (err) {
-  const message = err instanceof Error ? err.message : String(err);
-  console.warn(`[universidades] Directory search unavailable: ${message}`);
-  searchError =
-    "O catálogo está temporariamente indisponível porque o banco de dados e o motor de busca não estão conectados.";
+const [fxResult, loadedSearch] = await Promise.all([
+  getUsdBrlRate(sql),
+  searchInstitutions(params, { sql }).catch((err) => {
+    const message = err instanceof Error ? err.message : String(err);
+    console.warn(`[universidades] Directory search unavailable: ${message}`);
+    searchError =
+      "O catálogo está temporariamente indisponível porque o banco de dados e o motor de busca não estão conectados.";
+    return null;
+  }),
+]);
+
+if (loadedSearch) {
+  searchResult = loadedSearch;
 }
 
 const formattedRate = fxResult.rate.toFixed(2).replace(".", ",");
@@ -232,6 +241,11 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
     formatNetPriceEstimateSubtext,
     type DirectoryFilterControlLike,
   } from "../../lib/directory-ui";
+  import {
+    filterCatalogInMemory,
+    type CatalogInstitution,
+    type CatalogSortOption,
+  } from "../../lib/catalog";
 
   interface InstitutionHit {
     unitid: number;
@@ -306,6 +320,30 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
   let tuitionInBrl = false;
   let activeController: AbortController | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+  let memoryCatalog: CatalogInstitution[] | null = null;
+  let catalogLoadPromise: Promise<CatalogInstitution[] | null> | null = null;
+
+  function ensureMemoryCatalog(): Promise<CatalogInstitution[] | null> {
+    if (memoryCatalog) return Promise.resolve(memoryCatalog);
+    if (catalogLoadPromise) return catalogLoadPromise;
+    catalogLoadPromise = fetch("/api/catalog.json", {
+      headers: { Accept: "application/json" },
+    })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as unknown;
+        if (Array.isArray(data) && data.length > 0) {
+          memoryCatalog = data as CatalogInstitution[];
+          return memoryCatalog;
+        }
+        return null;
+      })
+      .catch(() => null);
+    return catalogLoadPromise;
+  }
+
+  // Preload edge-cached catalog immediately so the first keystroke/slider runs in < 2ms
+  void ensureMemoryCatalog();
 
   const usdFormatter = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -650,11 +688,99 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
     }
   }
 
+  function renderSearchPayload(payload: SearchResponsePayload) {
+    if (errorBanner) errorBanner.hidden = true;
+
+    currentPage = payload.page || 1;
+    totalPages = payload.totalPages || 1;
+
+    if (resultsSummary) {
+      const label =
+        payload.totalHits === 1
+          ? "universidade encontrada"
+          : "universidades encontradas";
+      resultsSummary.replaceChildren();
+      const strong = document.createElement("strong");
+      strong.textContent = String(payload.totalHits);
+      resultsSummary.append(
+        strong,
+        ` ${label} · Página ${currentPage} de ${totalPages}`
+      );
+    }
+
+    if (engineBadge) {
+      engineBadge.textContent =
+        payload.engine === "memory-catalog"
+          ? "Busca instantânea (< 2 ms)"
+          : payload.engine === "meilisearch"
+            ? "Busca instantânea Meilisearch"
+            : "Consulta direta PostgreSQL";
+    }
+
+    if (resultsGrid) {
+      const cards = (payload.hits || []).map(buildCardNode);
+      resultsGrid.replaceChildren(...cards);
+    }
+
+    if (emptyBanner) {
+      emptyBanner.hidden = (payload.hits || []).length > 0;
+    }
+
+    if (paginationNav && paginationStatus && prevPageBtn && nextPageBtn) {
+      paginationNav.hidden = totalPages <= 1;
+      paginationStatus.textContent = `Página ${currentPage} de ${totalPages}`;
+      prevPageBtn.disabled = currentPage <= 1;
+      nextPageBtn.disabled = currentPage >= totalPages;
+    }
+
+    if (payload.facetDistribution) {
+      updateFacets(payload.facetDistribution);
+    }
+
+    window.dispatchEvent(new CustomEvent("mirante:results-updated"));
+  }
+
   async function runSearch(page = 1) {
     const params = collectParams(page);
     const queryStr = params.toString();
     const nextUrl = queryStr ? `/universidades?${queryStr}` : "/universidades";
     window.history.replaceState(null, "", nextUrl);
+
+    const trackFn = (window as unknown as {
+      miranteTrack?: (name: string, props?: Record<string, unknown>) => void;
+    }).miranteTrack;
+    if (queryStr && page === 1) {
+      trackFn?.("directory_filter", {
+        q: params.get("q") || undefined,
+        state: params.get("state") || undefined,
+        maxTuition: params.get("maxTuition") ? Number(params.get("maxTuition")) : undefined,
+        duolingo: params.get("duolingo") === "true" || undefined,
+      });
+    }
+
+    const catalog = memoryCatalog ?? (await ensureMemoryCatalog());
+    if (catalog && catalog.length > 0) {
+      const rawControl = params.get("control");
+      const ctrl = rawControl === "1" ? 1 : rawControl === "2" ? 2 : rawControl === "3" ? 3 : undefined;
+      const rawMaxTuition = params.get("maxTuition");
+      const rawMaxAcc = params.get("maxAcceptanceRate");
+      const result = filterCatalogInMemory(catalog, {
+        q: params.get("q") || undefined,
+        state: params.get("state") || undefined,
+        control: ctrl,
+        maxTuition: rawMaxTuition !== null && rawMaxTuition !== "" ? Number(rawMaxTuition) : undefined,
+        maxAcceptanceRate: rawMaxAcc !== null && rawMaxAcc !== "" ? Number(rawMaxAcc) : undefined,
+        duolingo: params.get("duolingo") === "true" ? true : undefined,
+        waiver: params.get("waiver") === "true" ? true : undefined,
+        scholarships: params.get("scholarships") === "true" ? true : undefined,
+        grade: params.get("grade") || undefined,
+        sort: (params.get("sort") as CatalogSortOption | null) ?? "numeric_score:desc",
+        page,
+        limit: 12,
+      });
+      renderSearchPayload(result);
+      return;
+    }
 
     if (activeController) {
       activeController.abort();
@@ -679,53 +805,7 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
         return;
       }
 
-      if (errorBanner) errorBanner.hidden = true;
-
-      currentPage = payload.page || 1;
-      totalPages = payload.totalPages || 1;
-
-      if (resultsSummary) {
-        const label =
-          payload.totalHits === 1
-            ? "universidade encontrada"
-            : "universidades encontradas";
-        resultsSummary.replaceChildren();
-        const strong = document.createElement("strong");
-        strong.textContent = String(payload.totalHits);
-        resultsSummary.append(
-          strong,
-          ` ${label} · Página ${currentPage} de ${totalPages}`
-        );
-      }
-
-      if (engineBadge) {
-        engineBadge.textContent =
-          payload.engine === "meilisearch"
-            ? "Busca instantânea Meilisearch"
-            : "Consulta direta PostgreSQL";
-      }
-
-      if (resultsGrid) {
-        const cards = (payload.hits || []).map(buildCardNode);
-        resultsGrid.replaceChildren(...cards);
-      }
-
-      if (emptyBanner) {
-        emptyBanner.hidden = (payload.hits || []).length > 0;
-      }
-
-      if (paginationNav && paginationStatus && prevPageBtn && nextPageBtn) {
-        paginationNav.hidden = totalPages <= 1;
-        paginationStatus.textContent = `Página ${currentPage} de ${totalPages}`;
-        prevPageBtn.disabled = currentPage <= 1;
-        nextPageBtn.disabled = currentPage >= totalPages;
-      }
-
-      if (payload.facetDistribution) {
-        updateFacets(payload.facetDistribution);
-      }
-
-      window.dispatchEvent(new CustomEvent("mirante:results-updated"));
+      renderSearchPayload(payload);
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
@@ -737,8 +817,13 @@ const directoryBreadcrumbJsonLd = serializeJsonLd(
     }
   }
 
-  function scheduleSearch(page = 1, delay = 240) {
+  function scheduleSearch(page = 1, delay = 220) {
     if (debounceTimer) clearTimeout(debounceTimer);
+    if (memoryCatalog && memoryCatalog.length > 0) {
+      // Zero debounce (< 2 ms) when edge-cached catalog is resident in memory!
+      void runSearch(page);
+      return;
+    }
     debounceTimer = setTimeout(() => {
       void runSearch(page);
     }, delay);

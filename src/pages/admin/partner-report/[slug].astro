@@ -1,0 +1,396 @@
+---
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { isAdminRequest } from "../../../lib/admin-auth";
+import { getDb } from "../../../lib/db";
+
+Astro.response.headers.set("Cache-Control", "private, no-store");
+
+const isAuthenticated = isAdminRequest(Astro.request);
+const slug = (Astro.params.slug ?? "").trim().toLowerCase();
+
+interface PartnerReportRow {
+  unitid: number;
+  slug: string;
+  inst_name: string;
+  city: string;
+  state_abbr: string;
+  website_url: string | null;
+  out_of_state_tuition_usd: number | null;
+  room_and_board_usd: number | null;
+  acceptance_rate: string | number | null;
+  duolingo_accepted: boolean;
+  intl_scholarships_available: boolean;
+  profile_views_90d: number;
+  calculator_matches_90d: number;
+  qualified_leads_total: number;
+  preferred_leads_total: number;
+  outbound_clicks_90d: number;
+}
+
+let report: PartnerReportRow | null = null;
+
+if (isAuthenticated && slug) {
+  const sql = getDb();
+  const rows = await sql<PartnerReportRow[]>`
+    SELECT
+      v.unitid,
+      v.slug,
+      v.inst_name,
+      v.city,
+      v.state_abbr,
+      v.website_url,
+      v.out_of_state_tuition_usd,
+      v.room_and_board_usd,
+      v.acceptance_rate,
+      v.duolingo_accepted,
+      v.intl_scholarships_available,
+      (
+        SELECT COALESCE(SUM(d.profile_views), 0)::int
+        FROM analytics_daily_institution_stats d
+        WHERE d.unitid = v.unitid AND d.stat_date >= CURRENT_DATE - 90
+      ) AS profile_views_90d,
+      (
+        SELECT COALESCE(SUM(d.calculator_matches), 0)::int
+        FROM analytics_daily_institution_stats d
+        WHERE d.unitid = v.unitid AND d.stat_date >= CURRENT_DATE - 90
+      ) AS calculator_matches_90d,
+      (
+        SELECT COUNT(*)::int
+        FROM student_leads l
+        WHERE l.preferred_unitid = v.unitid OR v.unitid = ANY(l.matched_unitids)
+      ) AS qualified_leads_total,
+      (
+        SELECT COUNT(*)::int
+        FROM student_leads l
+        WHERE l.preferred_unitid = v.unitid
+      ) AS preferred_leads_total,
+      (
+        SELECT COUNT(*)::int
+        FROM outbound_referral_clicks c
+        WHERE c.unitid = v.unitid AND c.created_at >= NOW() - INTERVAL '90 days'
+      ) AS outbound_clicks_90d
+    FROM v_institutions_current v
+    WHERE v.slug = ${slug}
+    LIMIT 1
+  `;
+  report = rows[0] ?? null;
+  if (!report) {
+    Astro.response.status = 404;
+  }
+}
+
+const generatedDateEn = new Date().toLocaleDateString("en-US", {
+  month: "long",
+  day: "numeric",
+  year: "numeric",
+});
+---
+
+<BaseLayout
+  title={report ? `${report.inst_name} — Brazil Recruitment & Referral Brief | MiranteUSA` : "Partner ROI Report | MiranteUSA"}
+  description="Executive admissions brief and verified Brazilian student demand telemetry."
+  noindex={true}
+>
+  <meta name="robots" content="noindex, nofollow" slot="head" />
+
+  <section class="roi-shell container">
+    {!isAuthenticated ? (
+      <div class="card roi-locked">
+        <h1>Executive Authentication Required</h1>
+        <p>Sign in at <code>/admin</code> to generate university partner ROI reports.</p>
+        <a href="/admin" class="btn btn-primary">Sign In →</a>
+      </div>
+    ) : !report ? (
+      <div class="card roi-locked">
+        <h1>Institution Not Found</h1>
+        <p>No catalog institution matched slug <code>{slug}</code>.</p>
+        <a href="/admin/dashboard" class="btn btn-secondary">← Back to Executive Dashboard</a>
+      </div>
+    ) : (
+      <article class="card roi-sheet">
+        <div class="roi-toolbar no-print">
+          <a href="/admin/dashboard" class="btn btn-secondary">← Executive Dashboard</a>
+          <button type="button" id="print-roi-btn" class="btn btn-primary">
+            Print / Save as PDF
+          </button>
+        </div>
+
+        <header class="roi-header">
+          <div>
+            <span class="roi-eyebrow">MIRANTEUSA · BRAZIL INTERNATIONAL ADMISSIONS BRIEF</span>
+            <h1>{report.inst_name}</h1>
+            <p class="roi-meta">
+              {report.city}, {report.state_abbr} · UNITID {report.unitid} · Generated {generatedDateEn}
+            </p>
+          </div>
+          <div class="roi-badge-box">
+            <span>Target Market</span>
+            <strong>Brazil (F-1)</strong>
+          </div>
+        </header>
+
+        <section class="roi-section">
+          <h2>1. Verified Brazilian Student Demand on MiranteUSA (90-Day Window)</h2>
+          <p class="roi-lead">
+            MiranteUSA (<code>miranteusa.com.br</code>) is Brazil's data-driven U.S. higher-education discovery and financial-fit platform, translating federal U.S. cost and admissions benchmarks into Brazilian Portuguese (BRL) and matching qualified F-1 families.
+          </p>
+          <div class="roi-metrics-grid">
+            <div class="roi-metric-box">
+              <span>Campus Profile Views</span>
+              <strong>{report.profile_views_90d.toLocaleString("en-US")}</strong>
+              <small>High-intent Brazilian student &amp; parent sessions</small>
+            </div>
+            <div class="roi-metric-box">
+              <span>Algorithmic Shortlist Matches</span>
+              <strong>{report.calculator_matches_90d.toLocaleString("en-US")}</strong>
+              <small>GPA + English + Annual F-1 Budget qualified</small>
+            </div>
+            <div class="roi-metric-box">
+              <span>Matched Student Leads</span>
+              <strong>{report.qualified_leads_total.toLocaleString("en-US")}</strong>
+              <small>{report.preferred_leads_total} selected {report.inst_name} as #1 choice</small>
+            </div>
+            <div class="roi-metric-box roi-metric-accent">
+              <span>Verified Official-Site Referrals</span>
+              <strong>{report.outbound_clicks_90d.toLocaleString("en-US")}</strong>
+              <small>Auditable clicks with <code>utm_source=miranteusa</code></small>
+            </div>
+          </div>
+        </section>
+
+        <section class="roi-section">
+          <h2>2. Why Brazil Now — IIE Open Doors 2026 Market Intelligence</h2>
+          <div class="roi-facts-grid">
+            <div class="roi-fact">
+              <strong>#10 Worldwide (+3.8% YoY)</strong>
+              <p>
+                Brazil reached <strong>17,934 students</strong> in the United States in 2025/26—an 8-year high—growing <strong>+3.8% YoY</strong> even as overall U.S. international enrollment declined -2.7%.
+              </p>
+            </div>
+            <div class="roi-fact">
+              <strong>$1.202B Annual Economic Impact</strong>
+              <p>
+                Brazilian students and families are predominantly self-funded at the undergraduate level (<strong>48.5% undergraduate</strong>, 31.1% graduate, 16.4% OPT).
+              </p>
+            </div>
+            <div class="roi-fact">
+              <strong>#4 Global Recruitment Priority</strong>
+              <p>
+                <strong>45% of surveyed U.S. universities</strong> rank Brazil among their Top 4 global undergraduate recruitment markets (#4 worldwide; 36% for graduate).
+              </p>
+            </div>
+            <div class="roi-fact">
+              <strong>Editorial Independence &amp; Trust</strong>
+              <p>
+                MiranteUSA maintains a strict firewall between academic scoring and institutional partnerships—ensuring high family trust and higher applicant conversion.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <section class="roi-section">
+          <h2>3. Current Catalog Positioning Snapshot</h2>
+          <table class="roi-table">
+            <tbody>
+              <tr>
+                <th>Published Out-of-State Tuition</th>
+                <td>
+                  {report.out_of_state_tuition_usd
+                    ? `$${report.out_of_state_tuition_usd.toLocaleString("en-US")} / year`
+                    : "Pending verification"}
+                </td>
+                <th>Room &amp; Board Benchmark</th>
+                <td>
+                  {report.room_and_board_usd
+                    ? `$${report.room_and_board_usd.toLocaleString("en-US")} / year`
+                    : "Pending verification"}
+                </td>
+              </tr>
+              <tr>
+                <th>Duolingo English Test</th>
+                <td>{report.duolingo_accepted ? "Accepted (High Brazil conversion)" : "TOEFL / IELTS required"}</td>
+                <th>International Merit Scholarships</th>
+                <td>{report.intl_scholarships_available ? "Highlighted in Brazil Guide" : "Standard F-1 tuition"}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <footer class="roi-footer">
+          <p>
+            <strong>MiranteUSA Partnership Desk</strong> · Verifiable first-party attribution (`utm_source=miranteusa&amp;utm_medium=referral`) · Confidential Admissions Brief
+          </p>
+        </footer>
+      </article>
+    )}
+  </section>
+</BaseLayout>
+
+<script>
+  document.getElementById("print-roi-btn")?.addEventListener("click", () => {
+    window.print();
+  });
+</script>
+
+<style>
+  .roi-shell {
+    padding-block: var(--space-8) var(--space-16);
+  }
+  .roi-locked {
+    max-width: 520px;
+    margin-inline: auto;
+    padding: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+  }
+  .roi-sheet {
+    max-width: 920px;
+    margin-inline: auto;
+    padding: var(--space-8) var(--space-10);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+  .roi-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+  }
+  .roi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding-bottom: var(--space-5);
+    border-bottom: 2px solid var(--color-ink);
+  }
+  .roi-eyebrow {
+    font-size: var(--text-xs);
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: var(--color-brand);
+  }
+  .roi-header h1 {
+    margin: 4px 0;
+    font-size: var(--text-3xl);
+  }
+  .roi-meta {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+  }
+  .roi-badge-box {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-brand-soft);
+    border: 1px solid var(--color-brand);
+    display: flex;
+    flex-direction: column;
+    text-align: right;
+  }
+  .roi-badge-box span {
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+  .roi-section h2 {
+    margin: 0 0 var(--space-2) 0;
+    font-size: var(--text-lg);
+  }
+  .roi-lead {
+    margin: 0 0 var(--space-4) 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    line-height: 1.55;
+  }
+  .roi-metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+  .roi-metric-box {
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .roi-metric-accent {
+    border-color: var(--color-brand);
+    background: var(--color-brand-soft);
+  }
+  .roi-metric-box span {
+    font-size: var(--text-xs);
+    font-weight: 700;
+    color: var(--color-ink-muted);
+  }
+  .roi-metric-box strong {
+    font-size: var(--text-2xl);
+    font-weight: 800;
+  }
+  .roi-metric-box small {
+    font-size: 0.72rem;
+    color: var(--color-ink-muted);
+  }
+  .roi-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+  }
+  .roi-fact {
+    padding: var(--space-4);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
+  .roi-fact p {
+    margin: 6px 0 0 0;
+    font-size: var(--text-sm);
+    color: var(--color-ink-muted);
+    line-height: 1.5;
+  }
+  .roi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+  .roi-table th,
+  .roi-table td {
+    padding: 10px 12px;
+    border: 1px solid var(--color-border);
+    text-align: left;
+  }
+  .roi-table th {
+    background: var(--color-bg);
+    width: 24%;
+  }
+  .roi-footer {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    font-size: var(--text-xs);
+    color: var(--color-ink-muted);
+  }
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    .roi-shell {
+      padding: 0;
+    }
+    .roi-sheet {
+      box-shadow: none;
+      border: none;
+      padding: 0;
+    }
+  }
+  @media (max-width: 760px) {
+    .roi-metrics-grid,
+    .roi-facts-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

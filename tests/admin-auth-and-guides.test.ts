@@ -92,7 +92,7 @@ describe("admin auth fail-closed checks and guide sync (Review Focus #4)", () =>
     });
     expect(wrongRes.status).toBe(401);
 
-    const okReq = new Request("https://niche.example.com/api/admin/login", {
+    const okReq = new Request("https://miranteusa.com.br/api/admin/login", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ password: "correct-horse" }),
