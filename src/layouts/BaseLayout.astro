@@ -4,6 +4,7 @@ import "../styles/global.css";
 import { getDb } from "../lib/db";
 import { getUsdBrlRate } from "../lib/currency";
 import { buildCanonicalUrl, resolveAbsoluteAssetUrl } from "../lib/seo";
+import FloatingConciergeDock from "../components/chat/FloatingConciergeDock";
 
 interface Props {
   title?: string;
@@ -313,6 +314,9 @@ const resolvedRobots = effectiveNoindex
 
     <!-- Floating bottom dock slot outside <main> so fixed GSAP drawer stays anchored cleanly -->
     <slot name="floating" />
+    {!Astro.url.pathname.startsWith("/chat-demo") && !Astro.url.pathname.startsWith("/admin") && (
+      <FloatingConciergeDock client:idle fxRate={resolvedFxRate} />
+    )}
 
     <script>
       import gsap from "gsap";

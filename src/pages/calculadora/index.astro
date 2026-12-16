@@ -88,9 +88,33 @@ const calcBreadcrumbJsonLd = serializeJsonLd(
       </p>
     </header>
 
+    {preferredCandidate && (
+      <section
+        id="preferred-university-focus"
+        class="rounded-2xl border border-gold-hairline bg-navy px-6 py-4 text-paper shadow-sm"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="block text-[11px] font-bold uppercase tracking-[0.1em] text-[#E6C97A]">
+              Simulação Direcionada pelo Concierge
+            </span>
+            <h2 class="mt-0.5 font-display text-xl font-bold text-white">
+              {preferredCandidate.inst_name} ({preferredCandidate.city}, {preferredCandidate.state_abbr})
+            </h2>
+          </div>
+          <a
+            href={`/universidade/${preferredCandidate.slug}`}
+            class="inline-flex h-10 items-center rounded-xl border border-[#E6C97A]/50 bg-white/10 px-4 text-xs font-bold text-white hover:bg-white/20"
+          >
+            Ver Dossiê Completo ↗
+          </a>
+        </div>
+      </section>
+    )}
+
     <DiagnosticWizard client:load initialFxRate={fxResult.rate} />
 
-    <details class="rounded-xl border border-border-mirante bg-paper-elevated p-4">
+    <details open={preferredCandidate !== null} class="rounded-xl border border-border-mirante bg-paper-elevated p-4">
       <summary class="cursor-pointer text-sm font-semibold text-navy">
         Simulador Clássico por Faculdade (Modo Avançado)
       </summary>

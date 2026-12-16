@@ -12,3 +12,8 @@ docs/private/
 tmp/qa/
 *.pdf
 src/pages/dev-workbench.astro
+src/pages/dev-studio-preview.astro
+src/pages/api/dev-workbench-ai.ts
+src/components/studio-sandbox/
+public/dev-workbench-studio.css
+public/images/studio/

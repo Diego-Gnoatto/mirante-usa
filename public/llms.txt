@@ -1,0 +1,37 @@
+# MiranteUSA
+
+> MiranteUSA is a Brazilian educational intelligence platform translating official U.S. higher-education data (IPEDS, College Scorecard, and Open Doors) into real Brazilian Real (BRL) budgets, Brazilian-to-US GPA conversion, English requirement clarity (TOEFL/IELTS/Duolingo), and F-1 international scholarship opportunities for Brazilian students and parents.
+
+## Key Facts
+- **Website:** https://miranteusa.com.br
+- **Audience:** Brazilian high-school students and parents planning undergraduate study in the United States (F-1 student visa).
+- **Catalog:** 68 curated official U.S. universities (expanding toward 400), including 12 direct InUni partner universities, all 8 Ivy League institutions, and major public research flagships across Florida, California, Texas, New York, Massachusetts, and Alabama.
+- **Financial Transparency:** All tuition estimates use official out-of-state / international F-1 rates (never domestic U.S. Title IV/Pell averages) converted at the live USD/BRL exchange rate.
+
+## Core Routes
+- [Homepage & Live GPA/BRL Simulator](https://miranteusa.com.br/)
+- [US University Directory (3-Shelf: InUni Partners, Ivies & Full Catalog)](https://miranteusa.com.br/universidades)
+- [Admission Chances & Net Cost Calculator](https://miranteusa.com.br/calculadora)
+- [Side-by-Side University Comparator](https://miranteusa.com.br/comparar)
+- [Rankings for Brazilian Students](https://miranteusa.com.br/rankings/melhores-universidades-eua)
+- [Privacy Policy (LGPD)](https://miranteusa.com.br/privacidade)
+- [Terms of Use](https://miranteusa.com.br/termos)
+
+## Machine-Readable Endpoints
+- [Compact University Catalog JSON](https://miranteusa.com.br/api/catalog.json)
+- [Live USD/BRL FX Endpoint](https://miranteusa.com.br/api/fx.json)
+- [XML Sitemap](https://miranteusa.com.br/sitemap.xml)
+
+## Direct InUni Partner Universities (12)
+- University of Akron Main Campus (OH)
+- San Diego State University (CA)
+- Rensselaer Polytechnic Institute (NY)
+- Pennsylvania State University-Main Campus (PA — verify F-1 residential program eligibility)
+- LIM College (NY)
+- Avila University (MO)
+- Herzing University-Atlanta (GA)
+- Florida Memorial University (FL)
+- Concordia University-Chicago (IL)
+- Metropolitan College of New York (NY)
+- Academy of Art University (CA)
+- Caldwell University (NJ)
