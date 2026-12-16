@@ -11,3 +11,4 @@ dist/
 docs/private/
 tmp/qa/
 *.pdf
+src/pages/dev-workbench.astro

@@ -8,7 +8,7 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: "bg-[#F1F5F9] text-[#475569] border border-[#E2E8F0] px-2.5 py-1 text-xs",
-        brand: "bg-[#EFF6FF] text-[#1D4ED8] border border-[#BFDBFE] px-2.5 py-1 text-xs",
+        brand: "bg-[#EFECE4] text-[#7A5600] border border-[#B8860B] px-2.5 py-1 text-xs",
         emerald: "bg-[#ECFDF5] text-[#00875A] border border-[#A7F3D0] px-2.5 py-1 text-xs",
         crimson: "bg-[#FEF2F2] text-[#DC2626] border border-[#FECACA] px-2.5 py-1 text-xs",
         outline: "bg-white text-[#1D1D1F] border border-[#CBD5E1] px-2.5 py-1 text-xs",
@@ -41,7 +41,7 @@ export function GradeBadge({
   const letter = display.charAt(0).toUpperCase();
   const tierColors: Record<string, string> = {
     A: "bg-[#00875A] text-white",
-    B: "bg-[#1D4ED8] text-white",
+    B: "bg-[#7A5600] text-white",
     C: "bg-[#D97706] text-white",
     D: "bg-[#DC2626] text-white",
   };

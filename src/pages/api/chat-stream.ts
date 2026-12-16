@@ -1,6 +1,4 @@
 import type { APIRoute } from "astro";
-import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { parseCookies } from "../../lib/attribution";
 import { getDb } from "../../lib/db";
 
@@ -40,16 +38,7 @@ function isRateLimited(ip: string): boolean {
 }
 
 function readSecret(name: string): string | undefined {
-  const fromEnv = process.env[name]?.trim();
-  if (fromEnv) return fromEnv;
-  const chatbotEnvPath = resolve(process.cwd(), "chatbot/.env");
-  if (existsSync(chatbotEnvPath)) {
-    const line = readFileSync(chatbotEnvPath, "utf8")
-      .split(/\r?\n/)
-      .find((l) => l.startsWith(`${name}=`));
-    if (line) return line.split("=").slice(1).join("=").trim();
-  }
-  return undefined;
+  return process.env[name]?.trim() || undefined;
 }
 
 function normalize(s: string): string {

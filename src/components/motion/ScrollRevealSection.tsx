@@ -153,7 +153,7 @@ export function ScrollRevealSection({ rankingItems }: ScrollRevealSectionProps) 
           </div>
           <a
             href="/universidades"
-            className="text-sm font-bold text-[#0071E3] hover:underline"
+            className="text-sm font-bold text-[#0B1F3A] hover:underline"
           >
             Explorar diretório completo →
           </a>

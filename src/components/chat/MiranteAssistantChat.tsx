@@ -112,7 +112,7 @@ function InlineWidgets({ data }: { data: WidgetAttachment }) {
                   href={`/calculadora?unitid=${u.unitid}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex-1 rounded-lg bg-[#0071E3] py-1.5 text-center text-xs font-semibold text-white hover:bg-blue-700"
+                  className="flex-1 rounded-lg bg-[#0B1F3A] py-1.5 text-center text-xs font-semibold text-white hover:bg-blue-700"
                 >
                   Chances →
                 </a>
@@ -320,9 +320,9 @@ export default function MiranteAssistantChat() {
           <ComposerPrimitive.Root className="flex items-center gap-2 border-t border-slate-200 bg-white p-3">
             <ComposerPrimitive.Input
               placeholder="Pergunte em Português ou English (ex: Compare Akron vs USF)..."
-              className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#0071E3]"
+              className="flex-1 rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm outline-none focus:border-[#0B1F3A]"
             />
-            <ComposerPrimitive.Send className="rounded-xl bg-[#0071E3] px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
+            <ComposerPrimitive.Send className="rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-700 disabled:opacity-50">
               Enviar
             </ComposerPrimitive.Send>
           </ComposerPrimitive.Root>

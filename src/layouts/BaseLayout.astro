@@ -56,14 +56,16 @@ const isUniv = pathname.startsWith("/universidade");
 const isRankings = pathname.startsWith("/rankings");
 const isCompare = pathname.startsWith("/comparar");
 const isCalc = pathname.startsWith("/calculadora");
-const resolvedCanonical = canonicalUrl ?? (!noindex ? buildCanonicalUrl(pathname) : undefined);
-const resolvedOgImage = resolveAbsoluteAssetUrl(ogImage);
-const resolvedOgImageAlt = ogImageAlt ?? title;
-const isPreviewEnv = process.env.VERCEL_ENV === "preview";
+const isPreviewEnv =
+  (process.env.VERCEL_ENV ?? import.meta.env.VERCEL_ENV) === "preview";
 if (isPreviewEnv) {
   Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
 }
 const effectiveNoindex = noindex || isPreviewEnv;
+const resolvedCanonical =
+  canonicalUrl ?? (!effectiveNoindex ? buildCanonicalUrl(pathname) : undefined);
+const resolvedOgImage = resolveAbsoluteAssetUrl(ogImage);
+const resolvedOgImageAlt = ogImageAlt ?? title;
 const resolvedRobots = effectiveNoindex
   ? "noindex, nofollow"
   : (robots ?? "index, follow, max-image-preview:large, max-snippet:-1");

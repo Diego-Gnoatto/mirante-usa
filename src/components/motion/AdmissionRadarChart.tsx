@@ -141,9 +141,9 @@ export function AdmissionRadarChart({
         />
         <polygon
           points={toPolygonPoints(perfilValues)}
-          fill="#0071E3"
+          fill="#0B1F3A"
           fillOpacity={0.25}
-          stroke="#0071E3"
+          stroke="#0B1F3A"
           strokeWidth={2}
           className="transition-all duration-300 ease-out"
         />
@@ -155,7 +155,7 @@ export function AdmissionRadarChart({
               cx={px}
               cy={py}
               r={3}
-              fill="#0071E3"
+              fill="#0B1F3A"
               className="transition-all duration-300 ease-out"
             >
               <title>{`${AXES[idx]}: ${val}/100 (Benchmark: ${alvoValues[idx]}/100)`}</title>
@@ -166,7 +166,7 @@ export function AdmissionRadarChart({
 
       <div className="flex items-center justify-center gap-4 text-[10px] font-medium text-[#475569]">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-[2px] bg-[#0071E3]" aria-hidden="true" />
+          <span className="h-2 w-2 rounded-[2px] bg-[#0B1F3A]" aria-hidden="true" />
           Seu Perfil
         </span>
         <span className="inline-flex items-center gap-1.5">

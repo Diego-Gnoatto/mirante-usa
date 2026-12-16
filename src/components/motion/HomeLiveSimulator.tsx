@@ -59,7 +59,7 @@ function tierBadgeClass(tier: UniversityMatchResult["tier"]): string {
     case "Safety":
       return "bg-[#ECFDF5] text-[#00875A] border-[#A7F3D0]";
     case "Target":
-      return "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]";
+      return "bg-[#EFECE4] text-[#7A5600] border-[#B8860B]";
     case "Reach":
       return "bg-[#FEF2F2] text-[#DC2626] border-[#FECACA]";
   }
@@ -157,7 +157,7 @@ export function HomeLiveSimulator({
                 Resposta imediata nas {candidates.length} instituições oficiais do catálogo EUA.
               </p>
             </div>
-            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#0071E3]">
+            <span className="inline-flex items-center gap-1 font-mono text-xs font-semibold tabular-nums text-[#0B1F3A]">
               <span>Dólar ao vivo:</span>
               <NumberFlow
                 value={liveFxRate}
@@ -198,7 +198,7 @@ export function HomeLiveSimulator({
                       willChange
                       className="font-mono text-sm font-bold tabular-nums text-[#0B1F3A]"
                     />
-                    <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#1D4ED8]">
+                    <span className="rounded-full bg-[#EFECE4] px-2.5 py-0.5 font-mono text-[11px] font-bold tabular-nums text-[#7A5600]">
                       <NumberFlow
                         value={gpaUs}
                         locales="en-US"
@@ -222,7 +222,7 @@ export function HomeLiveSimulator({
                   value={gpaBrazil}
                   onChange={(e) => setGpaBrazil(Number(e.target.value))}
                   style={{
-                    background: `linear-gradient(to right, #0071E3 ${gpaPct}%, #E2E8F0 ${gpaPct}%)`,
+                    background: `linear-gradient(to right, #0B1F3A ${gpaPct}%, #E2E8F0 ${gpaPct}%)`,
                   }}
                   className="mirante-range"
                 />
@@ -274,7 +274,7 @@ export function HomeLiveSimulator({
                   value={budgetBrl}
                   onChange={(e) => setBudgetBrl(Number(e.target.value))}
                   style={{
-                    background: `linear-gradient(to right, #0071E3 ${budgetPct}%, #E2E8F0 ${budgetPct}%)`,
+                    background: `linear-gradient(to right, #0B1F3A ${budgetPct}%, #E2E8F0 ${budgetPct}%)`,
                   }}
                   className="mirante-range"
                 />
@@ -352,7 +352,7 @@ export function HomeLiveSimulator({
                     transformTiming={FLOW_TIMING}
                     spinTiming={FLOW_TIMING}
                     willChange
-                    className="block font-bold text-[#0071E3]"
+                    className="block font-bold text-[#0B1F3A]"
                   />
                   <span className="text-[#475569]">Target</span>
                 </div>
@@ -388,7 +388,7 @@ export function HomeLiveSimulator({
                 </h3>
                 <a
                   href={calculatorDeepLink}
-                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1F3A] hover:underline"
                 >
                   Abrir {matchResult.summary.totalMatches} opções
                   <ArrowRightIcon size={13} weight="bold" />
@@ -409,7 +409,7 @@ export function HomeLiveSimulator({
                     return (
                       <div
                         key={item.unitid}
-                        className="flex flex-col justify-between rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-150 hover:border-[#0071E3]/40 hover:bg-white"
+                        className="flex flex-col justify-between rounded-[16px] border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 transition-colors duration-150 hover:border-[#0B1F3A]/40 hover:bg-white"
                       >
                         <div>
                           <div className="flex items-center justify-between gap-1">
@@ -428,7 +428,7 @@ export function HomeLiveSimulator({
 
                           <a
                             href={`/universidade/${item.slug}`}
-                            className="mt-2.5 block line-clamp-2 font-sans text-[13px] font-bold leading-snug text-[#0B1F3A] hover:text-[#0071E3]"
+                            className="mt-2.5 block line-clamp-2 font-sans text-[13px] font-bold leading-snug text-[#0B1F3A] hover:text-[#0B1F3A]"
                           >
                             {item.inst_name}
                           </a>
@@ -482,7 +482,7 @@ export function HomeLiveSimulator({
                               "flex w-full cursor-pointer items-center justify-center gap-1 rounded-full border py-1.5 text-[11px] font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97]",
                               isCompared
                                 ? "border-[#00875A] bg-[#ECFDF5] text-[#00875A]"
-                                : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0071E3] hover:text-[#0071E3]"
+                                : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0B1F3A] hover:text-[#0B1F3A]"
                             )}
                           >
                             {isCompared ? (

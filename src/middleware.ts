@@ -29,8 +29,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const { pathname } = context.url;
   const effectiveHost = resolveEffectiveHost(context.url, headerHost);
+  const isPreviewEnv =
+    (process.env.VERCEL_ENV ?? import.meta.env.VERCEL_ENV) === "preview";
 
-  if (isPrivateRoute(pathname) || isPreviewHostname(effectiveHost)) {
+  if (isPrivateRoute(pathname) || isPreviewHostname(effectiveHost) || isPreviewEnv) {
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
   }
 

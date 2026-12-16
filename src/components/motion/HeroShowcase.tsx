@@ -98,25 +98,15 @@ export function HeroShowcase({
   return (
     <section
       ref={containerRef}
-      className="relative overflow-hidden bg-gradient-to-br from-[#0B1F3A] via-[#0B1F3A] to-[#071529] text-white"
+      className="relative overflow-hidden bg-navy text-paper border-b border-gold-hairline"
     >
-      {/* Calibrated deep collegiate navy radial light — zero AI purple */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-36 right-[-6%] h-[480px] w-[480px] rounded-full bg-[#1D4ED8]/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-32 left-[-8%] h-[360px] w-[360px] rounded-full bg-[#DC2626]/12 blur-3xl"
-      />
-
       <div className="container relative z-10 py-14 md:py-20">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left editorial column: wide 2-3 line H1 rule */}
           <div className="lg:col-span-7">
             <h1 className="hero-stagger max-w-5xl font-display text-[clamp(2.45rem,4.3vw,3.9rem)] font-bold leading-[1.08] tracking-[-0.02em] text-white">
               Encontre sua universidade nos EUA{" "}
-              <span className="italic font-semibold text-[#93C5FD] underline decoration-[#DC2626] decoration-[4px] underline-offset-[7px]">
+              <span className="italic font-semibold text-[#E6C97A] underline decoration-[#B8860B] decoration-[3px] underline-offset-[7px]">
                 com clareza financeira.
               </span>
             </h1>
@@ -162,9 +152,9 @@ export function HeroShowcase({
                 <a
                   href="#simulador"
                   data-scroll-to="#simulador"
-                  className="inline-flex h-11 items-center gap-1.5 rounded-[12px] border border-[#BFDBFE] bg-[#EFF6FF] px-3.5 text-xs font-bold text-[#0B1F3A] transition-colors duration-150 hover:bg-[#DBEAFE] active:scale-[0.97]"
+                  className="inline-flex h-11 items-center gap-1.5 rounded-[12px] border border-gold-hairline bg-paper-muted px-3.5 text-xs font-bold text-navy transition-colors duration-150 hover:bg-paper active:scale-[0.97]"
                 >
-                  <SlidersHorizontal size={14} weight="bold" className="text-[#0071E3]" />
+                  <SlidersHorizontal size={14} weight="bold" className="text-gold-ink" />
                   <span>Simular</span>
                 </a>
               </div>
@@ -181,7 +171,7 @@ export function HeroShowcase({
                   href={chip.href}
                   className={
                     idx === 0
-                      ? "inline-flex items-center rounded-full border border-[#F87171]/50 bg-[#DC2626]/20 px-3.5 py-1.5 text-xs font-semibold text-white transition-[background-color,border-color,transform] duration-150 hover:bg-[#DC2626]/35 active:scale-[0.97]"
+                      ? "inline-flex items-center rounded-full border border-gold-hairline bg-[#B8860B]/20 px-3.5 py-1.5 text-xs font-semibold text-[#F7F5F0] transition-[background-color,border-color,transform] duration-150 hover:bg-[#B8860B]/35 active:scale-[0.97]"
                       : "inline-flex items-center rounded-full border border-white/18 bg-white/[0.08] px-3.5 py-1.5 text-xs font-semibold text-[#E2E8F0] transition-[background-color,border-color,transform] duration-150 hover:border-white/35 hover:bg-white/[0.15] hover:text-white active:scale-[0.97]"
                   }
                 >
@@ -222,7 +212,7 @@ export function HeroShowcase({
                 className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#071529]/65 via-transparent to-transparent"
               />
               <div className="absolute bottom-3.5 right-4 flex items-center gap-1.5 text-xs font-semibold text-white/90">
-                <ShieldCheck size={15} weight="fill" className="text-[#93C5FD]" />
+                <ShieldCheck size={15} weight="fill" className="text-[#E6C97A]" />
                 <span>
                   {totalHits > 0
                     ? `${totalHits} universidades oficiais`
@@ -276,7 +266,7 @@ export function HeroShowcase({
                     <span className="block text-[10.5px] text-[#64748B]">
                       Em Reais (ao vivo)
                     </span>
-                    <strong className="font-mono text-xs font-bold tabular-nums text-[#0071E3]">
+                    <strong className="font-mono text-xs font-bold tabular-nums text-[#0B1F3A]">
                       {brlFmt.format(estBrl)}/ano
                     </strong>
                   </div>

@@ -1,63 +1,70 @@
 ﻿/* ─────────────────────────────────────────────────────────────
-   MiranteUSA — Apple Craft + USA Collegiate Color Tokens
-   Primary Navy: #0B1F3A | Precision Liberty Blue: #0071E3
-   Collegiate Crimson: #DC2626 | Verified Mirante Emerald: #00875A
-   Canvas: #F5F5F7 | Elevated Surface: #FFFFFF | Ink: #1D1D1F
-   Typography: Fraunces (Soft Variable Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono
+   MiranteUSA V2.1 — Editorial Atelier Design Tokens
+   Paper: #F7F5F0 | Elevated: #FFFFFF | Deep Navy: #0B1F3A
+   Gold Ink (WCAG AA >=4.5:1): #7A5600 | Gold Hairline (1-2px): #B8860B
+   Forest: #166534 | Crimson: #991B1B
+   Typography: Fraunces (Display) + Plus Jakarta Sans (UI/Body) + JetBrains Mono
    ───────────────────────────────────────────────────────────── */
 :root {
-  /* ── Surface & Apple Neutral Studio Canvas (Zero Beige/Cream) ── */
-  --color-bg: #f5f5f7;
-  --color-bg-alt: #eef2f6;
+  /* ── Surface & Warm Editorial Paper Canvas ── */
+  --color-paper: #f7f5f0;
+  --color-paper-elevated: #ffffff;
+  --color-paper-muted: #efece4;
+  --color-bg: #f7f5f0;
+  --color-bg-alt: #efece4;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f5f9;
+  --color-surface-muted: #efece4;
   --color-surface-elevated: #ffffff;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-border-focus: #0071e3;
+  --color-border: #e5e0d5;
+  --color-border-strong: #d4ccb9;
+  --color-border-focus: #b8860b;
 
   /* ── Ink / Typography ── */
-  --color-ink: #1d1d1f;
-  --color-ink-muted: #475569;
-  --color-ink-subtle: #64748b;
+  --color-ink: #0b1f3a;
+  --color-ink-muted: #334155;
+  --color-ink-subtle: #5a6577;
+  --color-slate: #334155;
+  --color-muted: #5a6577;
 
-  /* ── Brand — USA Collegiate Navy & Apple Precision Liberty Blue ── */
+  /* ── Brand — Editorial Atelier Navy & Antique Gold ── */
   --color-navy: #0b1f3a;
   --color-navy-deep: #071529;
-  --color-brand: #0071e3;
-  --color-brand-hover: #005bbf;
-  --color-brand-soft: #eff6ff;
-  --color-brand-muted: #bfdbfe;
+  --color-gold-ink: #7a5600;
+  --color-gold-hairline: #b8860b;
+  --color-brand: #0b1f3a;
+  --color-brand-hover: #071529;
+  --color-brand-soft: #efece4;
+  --color-brand-muted: #b8860b;
 
-  /* ── Collegiate Crimson & Verified Mirante Emerald ── */
-  --color-crimson: #dc2626;
+  /* ── Semantic Forest & Crimson ── */
+  --color-crimson: #991b1b;
   --color-crimson-soft: #fef2f2;
-  --color-emerald: #00875a;
+  --color-emerald: #166534;
   --color-emerald-soft: #ecfdf5;
   --color-emerald-border: #a7f3d0;
 
-  /* ── Secondary Accent (Deep Royal Blue) ── */
-  --color-accent: #1d4ed8;
-  --color-accent-soft: #eff6ff;
+  /* ── Secondary Accent (Antique Gold Ink) ── */
+  --color-accent: #7a5600;
+  --color-accent-soft: #efece4;
 
   /* ── Semantic ── */
-  --color-warning: #b45309;
+  --color-warning: #7a5600;
   --color-warning-soft: #fef3c7;
-  --color-danger: #dc2626;
+  --color-danger: #991b1b;
   --color-danger-soft: #fef2f2;
-  --color-success: #00875a;
+  --color-success: #166534;
   --color-success-soft: #ecfdf5;
 
   /* ── MiranteUSA Report Card Grade Scale (A+ .. D-) ── */
-  --grade-a-bg: #00875a;
+  --grade-a-bg: #166534;
   --grade-a-fg: #ffffff;
-  --grade-b-bg: #1d4ed8;
+  --grade-b-bg: #0b1f3a;
   --grade-b-fg: #ffffff;
-  --grade-c-bg: #d97706;
+  --grade-c-bg: #7a5600;
   --grade-c-fg: #ffffff;
-  --grade-d-bg: #dc2626;
+  --grade-d-bg: #991b1b;
   --grade-d-fg: #ffffff;
-  --grade-na-bg: #64748b;
+  --grade-na-bg: #5a6577;
   --grade-na-fg: #ffffff;
 
   /* ── Typography ── */

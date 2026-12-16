@@ -176,7 +176,7 @@ export function InteractiveFlipDirectory({
               className={cn(
                 "cursor-pointer rounded-full px-4 py-2 text-xs font-semibold transition-[background-color,color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]",
                 isActive
-                  ? "bg-[#0071E3] text-white shadow-[0_2px_8px_rgba(0,113,227,0.3)]"
+                  ? "bg-[#0B1F3A] text-white shadow-[0_2px_8px_rgba(11, 31, 58,0.3)]"
                   : "text-[#475569] hover:bg-[#F5F5F7] hover:text-[#0B1F3A]"
               )}
             >
@@ -193,7 +193,7 @@ export function InteractiveFlipDirectory({
           </p>
           <a
             href="/universidades"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0071E3] hover:underline"
+            className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-[#0B1F3A] hover:underline"
           >
             Ver todas no diretório completo →
           </a>
@@ -229,14 +229,14 @@ export function InteractiveFlipDirectory({
                       <h3 className="font-display text-[17px] font-semibold leading-snug tracking-[-0.01em] text-[#0B1F3A]">
                         <a
                           href={`/universidade/${inst.slug}`}
-                          className="transition-colors duration-150 hover:text-[#0071E3]"
+                          className="transition-colors duration-150 hover:text-[#0B1F3A]"
                         >
                           {inst.inst_name}
                         </a>
                       </h3>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#475569]">
                         <span className="inline-flex items-center gap-1">
-                          <MapPin size={13} weight="bold" className="text-[#0071E3]" />
+                          <MapPin size={13} weight="bold" className="text-[#0B1F3A]" />
                           {inst.city}, {inst.state_abbr}
                         </span>
                         <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[11px] font-semibold text-[#334155]">
@@ -316,7 +316,7 @@ export function InteractiveFlipDirectory({
                       "inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97]",
                       isCompared
                         ? "border-[#00875A] bg-[#ECFDF5] text-[#00875A]"
-                        : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0071E3] hover:text-[#0071E3]"
+                        : "border-[#CBD5E1] bg-white text-[#0B1F3A] hover:border-[#0B1F3A] hover:text-[#0B1F3A]"
                     )}
                   >
                     {isCompared ? <Check size={13} weight="bold" /> : <Plus size={13} weight="bold" />}
