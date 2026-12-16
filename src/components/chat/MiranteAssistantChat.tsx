@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AssistantRuntimeProvider,
   ComposerPrimitive,
@@ -6,13 +6,17 @@ import {
   ThreadPrimitive,
   useLocalRuntime,
   type ChatModelAdapter,
+  type TextMessagePartComponent,
 } from "@assistant-ui/react";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { ArrowRight } from "@phosphor-icons/react/dist/csr/ArrowRight";
 import { ShieldCheck } from "@phosphor-icons/react/dist/csr/ShieldCheck";
 import { Table } from "@phosphor-icons/react/dist/csr/Table";
 import { SquaresFour } from "@phosphor-icons/react/dist/csr/SquaresFour";
-import { PaperPlaneTilt } from "@phosphor-icons/react/dist/csr/PaperPlaneTilt";
+import { ArrowUp } from "@phosphor-icons/react/dist/csr/ArrowUp";
+import { Microphone } from "@phosphor-icons/react/dist/csr/Microphone";
+import { Waveform } from "@phosphor-icons/react/dist/csr/Waveform";
+import { Stop } from "@phosphor-icons/react/dist/csr/Stop";
 
 interface MatchedUniversity {
   unitid: number;
@@ -34,6 +38,12 @@ interface WidgetAttachment {
   showComparison: boolean;
   showWhatsappShare: boolean;
   revision: number;
+}
+
+interface LiveTranscriptItem {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
 }
 
 interface MiranteAssistantChatProps {
@@ -61,6 +71,85 @@ function buildWhatsappHref(schools: MatchedUniversity[], fx: number): string {
     "Veja a simulação completa em: https://miranteusa.com.br/calculadora?utm_source=whatsapp&utm_medium=concierge_canvas",
   ];
   return `https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+
+/** Safe pure-React inline Markdown renderer (**bold**, *italic*, paragraphs, bullets — zero innerHTML) */
+function renderInlineTokens(line: string, keyPrefix: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const regex = /(\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = regex.exec(line)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(line.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        <strong key={`${keyPrefix}-b-${idx++}`} className="font-bold text-[#0B1F3A]">
+          {token.slice(2, -2)}
+        </strong>
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      nodes.push(
+        <em key={`${keyPrefix}-i-${idx++}`} className="italic text-[#334155]">
+          {token.slice(1, -1)}
+        </em>
+      );
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < line.length) {
+    nodes.push(line.slice(lastIndex));
+  }
+  return nodes;
+}
+
+const FormattedMessageText: TextMessagePartComponent = ({ text }) => {
+  const blocks = text.split(/\n{2,}/);
+  return (
+    <div className="space-y-2">
+      {blocks.map((block, bIdx) => {
+        const lines = block.split("\n").filter((l) => l.trim().length > 0);
+        const isList = lines.length > 0 && lines.every((l) => /^[-•*]\s+/.test(l.trim()));
+        if (isList) {
+          return (
+            <ul key={bIdx} className="list-disc space-y-1 pl-4">
+              {lines.map((l, lIdx) => (
+                <li key={lIdx}>{renderInlineTokens(l.trim().replace(/^[-•*]\s+/, ""), `${bIdx}-${lIdx}`)}</li>
+              ))}
+            </ul>
+          );
+        }
+        return (
+          <p key={bIdx} className="whitespace-pre-line">
+            {renderInlineTokens(block, `p-${bIdx}`)}
+          </p>
+        );
+      })}
+    </div>
+  );
+};
+
+function float32ToPcm16kBase64(float32: Float32Array, inputRate: number): string {
+  const ratio = inputRate / 16000;
+  const outLen = Math.max(1, Math.floor(float32.length / ratio));
+  const pcm = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const srcIdx = Math.min(float32.length - 1, Math.floor(i * ratio));
+    const s = Math.max(-1, Math.min(1, float32[srcIdx]));
+    pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+  }
+  const bytes = new Uint8Array(pcm.buffer);
+  let bin = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(bin);
 }
 
 function AnimatedWidgetCanvas({
@@ -170,9 +259,9 @@ function AnimatedWidgetCanvas({
               Seus widgets aparecem aqui ao vivo
             </h4>
             <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#475569]">
-              Conforme você conversa com o Concierge ao lado, este canvas monta automaticamente
-              dossiês de campus, comparação de anuidade em Reais, selos de Parceiras InUni e resumo
-              pronto para enviar no WhatsApp da família.
+              Digite, dite no microfone ou clique em <strong>Ao Vivo</strong> para conversar por
+              voz: este canvas monta automaticamente dossiês de campus, comparação em Reais, selos
+              InUni e resumo pronto para o WhatsApp da família.
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2 text-[11px] font-semibold text-[#7A5600]">
               <span className="rounded-full border border-[#D8CEBC] bg-[#F7F5F0] px-3 py-1">
@@ -369,6 +458,28 @@ export default function MiranteAssistantChat({
     return 5.78;
   });
 
+  // Mic Dictation state
+  const [isDictating, setIsDictating] = useState(false);
+  const [isTranscribing, setIsTranscribing] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const dictateChunksRef = useRef<Blob[]>([]);
+  const dictateStreamRef = useRef<MediaStream | null>(null);
+
+  // Live Talk (Gemini 4 Live) state
+  const [liveState, setLiveState] = useState<"idle" | "connecting" | "listening" | "speaking">("idle");
+  const [liveLevel, setLiveLevel] = useState(0);
+  const [liveTranscripts, setLiveTranscripts] = useState<LiveTranscriptItem[]>([]);
+  const liveWsRef = useRef<WebSocket | null>(null);
+  const liveMicStreamRef = useRef<MediaStream | null>(null);
+  const liveMicCtxRef = useRef<AudioContext | null>(null);
+  const livePlayCtxRef = useRef<AudioContext | null>(null);
+  const livePlayNodesRef = useRef<AudioBufferSourceNode[]>([]);
+  const liveNextPlayTimeRef = useRef(0);
+  const liveActiveRef = useRef(false);
+  const liveUserBufRef = useRef("");
+  const liveModelBufRef = useRef("");
+
   useEffect(() => {
     const onFx = (event: Event) => {
       const detail = (event as CustomEvent<{ rate?: number }>).detail;
@@ -458,6 +569,438 @@ export default function MiranteAssistantChat({
 
   const runtime = useLocalRuntime(adapter);
 
+  const clearLivePlayback = useCallback(() => {
+    for (const node of livePlayNodesRef.current) {
+      try {
+        node.stop();
+      } catch {}
+    }
+    livePlayNodesRef.current = [];
+    if (livePlayCtxRef.current) {
+      liveNextPlayTimeRef.current = livePlayCtxRef.current.currentTime;
+    }
+  }, []);
+
+  const stopLiveTalk = useCallback(() => {
+    liveActiveRef.current = false;
+    setLiveState("idle");
+    setLiveLevel(0);
+    clearLivePlayback();
+    if (liveWsRef.current) {
+      try {
+        liveWsRef.current.close();
+      } catch {}
+      liveWsRef.current = null;
+    }
+    if (liveMicCtxRef.current) {
+      liveMicCtxRef.current.close().catch(() => {});
+      liveMicCtxRef.current = null;
+    }
+    if (liveMicStreamRef.current) {
+      liveMicStreamRef.current.getTracks().forEach((t) => t.stop());
+      liveMicStreamRef.current = null;
+    }
+  }, [clearLivePlayback]);
+
+  useEffect(() => {
+    return () => {
+      stopLiveTalk();
+      if (dictateStreamRef.current) {
+        dictateStreamRef.current.getTracks().forEach((t) => t.stop());
+      }
+    };
+  }, [stopLiveTalk]);
+
+  const playPcm24kBase64 = useCallback((b64: string) => {
+    const ctx = livePlayCtxRef.current;
+    if (!ctx) return;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const int16 = new Int16Array(bytes.buffer);
+    const float32 = new Float32Array(int16.length);
+    for (let i = 0; i < int16.length; i++) float32[i] = int16[i] / 32768;
+
+    const audioBuf = ctx.createBuffer(1, float32.length, 24000);
+    audioBuf.copyToChannel(float32, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = audioBuf;
+    src.connect(ctx.destination);
+
+    const startAt = Math.max(ctx.currentTime + 0.02, liveNextPlayTimeRef.current);
+    src.start(startAt);
+    liveNextPlayTimeRef.current = startAt + audioBuf.duration;
+    livePlayNodesRef.current.push(src);
+    src.onended = () => {
+      livePlayNodesRef.current = livePlayNodesRef.current.filter((n) => n !== src);
+    };
+  }, []);
+
+  const toggleDictation = useCallback(async () => {
+    setVoiceNotice(null);
+    if (liveActiveRef.current) stopLiveTalk();
+
+    if (isDictating) {
+      setIsDictating(false);
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceNotice("Microfone não suportado neste navegador.");
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      dictateStreamRef.current = stream;
+      dictateChunksRef.current = [];
+      const mr = new MediaRecorder(stream);
+      mediaRecorderRef.current = mr;
+
+      mr.ondataavailable = (ev) => {
+        if (ev.data.size > 0) dictateChunksRef.current.push(ev.data);
+      };
+
+      mr.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        dictateStreamRef.current = null;
+        const blob = new Blob(dictateChunksRef.current, { type: mr.mimeType || "audio/webm" });
+        if (blob.size < 400) return;
+
+        setIsTranscribing(true);
+        try {
+          const form = new FormData();
+          form.append("file", blob, "concierge-voice.webm");
+          const res = await fetch("/api/concierge-voice", { method: "POST", body: form });
+          const data = (await res.json()) as { ok?: boolean; text?: string; error?: string };
+          if (data.ok && data.text) {
+            const current = runtime.thread.composer.getState().text.trim();
+            runtime.thread.composer.setText(current ? `${current} ${data.text}` : data.text);
+          } else {
+            setVoiceNotice(data.error || "Não consegui transcrever o áudio. Tente novamente.");
+          }
+        } catch {
+          setVoiceNotice("Falha ao enviar áudio para transcrição.");
+        } finally {
+          setIsTranscribing(false);
+        }
+      };
+
+      mr.start();
+      setIsDictating(true);
+    } catch {
+      setVoiceNotice("Permita acesso ao microfone para ditar sua pergunta.");
+    }
+  }, [isDictating, runtime, stopLiveTalk]);
+
+  const toggleLiveTalk = useCallback(async () => {
+    setVoiceNotice(null);
+    if (liveActiveRef.current) {
+      stopLiveTalk();
+      return;
+    }
+    if (isDictating && mediaRecorderRef.current?.state !== "inactive") {
+      mediaRecorderRef.current?.stop();
+      setIsDictating(false);
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setVoiceNotice("Navegador sem acesso ao microfone para Conversa ao Vivo.");
+      return;
+    }
+
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) {
+      setVoiceNotice("Áudio ao vivo indisponível neste navegador.");
+      return;
+    }
+
+    if (!livePlayCtxRef.current || livePlayCtxRef.current.state === "closed") {
+      livePlayCtxRef.current = new AudioCtx({ sampleRate: 24000 });
+    }
+    if (livePlayCtxRef.current.state === "suspended") {
+      livePlayCtxRef.current.resume().catch(() => {});
+    }
+    liveNextPlayTimeRef.current = livePlayCtxRef.current.currentTime;
+
+    liveActiveRef.current = true;
+    setLiveState("connecting");
+
+    try {
+      const [stream, tokRes] = await Promise.all([
+        navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+        }),
+        fetch("/api/concierge-voice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "live_token" }),
+        }).then((r) => r.json() as Promise<{ ok?: boolean; wsUrl?: string; model?: string; catalogSummary?: string; catalogCount?: number; error?: string }>),
+      ]);
+
+      if (!liveActiveRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+
+      if (!tokRes.ok || !tokRes.wsUrl) {
+        stream.getTracks().forEach((t) => t.stop());
+        setVoiceNotice(tokRes.error || "Não foi possível iniciar a Conversa ao Vivo.");
+        stopLiveTalk();
+        return;
+      }
+
+      liveMicStreamRef.current = stream;
+      const ws = new WebSocket(tokRes.wsUrl);
+      liveWsRef.current = ws;
+
+      ws.onopen = () => {
+        ws.send(
+          JSON.stringify({
+            setup: {
+              model: tokRes.model || "models/gemini-4-live",
+              generationConfig: {
+                responseModalities: ["AUDIO"],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } },
+              },
+              systemInstruction: {
+                parts: [
+                  {
+                    text: [
+                      "Você é o Concierge 'Irmão Mais Velho' da MiranteUSA em modo de conversa por voz ao vivo.",
+                      "IDIOMA: Fale naturalmente em Português do Brasil por padrão; se o usuário falar em inglês, mude imediatamente para inglês natural.",
+                      "ESTILO: Caloroso, direto, honesto (1 a 3 frases faladas por turno). Nunca invente valores de anuidade fora do catálogo.",
+                      "FERRAMENTA VISUAL: Sempre que mencionar universidades, estados (ex: Alabama, Flórida, Califórnia) ou orçamento em Reais/Dólares, chame `update_canvas` para atualizar os cards e a tabela comparativa ao lado em tempo real!",
+                      `CATÁLOGO OFICIAL (${tokRes.catalogCount ?? 68} UNIVERSIDADES): ${tokRes.catalogSummary ?? ""}`,
+                    ].join("\n"),
+                  },
+                ],
+              },
+              inputAudioTranscription: {},
+              outputAudioTranscription: {},
+              tools: [
+                {
+                  functionDeclarations: [
+                    {
+                      name: "update_canvas",
+                      description:
+                        "Atualiza o Canvas Animado da MiranteUSA ao vivo com cards de universidades reais do catálogo, conversão em Reais e tabela comparativa.",
+                      parameters: {
+                        type: "OBJECT",
+                        properties: {
+                          query: {
+                            type: "STRING",
+                            description: "Resumo do pedido ou nomes de universidades/estados mencionados",
+                          },
+                          state: {
+                            type: "STRING",
+                            description: "Sigla de 2 letras do estado americano (ex: AL, FL, CA, NY, OH), se aplicável",
+                          },
+                          max_budget_brl: {
+                            type: "NUMBER",
+                            description: "Orçamento anual máximo em Reais (BRL), se informado",
+                          },
+                          university_names: {
+                            type: "ARRAY",
+                            items: { type: "STRING" },
+                            description: "Lista de nomes específicos de universidades recomendadas",
+                          },
+                        },
+                        required: ["query"],
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          })
+        );
+      };
+
+      ws.onmessage = async (ev) => {
+        const raw =
+          typeof ev.data === "string"
+            ? ev.data
+            : ev.data instanceof Blob
+              ? await ev.data.text()
+              : new TextDecoder().decode(ev.data as ArrayBuffer);
+
+        let msg: {
+          setupComplete?: boolean;
+          toolCall?: { functionCalls?: Array<{ id?: string; name?: string; args?: Record<string, unknown> }> };
+          serverContent?: {
+            interrupted?: boolean;
+            turnComplete?: boolean;
+            inputTranscription?: { text?: string };
+            outputTranscription?: { text?: string };
+            modelTurn?: { parts?: Array<{ inlineData?: { data?: string } }> };
+          };
+        };
+        try {
+          msg = JSON.parse(raw);
+        } catch {
+          return;
+        }
+
+        if (msg.setupComplete) {
+          setLiveState("listening");
+          const micCtx = new AudioCtx();
+          liveMicCtxRef.current = micCtx;
+          const src = micCtx.createMediaStreamSource(stream);
+          const proc = micCtx.createScriptProcessor(4096, 1, 1);
+          proc.onaudioprocess = (audioEv) => {
+            if (!liveActiveRef.current || ws.readyState !== WebSocket.OPEN) return;
+            const ch = audioEv.inputBuffer.getChannelData(0);
+            let sum = 0;
+            for (let i = 0; i < ch.length; i++) sum += ch[i] * ch[i];
+            setLiveLevel(Math.min(1, Math.sqrt(sum / ch.length) * 6));
+            const b64 = float32ToPcm16kBase64(ch, micCtx.sampleRate);
+            ws.send(
+              JSON.stringify({
+                realtimeInput: { audio: { data: b64, mimeType: "audio/pcm;rate=16000" } },
+              })
+            );
+          };
+          src.connect(proc);
+          const silent = micCtx.createGain();
+          silent.gain.value = 0;
+          proc.connect(silent);
+          silent.connect(micCtx.destination);
+
+          ws.send(
+            JSON.stringify({
+              realtimeInput: {
+                text: "Cumprimente brevemente em 1 frase calorosa em português dizendo que você é o Concierge ao vivo da MiranteUSA pronto para montar o plano de universidades no Canvas.",
+              },
+            })
+          );
+        }
+
+        if (msg.toolCall?.functionCalls) {
+          for (const fc of msg.toolCall.functionCalls) {
+            if (fc.name === "update_canvas") {
+              try {
+                const args = fc.args ?? {};
+                const r = await fetch("/api/concierge-voice", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    action: "resolve_canvas",
+                    query: typeof args.query === "string" ? args.query : "",
+                    state: typeof args.state === "string" ? args.state : undefined,
+                    max_budget_brl: typeof args.max_budget_brl === "number" ? args.max_budget_brl : undefined,
+                    university_names: Array.isArray(args.university_names) ? args.university_names : undefined,
+                  }),
+                });
+                const canvasData = (await r.json()) as {
+                  ok?: boolean;
+                  universities?: MatchedUniversity[];
+                  showComparison?: boolean;
+                  showWhatsappShare?: boolean;
+                };
+                if (canvasData.ok && canvasData.universities?.length) {
+                  setLatestWidgets({
+                    universities: canvasData.universities,
+                    showComparison: Boolean(canvasData.showComparison),
+                    showWhatsappShare: Boolean(canvasData.showWhatsappShare),
+                    revision: Date.now(),
+                  });
+                }
+                ws.send(
+                  JSON.stringify({
+                    toolResponse: {
+                      functionResponses: [
+                        {
+                          id: fc.id,
+                          name: fc.name,
+                          response: {
+                            shown_on_canvas: (canvasData.universities ?? []).map((u) => u.inst_name),
+                          },
+                        },
+                      ],
+                    },
+                  })
+                );
+              } catch {}
+            }
+          }
+        }
+
+        const sc = msg.serverContent;
+        if (!sc) return;
+        if (sc.interrupted) clearLivePlayback();
+
+        if (sc.inputTranscription?.text) {
+          liveUserBufRef.current += sc.inputTranscription.text;
+          const text = liveUserBufRef.current.trim();
+          if (text) {
+            setLiveTranscripts((prev) => {
+              const last = prev[prev.length - 1];
+              if (last && last.role === "user" && last.id.startsWith("live-u-cur")) {
+                return [...prev.slice(0, -1), { ...last, text }];
+              }
+              return [...prev.slice(-10), { id: `live-u-cur-${Date.now()}`, role: "user", text }];
+            });
+          }
+        }
+
+        if (sc.modelTurn?.parts) {
+          for (const part of sc.modelTurn.parts) {
+            if (part.inlineData?.data) {
+              setLiveState("speaking");
+              playPcm24kBase64(part.inlineData.data);
+            }
+          }
+        }
+
+        if (sc.outputTranscription?.text) {
+          liveModelBufRef.current += sc.outputTranscription.text;
+          const text = liveModelBufRef.current.trim();
+          if (text) {
+            setLiveTranscripts((prev) => {
+              const last = prev[prev.length - 1];
+              if (last && last.role === "assistant" && last.id.startsWith("live-a-cur")) {
+                return [...prev.slice(0, -1), { ...last, text }];
+              }
+              return [...prev.slice(-10), { id: `live-a-cur-${Date.now()}`, role: "assistant", text }];
+            });
+          }
+        }
+
+        if (sc.turnComplete) {
+          liveUserBufRef.current = "";
+          liveModelBufRef.current = "";
+          setLiveTranscripts((prev) =>
+            prev.map((item) =>
+              item.id.includes("-cur-") ? { ...item, id: item.id.replace("-cur-", "-done-") } : item
+            )
+          );
+          if (liveActiveRef.current) setLiveState("listening");
+        }
+      };
+
+      ws.onerror = () => {
+        setVoiceNotice("Conexão de voz ao vivo interrompida.");
+        stopLiveTalk();
+      };
+
+      ws.onclose = () => {
+        if (liveActiveRef.current) stopLiveTalk();
+      };
+    } catch {
+      setVoiceNotice("Permita acesso ao microfone para usar a Conversa ao Vivo.");
+      stopLiveTalk();
+    }
+  }, [clearLivePlayback, isDictating, playPcm24kBase64, stopLiveTalk]);
+
+  const isLiveOn = liveState !== "idle";
+
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <style>{`
@@ -467,6 +1010,19 @@ export default function MiranteAssistantChat({
         }
         .mirante-canvas-card {
           animation: miranteCanvasPop 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .mirante-composer-textarea {
+          appearance: none !important;
+          -webkit-appearance: none !important;
+          border: 0 !important;
+          outline: none !important;
+          box-shadow: none !important;
+          resize: none !important;
+          background: transparent !important;
+        }
+        .mirante-composer-textarea:focus {
+          outline: none !important;
+          box-shadow: none !important;
         }
         @media (prefers-reduced-motion: reduce) {
           .mirante-canvas-card { animation: none; }
@@ -493,7 +1049,7 @@ export default function MiranteAssistantChat({
             </div>
           </div>
           <span className="rounded-full border border-[#E6C97A]/40 bg-[#B8860B]/20 px-3 py-1 text-[11px] font-bold text-[#E6C97A]">
-            Generative UI · Postgres ao vivo
+            Concierge ao Vivo · Voz &amp; Canvas
           </span>
         </div>
 
@@ -502,34 +1058,36 @@ export default function MiranteAssistantChat({
           {/* Left: Conversation Stream */}
           <ThreadPrimitive.Root className="flex min-h-0 flex-col overflow-hidden border-b border-[#E3DAC8] bg-white lg:col-span-5 lg:border-r lg:border-b-0">
             <ThreadPrimitive.Viewport className="flex-1 space-y-3.5 overflow-y-auto p-4">
-              <ThreadPrimitive.Empty>
-                <div className="rounded-2xl border border-[#E3DAC8] bg-[#FAF8F5] p-5">
-                  <h3 className="font-display text-base font-bold text-[#0B1F3A]">
-                    Converse e veja o Canvas montar seu plano ao vivo
-                  </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-[#475569]">
-                    Peça comparações, custos em Reais, bolsas ou estados específicos — os widgets
-                    animados aparecem automaticamente ao lado.
-                  </p>
-                  <div className="mt-3.5 flex flex-col gap-2">
-                    {[
-                      "Compare University of Akron vs San Diego State (InUni)",
-                      "Quais universidades temos no Alabama com custo em Reais?",
-                      "Melhores opções na Flórida com bolsas e Duolingo",
-                      "Compare Harvard vs Penn State for Engineering",
-                    ].map((prompt) => (
-                      <ThreadPrimitive.Suggestion
-                        key={prompt}
-                        prompt={prompt}
-                        autoSend
-                        className="cursor-pointer rounded-xl border border-[#D8CEBC] bg-white px-3.5 py-2.5 text-left text-xs font-semibold text-[#0B1F3A] transition-colors hover:border-[#B8860B] hover:bg-[#F7F5F0]"
-                      >
-                        {prompt} →
-                      </ThreadPrimitive.Suggestion>
-                    ))}
+              {liveTranscripts.length === 0 && (
+                <ThreadPrimitive.Empty>
+                  <div className="rounded-2xl border border-[#E3DAC8] bg-[#FAF8F5] p-5">
+                    <h3 className="font-display text-base font-bold text-[#0B1F3A]">
+                      Converse e veja o Canvas montar seu plano ao vivo
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[#475569]">
+                      Digite, dite pelo microfone ou toque em <strong>Ao Vivo</strong> para falar
+                      por voz — os widgets animados aparecem automaticamente ao lado.
+                    </p>
+                    <div className="mt-3.5 flex flex-col gap-2">
+                      {[
+                        "Compare University of Akron vs San Diego State (InUni)",
+                        "Quais universidades temos no Alabama com custo em Reais?",
+                        "Melhores opções na Flórida com bolsas e Duolingo",
+                        "Compare Harvard vs Penn State for Engineering",
+                      ].map((prompt) => (
+                        <ThreadPrimitive.Suggestion
+                          key={prompt}
+                          prompt={prompt}
+                          autoSend
+                          className="cursor-pointer rounded-xl border border-[#D8CEBC] bg-white px-3.5 py-2.5 text-left text-xs font-semibold text-[#0B1F3A] transition-colors hover:border-[#B8860B] hover:bg-[#F7F5F0]"
+                        >
+                          {prompt} →
+                        </ThreadPrimitive.Suggestion>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              </ThreadPrimitive.Empty>
+                </ThreadPrimitive.Empty>
+              )}
 
               <ThreadPrimitive.Messages
                 components={{
@@ -542,29 +1100,156 @@ export default function MiranteAssistantChat({
                   ),
                   AssistantMessage: () => (
                     <MessagePrimitive.Root className="flex flex-col items-start">
-                      <div className="max-w-[94%] rounded-2xl rounded-bl-sm border border-[#E3DAC8] bg-[#FAF8F5] px-3.5 py-2.5 text-xs leading-relaxed text-[#1E293B]">
-                        <MessagePrimitive.Content />
+                      <div className="max-w-[94%] rounded-2xl rounded-bl-sm border border-[#E3DAC8] bg-[#FAF8F5] px-4 py-3 text-[12.5px] leading-relaxed text-[#1E293B]">
+                        <MessagePrimitive.Content components={{ Text: FormattedMessageText }} />
                       </div>
                     </MessagePrimitive.Root>
                   ),
                 }}
               />
+
+              {/* Live Talk real-time voice transcript bubbles */}
+              {liveTranscripts.map((item) =>
+                item.role === "user" ? (
+                  <div key={item.id} className="flex justify-end">
+                    <div className="max-w-[88%] rounded-2xl rounded-br-sm bg-[#0B1F3A] px-3.5 py-2.5 text-xs leading-relaxed font-medium text-[#F7F5F0] shadow-xs">
+                      <span className="mr-1.5 inline-block text-[10px] font-bold uppercase tracking-wider text-[#E6C97A]">
+                        Voz
+                      </span>
+                      {item.text}
+                    </div>
+                  </div>
+                ) : (
+                  <div key={item.id} className="flex flex-col items-start">
+                    <div className="max-w-[94%] rounded-2xl rounded-bl-sm border border-[#B8860B]/35 bg-[#FAF8F5] px-4 py-3 text-[12.5px] leading-relaxed text-[#1E293B]">
+                      <span className="mb-1 inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-[#7A5600]">
+                        <Waveform size={11} weight="bold" />
+                        Concierge ao Vivo
+                      </span>
+                      <p>{item.text}</p>
+                    </div>
+                  </div>
+                )
+              )}
             </ThreadPrimitive.Viewport>
 
-            <ComposerPrimitive.Root className="flex items-center gap-2 border-t border-[#E3DAC8] bg-white p-3">
-              <ComposerPrimitive.Input
-                placeholder="Pergunte em PT ou EN (ex: Compare Akron vs SDSU)..."
-                aria-label="Mensagem para o Concierge MiranteUSA"
-                className="h-11 flex-1 rounded-xl border border-[#D8CEBC] bg-[#FAF8F5] px-3.5 text-xs font-medium text-[#0B1F3A] outline-none placeholder:text-[#64748B] focus:border-[#0B1F3A]"
-              />
-              <ComposerPrimitive.Send
-                aria-label="Enviar mensagem"
-                className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-[#0B1F3A] px-4 text-xs font-bold text-[#F7F5F0] transition-opacity hover:opacity-90 disabled:opacity-40"
-              >
-                <span>Enviar</span>
-                <PaperPlaneTilt size={14} weight="bold" />
-              </ComposerPrimitive.Send>
-            </ComposerPrimitive.Root>
+            {/* Live Talk Active Strip / Voice Notice */}
+            {(isLiveOn || isDictating || isTranscribing || voiceNotice) && (
+              <div className="border-t border-[#ECE4D6] bg-[#FAF8F5] px-3.5 py-2">
+                {isLiveOn ? (
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-5 items-end gap-[3px]" aria-hidden="true">
+                        {[0.55, 0.95, 0.75, 1, 0.6].map((mult, i) => {
+                          const h = Math.max(
+                            4,
+                            Math.round(
+                              (liveState === "speaking" ? 16 : 6 + liveLevel * 14) * mult
+                            )
+                          );
+                          return (
+                            <span
+                              key={i}
+                              className={`w-[3px] rounded-full transition-all duration-100 ${
+                                liveState === "speaking" ? "bg-[#B8860B]" : "bg-[#166534]"
+                              }`}
+                              style={{ height: `${h}px` }}
+                            />
+                          );
+                        })}
+                      </div>
+                      <span className="text-[11.5px] font-semibold text-[#0B1F3A]">
+                        {liveState === "connecting"
+                          ? "Conectando voz ao vivo..."
+                          : liveState === "speaking"
+                            ? "Concierge respondendo por voz..."
+                            : "Ouvindo você ao vivo — pode falar!"}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={stopLiveTalk}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#DC2626] px-2.5 py-1 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
+                    >
+                      <Stop size={11} weight="fill" />
+                      <span>Encerrar</span>
+                    </button>
+                  </div>
+                ) : isDictating ? (
+                  <div className="flex items-center justify-between text-[11.5px] font-semibold text-[#991B1B]">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2 w-2 animate-ping rounded-full bg-[#DC2626]" />
+                      Gravando sua pergunta... clique no microfone para finalizar
+                    </span>
+                  </div>
+                ) : isTranscribing ? (
+                  <div className="text-[11.5px] font-semibold text-[#7A5600]">
+                    Transcrevendo áudio...
+                  </div>
+                ) : voiceNotice ? (
+                  <div className="text-[11px] font-medium text-[#991B1B]">{voiceNotice}</div>
+                ) : null}
+              </div>
+            )}
+
+            {/* ChatGPT / Gemini Floating Capsule Composer with Mic + Live Talk + Send */}
+            <div className="border-t border-[#ECE4D6] bg-white px-3.5 py-3">
+              <ComposerPrimitive.Root className="flex items-end gap-1.5 rounded-[26px] border border-[#D8CEBC] bg-[#FAF8F5] py-1.5 pr-1.5 pl-4 shadow-[0_6px_22px_-12px_rgba(11,31,58,0.22)] transition-all focus-within:border-[#0B1F3A] focus-within:bg-white focus-within:shadow-[0_10px_28px_-12px_rgba(11,31,58,0.28)]">
+                <ComposerPrimitive.Input
+                  rows={1}
+                  placeholder="Pergunte sobre custos, bolsas ou universidades..."
+                  aria-label="Mensagem para o Concierge MiranteUSA"
+                  className="mirante-composer-textarea max-h-[112px] min-h-[38px] flex-1 py-2 text-[13px] leading-snug font-medium text-[#0B1F3A] placeholder:text-[#64748B]"
+                />
+
+                <div className="flex shrink-0 items-center gap-1 pb-0.5">
+                  {/* Mic Dictation Button */}
+                  <button
+                    type="button"
+                    onClick={toggleDictation}
+                    disabled={isTranscribing}
+                    title={isDictating ? "Parar gravação e transcrever" : "Ditar mensagem por voz"}
+                    aria-label={isDictating ? "Parar gravação de voz" : "Ditar mensagem por voz"}
+                    className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full transition-all ${
+                      isDictating
+                        ? "bg-[#DC2626] text-white shadow-sm ring-4 ring-[#DC2626]/20"
+                        : "text-[#475569] hover:bg-[#ECE6DA] hover:text-[#0B1F3A]"
+                    } disabled:opacity-40`}
+                  >
+                    {isDictating ? (
+                      <Stop size={15} weight="fill" />
+                    ) : (
+                      <Microphone size={18} weight="bold" />
+                    )}
+                  </button>
+
+                  {/* Live Talk Bidirectional Voice Pill (Gemini Live style) */}
+                  <button
+                    type="button"
+                    onClick={toggleLiveTalk}
+                    title={isLiveOn ? "Encerrar conversa por voz ao vivo" : "Conversar ao vivo por voz com o Concierge"}
+                    aria-label={isLiveOn ? "Encerrar conversa ao vivo" : "Iniciar conversa ao vivo por voz"}
+                    className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full px-3 text-[11.5px] font-bold transition-all ${
+                      isLiveOn
+                        ? "bg-[#166534] text-white shadow-sm ring-4 ring-[#166534]/20"
+                        : "border border-[#D8CEBC] bg-white text-[#0B1F3A] hover:border-[#B8860B] hover:bg-[#F7F5F0]"
+                    }`}
+                  >
+                    <Waveform size={16} weight="bold" className={isLiveOn ? "animate-pulse" : "text-[#B8860B]"} />
+                    <span className="hidden sm:inline">{isLiveOn ? "No Ar" : "Ao Vivo"}</span>
+                  </button>
+
+                  {/* Circular Send Button (ChatGPT / Gemini style) */}
+                  <ComposerPrimitive.Send
+                    aria-label="Enviar mensagem"
+                    title="Enviar mensagem"
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-[#0B1F3A] text-[#F7F5F0] shadow-xs transition-all hover:bg-[#13325A] active:scale-95 disabled:cursor-not-allowed disabled:bg-[#CBD5E1] disabled:text-white"
+                  >
+                    <ArrowUp size={17} weight="bold" />
+                  </ComposerPrimitive.Send>
+                </div>
+              </ComposerPrimitive.Root>
+            </div>
           </ThreadPrimitive.Root>
 
           {/* Right: Live Animated Generative UI Widget Canvas */}
