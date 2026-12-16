@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Sparkle } from "@phosphor-icons/react/dist/csr/Sparkle";
 import { X } from "@phosphor-icons/react/dist/csr/X";
 import MiranteAssistantChat from "./MiranteAssistantChat";
@@ -20,13 +20,13 @@ export default function FloatingConciergeDock({ fxRate }: FloatingConciergeDockP
 
   return (
     <>
-      {/* Floating Editorial Atelier Concierge Trigger */}
+      {/* Floating Editorial Atelier Concierge Trigger (bottom-left to prevent CompareDrawer bottom-right overlap) */}
       <button
         type="button"
         id="mirante-concierge-trigger"
         onClick={() => setOpen(true)}
         aria-label="Abrir Concierge IA com Canvas Animado de Universidades"
-        className="fixed right-5 bottom-5 z-40 inline-flex h-12 items-center gap-2.5 rounded-full border border-[#E6C97A]/55 bg-[#0B1F3A] px-5 text-xs font-bold text-[#F7F5F0] shadow-[0_16px_38px_-8px_rgba(11,31,58,0.55)] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#13325A] active:scale-[0.98]"
+        className="fixed bottom-5 left-5 z-[60] inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-full border border-[#E6C97A]/55 bg-[#0B1F3A] px-5 text-xs font-bold text-[#F7F5F0] shadow-[0_16px_38px_-8px_rgba(11,31,58,0.55)] transition-transform duration-150 hover:scale-[1.03] hover:bg-[#13325A] active:scale-[0.98]"
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#E6C97A] opacity-75" />
@@ -42,7 +42,7 @@ export default function FloatingConciergeDock({ fxRate }: FloatingConciergeDockP
           role="dialog"
           aria-modal="true"
           aria-label="Concierge MiranteUSA com Canvas Animado"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#061326]/70 p-3 backdrop-blur-sm sm:p-6"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-[#061326]/70 p-3 backdrop-blur-sm sm:p-6"
           onClick={(e) => {
             if (e.target === e.currentTarget) setOpen(false);
           }}
